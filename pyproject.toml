@@ -1,0 +1,64 @@
+[project]
+name = "inland-empire"
+version = "0.2.0"
+description = "Disco Elysium-inspired cognitive agent runtime"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pydantic>=2.0.0",
+    "langchain-core>=0.1.0",
+    "langgraph>=0.0.10",
+    "python-dotenv>=1.0.0",
+    "chromadb>=0.4.0",
+    "numpy>=1.24.0",
+    "requests>=2.31.0",
+    "httpx>=0.27.0",
+    "tenacity>=8.2.0",
+    "psycopg[binary]>=3.2.0",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "ruff>=0.1.0",
+]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B"]
+ignore = [
+    "E501", # Allow long lines (sometimes needed for prompts)
+    "UP017", # Keep timezone.utc until the datetime modernization is done repo-wide.
+    "UP040", # Keep TypeAlias syntax until model/schema types are modernized together.
+    "UP042", # Keep str Enum inheritance until enum behavior is audited.
+]
+
+[tool.ruff.lint.per-file-ignores]
+"src/inland_empire/logic/generate_thought_images.py" = ["E402"]
+"src/inland_empire/logic/reseed_thought_triggers.py" = ["E402"]
+"src/inland_empire/lore/build_lore_db.py" = ["E402"]
+"scripts/bootstrap_data.py" = ["E402"]
+"scripts/*.py" = ["E402"]
+"src/inland_empire/cli.py" = ["E402"]
+"tests/conftest.py" = ["E402"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[project.scripts]
+ie = "inland_empire.cli:main"
+
+[tool.pytest.ini_options]
+addopts = "-p no:cacheprovider"

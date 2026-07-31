@@ -1,0 +1,14 @@
+{
+  "_comment": "Copy this file to llm_providers/byom.json (or your own provider name) and set LLM_PROVIDER=byom. Do not commit real keys.",
+  "protocol": "openai",
+  "base_url": "https://api.openai.com/v1",
+  "api_key_env": "LLM_API_KEY",
+  "fast_chat_model": "gpt-4.1-mini",
+  "heavy_chat_model": "gpt-4.1",
+  "embedding_model": "text-embedding-3-large",
+  "vision_model": "gpt-4.1-mini",
+  "image_model": "gpt-image-1",
+  "chat_reasoning": {
+    "effort": "low"
+  }
+}

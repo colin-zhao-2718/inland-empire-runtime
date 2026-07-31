@@ -1,0 +1,1324 @@
+[
+  {
+    "id": "thought_anti-object_task_force",
+    "name": "反物质特遣队",
+    "english_name": "Anti-Object Task Force",
+    "problem": "看看你的手，看见你的手有多肿了吗?瞧见那些小伤疤了吗?这就是呈堂证供 A。这个物质世界正在阻挡你前进的步伐，锅碗瓢盆，邮箱，门，椅子——这些都是你的敌人，一直以来都是。就连原子也是同谋，它们组成了你痛恨的形状与结构。你是一股困在肉身里的能量，你是陷入物质制约的灵魂。打破桎梏!暴打那根路灯柱!让它明白像自己这样的的物质到底有多*糟糕*。",
+    "resolution": "注意：反物质特遣队已经集结完毕。神的复仇天使整装待发，准备攻向黑暗之子：鞋架、磁带录音机、汽车，以及门，好多好多门。你在做的可不仅仅是把这些东西砸个稀巴烂，你这是在*重塑*宇宙，从天国的铁砧到下界的蠕虫。全身心投入吧，鼓起勇气吧，在造物上留下你的*印记*吧，从你熊熊燃烧的怒火之炉中—— 一个新世界诞生了!对了，把你的房间再砸上一遍。",
+    "required_progress": 9,
+    "research_modifiers": {
+      "endurance": -2
+    },
+    "resolution_modifiers": {
+      "endurance": 1,
+      "physique_learning_cap": 1
+    },
+    "narrative_override": "Destroying objects can restore health.",
+    "trigger_semantics": [
+      "反物质",
+      "破坏",
+      "重塑",
+      "复仇",
+      "愤怒",
+      "暴力",
+      "创世"
+    ],
+    "image_prompt": "A grand, operatic oil painting in the style of a Dutch Master, depicting a lone, enraged figure, possibly an 'avenging angel' or a member of an 'Anti-matter Task Force', caught mid-strike. The figure's face is contorted in a passionate, almost divine fury, illuminated by the fiery glow emanating from their body or weapon. They are surrounded by an apocalyptic scene of mundane objects – shattered shoe racks, mangled cassette recorders, twisted car parts, and splintered doors – rendered with dramatic chiaroscuro, suggesting these everyday items are colossal, demonic adversaries. Above, a stormy, tumultuous sky hints at cosmic upheaval, with faint, ethereal forms suggesting 'heaven's anvil' and 'the worm of the underworld'. The overall impression is one of violent creation, a new world being forged from absolute destruction, driven by a righteous, all-consuming rage."
+  },
+  {
+    "id": "thought_arno_van_eyck",
+    "name": "阿诺·凡·艾克",
+    "english_name": "Arno van Eyck",
+    "problem": "这个问题始终困扰着你——为什么一盘废弃磁带里的旋律会跟冰天雪地里某顶帐篷里的瘾君子播放的歌曲完美契合?难道只是个巧合?也许它的确是人机之神的手笔，他试图将一首完美的歌曲带来这个世界。也许爱凡客是阿诺·凡·艾克假扮的?凡·艾克?艾克?凡客?唔......",
+    "resolution": "好吧，所以爱凡客绝不可能是阿诺·凡·艾克假扮的。凡·艾克是一个奥兰治的 DJ——但 DJ 不会总待在一个地方，特别是在瑞瓦肖布吉街夜店里的那些人。凡·艾克说不定在这儿待过一段时间，还放弃了好几首他当时正在写的曲子，就这样直接往窗外一扔，然后就落在了一棵山楂树上。但好好的一首曲子他怎么就不想要了呢?是因为觉得风格太*复古*了吗?但并不复古啊。也许是因为他窥见了未来的模样，但还不想让它这么快到来。也许是因为这座城市把未来的风潮偷偷告诉了他，把他给吓到了?",
+    "required_progress": 3,
+    "research_modifiers": {
+      "interfacing": 1
+    },
+    "resolution_modifiers": {},
+    "narrative_override": "Unlock all Motorics white checks. Display Arno van Eyck's concert posters throughout the world. Okay, so Evrart couldn't possibly be Arno van Eyck in disguise. Van Eyck is an Oranjie DJ – but DJs don't stay in one place, especially not the ones in Revachol's Martinaise club scene. Van Eyck might have stayed here for a while, even abandoned several songs he was writing at the time, just throwing them out the window, where they landed on a hawthorn tree. But why would he abandon a perfectly good song? Is it...",
+    "trigger_semantics": [
+      "DJ",
+      "音乐",
+      "夜店",
+      "瑞瓦肖",
+      "海报",
+      "创作",
+      "遗弃",
+      "秘密"
+    ],
+    "image_prompt": "A melancholic, dimly lit street scene in Revachol's Martinaise district at night. Stylized, slightly weathered concert posters of Arno van Eyck are pasted on grimy walls and urban surfaces, illuminated by faint, distant neon lights from a club. A gnarled hawthorn tree dominates the foreground, its branches intertwined with discarded sheet music or handwritten lyrics, hinting at forgotten melodies and abandoned artistic pursuits. Oil painting style, emphasizing urban decay, mystery, and a sense of past presence."
+  },
+  {
+    "id": "thought_bankruptcy_sequence",
+    "name": "破产序列",
+    "english_name": "Bankruptcy Sequence",
+    "problem": "企业喜欢寂静，那是世界上第二响亮的声音，仅略微逊色于股市崩盘而导致的投资人集体尖叫。所以让我轻声跟你说：你是否感觉到太阳神的面纱正在滑落?好日子是否已经过去，而我们是不是正在朝破产进军?公司会不会倒闭，把你和渔网一起丢进臭水沟里，让你只能靠配送包裹混口饭吃?你需要借助危机管理来找到出路。",
+    "resolution": "很简单，你只需继续前行就好了——就像一场蝗灾，就像一场瘟疫。自由主义的核心信条在于失败，每当生活关闭了一扇门，它亦会为你打开一扇窗。如果窗户太高，那就用火灾紧急出口。跑去屋顶——总会有架飞艇在停机坪上等着你。重点在于持续移动，持续做梦，要让审计追不上你，你只需要一直跑——而且要跑得非常、非常快，从一个烂摊子赶往下一个烂摊子。",
+    "required_progress": 21,
+    "research_modifiers": {
+      "empathy": -1
+    },
+    "resolution_modifiers": {},
+    "narrative_override": "When you fail an Intellect-based white check, you gain 1 M.",
+    "trigger_semantics": [
+      "破产",
+      "失败",
+      "自由主义",
+      "逃离",
+      "移动",
+      "梦想",
+      "审计",
+      "灾难"
+    ],
+    "image_prompt": "An oil painting of a desperate, disheveled figure perpetually running through a decaying, industrial cityscape under a foreboding, overcast sky. Buildings crumble in the background, hinting at economic collapse. The figure evades unseen pursuers, perhaps the 'auditors,' scrambling over fire escapes and up onto rooftops, their gaze fixed on a distant, impossible airship in the polluted horizon, a symbol of desperate escape and unyielding, chaotic dreaming. The scene is imbued with a sense of relentless, almost plague-like movement and a chaotic pursuit of freedom from failure."
+  },
+  {
+    "id": "thought_boiadeiro",
+    "name": "牛仔",
+    "english_name": "Boiadeiro",
+    "problem": "你注意到有些男人依靠大地的律法和武器的力量为生。这些皮肤黝黑、粗糙健壮、烟不离手的男人探索着马格里特上游的伟大河脉，驯服了蒙迪的荒野。拓荒者，牧牛人，哲学家——*牛仔*一手持枪，嘴里叼着没烟嘴的香烟的他们制定了属于自己的规则。你怎样才能成为他们中的一员呢?",
+    "resolution": "抽烟，哈里。要想成为一个*牛仔*，你需要抽很多很多的香烟。两支香烟粘在你的嘴唇上，还有一支挂在你的鼻孔外面。在这个温驯文雅的时代，头顶早就没了那一片蔚蓝的苍穹，要想真正成为弗兰考格斯式的个人主义者——唯一的办法只有抽很多烟。马上点燃一支烟。火盆上方氤氲着咖啡的香味，迎来一个栗子味的清晨。欢迎来到阿斯特拉的国度。",
+    "required_progress": 26,
+    "research_modifiers": {
+      "Physique": -1
+    },
+    "resolution_modifiers": {
+      "Esprit_de_Corps": -1,
+      "Intellect": 2
+    },
+    "narrative_override": "Gain 1 cigarette and consume it, triggering a narrative event about individualism and the 'cowboy' identity.",
+    "trigger_semantics": [
+      "牛仔",
+      "香烟",
+      "个人主义",
+      "抽烟",
+      "时代变迁",
+      "苍穹",
+      "弗兰考格斯"
+    ],
+    "image_prompt": "A cinematic oil painting of Harry Dubois, intensely smoking multiple cigarettes (two on his lips, one from his nostril). He is in a melancholic early morning setting, with aromatic coffee steam rising from a brazier, creating a chestnut-flavored dawn. The muted, empty sky above symbolizes a faded era of individualism."
+  },
+  {
+    "id": "thought_bringing_of_the_law_law-jaw",
+    "name": "天降正义（法律的下巴）",
+    "english_name": "Bringing of the Law (Law-Jaw)",
+    "problem": "喂，就看看嘛，别紧张，老兄，用不着担惊受怕，只不过你每回说“我就是法律”的时候（而且还说了*很多遍*，对于你来说这句话就等同于今天吃了吗），你的下巴会做出很*古怪的行为*。它会稍稍歪向一侧，以一种洋洋自得的角度挂在你脸上，而此刻你嘴里吐出的*法律*是一种古怪的喉音，特别低沉。这很......·诡异。你一直没怎么注意到这件事，但在你说了我就是法律八万次以后，问题就来了：你*为什么*会有个法律的下巴呢?",
+    "resolution": "好吧，我们现在总算是弄明白你为什么会有个*法律的下巴*了，以及为什么你说*法律*这个词的方式如此古怪，为什么你的下巴会有这样的行为。你小时候得过小儿麻痹症，而且之前你没有接种过疫苗。你一定是在大革命之后得的小儿麻痹一那时候疫苗短缺。所以，由于小儿麻痹症，你又患上了脊髓灰质炎，而下巴问题就是一种并发症。诚然，这并不是什么好笑的事情。然而你还是*战胜*了病魔!这个小孩儿成功幸存，后来还成长为了一个超级警察。所以：去你的吧，小儿麻痹症!",
+    "required_progress": 11,
+    "research_modifiers": {
+      "rhetoric": -1
+    },
+    "resolution_modifiers": {
+      "motorics_learning_cap": 6,
+      "rhetoric": -1
+    },
+    "narrative_override": "All Motorics passive checks automatically succeed.",
+    "trigger_semantics": [
+      "天降正义",
+      "法律",
+      "下巴",
+      "小儿麻痹症",
+      "大革命",
+      "疫苗",
+      "疾病"
+    ],
+    "image_prompt": "A close-up, cinematic portrait of Harry Du Bois, rendered in a dramatic oil painting style. His jawline is subtly asymmetrical or unusually rigid, with a peculiar tension around his mouth as if in the midst of uttering a significant, yet awkward, word. The background is a soft-focus, desaturated memory of a desolate, post-revolutionary urban street or an austere children's clinic, evoking a sense of past hardship and forgotten medical scarcity. The light is cast dramatically, highlighting the contours of his face and the silent, poignant revelation of a childhood affliction."
+  },
+  {
+    "id": "thought_caustic_echo",
+    "name": "尖刻的回音",
+    "english_name": "Caustic Echo",
+    "problem": "还好你能直接把纸片扔进风中然后扬长而去，一边说着：想都别想，黑暗的阴影!我不要你的纪念品，我也不感到好奇。就让过去崩解，就让其残存的墨迹被冲刷进马丁内斯湾，你已经翻篇了。再也不会有可怕的胃酸泛起，再也不会突然缺氧。你并未失去任何*极为珍贵*、珍贵到没有任何名字能配得上的地步的东西。你的棍子上沾了屎，你只需要让屎在棍子上保持平衡，一切都会好起来的！",
+    "resolution": "啪嗒。*扑通——啪嗒*，哈里。你知道这意味着什么吗?这意味着那坨屎从棍子上掉了下去，一切又*糟*了。你丢东西了，不是你的枪，也不是你的警徽，也不是你的制服，这些东西都是能找回来的，某个你再也无法寻回的东西只留下了被烧得焦黑的回响，你就算潜入海底也找不回来了。那就是你的毕生所爱，哈里。那个气味无处不在，那个声音无处不在。凌晨三点，警报大作。",
+    "required_progress": 40,
+    "research_modifiers": {
+      "composure": 1
+    },
+    "resolution_modifiers": {
+      "experience_gain": 300,
+      "half_light": -1,
+      "all_motorics_skill_learning_cap": 1
+    },
+    "narrative_override": "Player cannot prevent a specific character from leaving, leading to an irretrievable loss.",
+    "trigger_semantics": [
+      "失去",
+      "无法寻回",
+      "糟",
+      "烧焦",
+      "回响",
+      "毕生所爱",
+      "掉落"
+    ],
+    "image_prompt": "A somber, cinematic oil painting. Detective Harry Du Bois stands in a desolate, perhaps ruinous or watery landscape, overwhelmed by an unseen, pervasive scent. The scene is imbued with a profound sense of irretrievable loss, as if something precious has shattered and fallen, leaving only a charred, echoing void. The light is dim, casting long shadows, emphasizing the weight of an irreplaceable past and a love that can never be recovered, everything irrevocably ruined."
+  },
+  {
+    "id": "thought_cop_of_the_apocalypse",
+    "name": "末日警探",
+    "english_name": "Cop of the Apocalypse",
+    "problem": "你在旅馆的一间房间中醒来，开始瞎扯些世界末日的话题。这并非是你每日例行的死亡嚎哭，某种巨大的东西正在迫近——暮色漫天，老弱病残如落叶纷纷，量多到超越想象的鲜血汇成汪洋。到现在为止你都对这场世界末日的细节含糊其辞并且*安之若素*，但是到此为止了!不要再逃避了，*动手*去寻找吧，找出到底是什么正在威胁你所处于的脆弱的客观现实。",
+    "resolution": "那不会是火焰，也不会是灰烬。在末日之前最有可能出现的是尸山尸海，但末日绝不会是战争或者瘟疫，绝不会。这次末日属于从来没人敢去想象的那一类，你只能感知到其*形状*，就像是个洞穴，你胃里面开的一个洞，一张足以吞下这个世界的嘴。街道也好，青草也好，星辰也好——全都会被*重置*。末日的始作俑者是什么人，或者是什么东西?具体会发生什么?你不知道。你只知道——你并没有在开玩笑。",
+    "required_progress": 27,
+    "research_modifiers": {
+      "rhetoric": -1
+    },
+    "resolution_modifiers": {
+      "inland_empire_learning_cap": 6,
+      "shivers_learning_cap": 6
+    },
+    "narrative_override": "",
+    "trigger_semantics": [
+      "末日",
+      "尸山",
+      "形状",
+      "洞穴",
+      "吞噬",
+      "重置",
+      "虚空"
+    ],
+    "image_prompt": "Expressionist oil painting, high contrast. A vast, swallowing void opening in the center of a decaying city. Deep purples and bruised oranges. The world feels tilted and resetting. Cold cosmic horror."
+  },
+  {
+    "id": "thought_fairweather_t-500",
+    "name": "费尔韦瑟T-500",
+    "english_name": "Fairweather T-500",
+    "problem": "拳头砸在这件盔甲上真的很疼。剑砍上去不会留下一丝划痕，子弹打上去则会直接弹开。虽说如此，但这件盔甲一定存在某种缺陷，否则你在敌人这种危险的科技面前根本撑不下几个回合。你必须找出弱点——怎么找呢，穿在身上然后揍自己一顿? 朝自己开一枪? 让我想想......",
+    "resolution": "还记得你在找寻的陶瓷盔甲的弱点吗? 例如它也许只能抵挡高速的小型抛射物，但一支更大更慢的*撬棍*却能把它砸个稀烂? 或者接通电源后它就会直接*熔化*? 再或者——我最喜欢这个方案了——多少多少调频的无线电武器? !那些都没用，你只能瞄准敌人身上费尔韦瑟 T-500*没有*防护到的部位，盔甲本身就是刀枪不入的。好消息则是，穿在你身上的效果也是一样的！",
+    "required_progress": 14,
+    "research_modifiers": {
+      "savoir_faire": -1
+    },
+    "resolution_modifiers": {
+      "hand_eye_coordination": 2
+    },
+    "narrative_override": "You must target the unarmored weak points of Fairweather T-500 enemies. Direct attacks on the armor itself are ineffective.",
+    "trigger_semantics": [
+      "盔甲",
+      "弱点",
+      "目标",
+      "策略",
+      "精准",
+      "战斗",
+      "费尔韦瑟"
+    ],
+    "image_prompt": "A grim, focused detective in a dimly lit, oil painting style. He is hunched over a workbench, littered with discarded schematics and a heavy, tarnished crowbar, his gaze intensely fixed on a diagram of advanced, ceramic-plated armor. Spectral images of melting metal and crackling radio waves subtly shimmer around the armor's outline, representing dismissed, ineffective strategies. His expression conveys a stark realization: the only viable path is to meticulously identify and target the intricate, unarmored seams and vulnerable points of the formidable Fairweather T-500 suit. The scene emphasizes texture, strategic urgency, and the cold, hard reality of the armor's formidable nature."
+  },
+  {
+    "id": "thought_finger_pistols_9mm",
+    "name": "手指枪（9MM）",
+    "english_name": "Finger Pistols (9mm)",
+    "problem": "你一定有一支配枪，这点是可以肯定的，不然你干嘛要当警察。不过你现在却两手空空地四处闲荡，就像街上那些可怜巴巴的失败者。突然之间你调查案件就只能依靠，那个啥，跟人聊天?你让他们怎么相信你可以在没有武器的情况下在面对坏人的时候保护自己——还有他们?!这可不对。你得好好考虑一下这个问题，而且在此期间不停地对别人打响指。",
+    "resolution": "打个响指吧，宝贝!与其说枪是用来保护人的，倒不如说枪是用来攻击人的。如果你想保护别人，真正为他们服务，你就得亮出自己招牌的双管维利耶9mm 手指枪。谁会需要用到真枪啊?你说刚才那段对话?要是你当时亮出了手指枪照着他们的脸打了下响指的话，对话肯定就会顺利得多。（注意!在枪战中，双管 9mm 手指枪不能算作是真正的武器）",
+    "required_progress": 4,
+    "research_modifiers": {
+      "savoir_faire": -2
+    },
+    "resolution_modifiers": {
+      "reaction_speed": 1,
+      "suggestion": 1
+    },
+    "narrative_override": "Improve social interaction outcomes and dialogue checks, especially when unarmed. Cannot be used in gunfights.",
+    "trigger_semantics": [
+      "手指枪",
+      "响指",
+      "对话",
+      "攻击性",
+      "说服",
+      "空手",
+      "招牌"
+    ],
+    "image_prompt": "An oil painting of a defiant, charismatic detective, mid-snap with a finger gun. His mischievous grin catches a dramatic, low-key light, suggesting a clever bluff. The background is a smoky, dimly lit interior, blurred figures observing, creating an atmosphere of tense absurdity and theatrical persuasion."
+  },
+  {
+    "id": "thought_guillaume_le_million",
+    "name": "纪尧姆·列米利翁",
+    "english_name": "Guillaume Le Million",
+    "problem": "纪尧姆·列米利翁，那个用那琥珀色的长发和闪闪发光的牙齿让这个残破的国家深深着迷的纪尧姆·列米利翁，它到底发生了什么?当你在苦痛中挣扎时，他莫非是化作了一片可卡因的烟尘?或者说他在 20 年前某个星光闪耀的夜总会外面的*新出现*的等待入场的人群中，就这么融进了那一排纤细的队伍中?想想他那翘臀! 或者，等等......也许他变成了瑞瓦肖西部的一名警察! 嗯......",
+    "resolution": "坏消息：纪尧姆·列米利翁没有变成警察。38 年他前往萨弗里的赫辛欧省巡回演出，结果因为性窒息死亡。被发现的时候，他的尸体就挂在普通套间里的一棵装饰性龙血树上，四周都是吸毒工具和有害物质，背景里还播放着西尔维亚·特雷纳的单曲《仙境》，没错，你可以把它当成是30 年代瑞瓦肖的一种暗喻。同时也是一种警告。",
+    "required_progress": 18,
+    "research_modifiers": {
+      "logic": -1
+    },
+    "resolution_modifiers": {
+      "endurance": 1,
+      "psyche_skill_learning_cap": 1
+    },
+    "narrative_override": "",
+    "trigger_semantics": [
+      "性窒息",
+      "死亡",
+      "吸毒",
+      "堕落",
+      "瑞瓦肖",
+      "警告",
+      "秘密",
+      "悲剧"
+    ],
+    "image_prompt": "A dimly lit, cluttered hotel suite. The pale, deceased body of Guillaume Lemillion hangs lifelessly from a decorative dragon tree. Drug paraphernalia and empty bottles are scattered on a nearby table and floor. In the background, a vintage record player softly plays Sylvia Treyna's 'Wonderland'. The scene is rendered in a stark, melancholic oil painting style, highlighting the tragic stillness and grim intimacy."
+  },
+  {
+    "id": "thought_hardcore_aesthetic",
+    "name": "硬核美学",
+    "english_name": "Hardcore Aesthetic",
+    "problem": "你可不仅仅内化了硬核美学，你还为它*添了砖加了瓦*。多大程度上你能变得更硬核呢?软核的人过来纠正你的*格式错误*来了：这里首字母要大写，那里中间要加一个连字符，第三例要加属格——你说什么呢?这可不是什么格式错误，兄弟，核一旦硬起来就是这样的，如果你所谓的带连字符的“硬——核”不是从《我们的快乐硬核》这张专辑里学来的话，咱们何必要在这儿废话呢?",
+    "resolution": "啊是的，毒品，咱们谈的其实是毒品。面对现实吧，和硬核美学所有的逢场作戏都引向了一个问题：我都已经是一名硬核警察了，嗑药还能不能嗑得更*猛*一些呢?答案是：你可以的。你可以多来一点吡嚯浣酮和可卡因，甚至还可以掺点香烟再浇一点拉格啤酒上去。成了，现在你*真正意义*上把硬核变成了自己的专属物。",
+    "required_progress": 7,
+    "research_modifiers": {
+      "hand_eye_coordination": -2
+    },
+    "resolution_modifiers": {
+      "endurance": 1,
+      "composure": 1
+    },
+    "narrative_override": "You gain increased drug tolerance and effectiveness.",
+    "trigger_semantics": [
+      "毒品",
+      "硬核",
+      "警察",
+      "嗑药",
+      "极限",
+      "放纵",
+      "美学"
+    ],
+    "image_prompt": "A grizzled, weary detective, mid-indulgence in a squalid room, surrounded by an assortment of drugs (cocaine, cigarettes, lager). His expression is a complex mix of defiant resolve and self-destruction, pushing the boundaries of 'hardcore' through chemical means. The scene is imbued with a dark, gritty aesthetic, reminiscent of a Caravaggio oil painting."
+  },
+  {
+    "id": "thought_hobocop",
+    "name": "流浪警探",
+    "english_name": "Hobocop",
+    "problem": "既是警探——同时也是流浪汉。流浪汉警探。好处：可以衣冠不整，不必洗澡，可以遵循自己的本能行事。流浪汉警探不需要依赖任何人或任何东西！没人能把你从家里赶出去，因为你根本就没家，你也再也不用付房租了，再也不用听人说：“你喝高了!你来我这儿干嘛，哈里?回家去。别再在外头丢人现眼了。”坏处：真的存在吗?我是认真的，你倒是说一个来听听啊。",
+    "resolution": "严格意义上来讲，你不再是警察了，现在只是个流浪汉。这意味着你冒险故事中警察的章节已经完结了——但谁知道流浪汉的章节又会把你引向何方呢?酒吧，老酒肆，码头，或者下水道?三百年来一直用来埋葬死人的王陵地道?你可以掘开保王党的墓窖，在里面找寻尘封的三倍麦芽波本威土忌，然后跟潜伏在陵墓最底层的阿玛汗兽战斗.......这座城市的秘密终将全部属于你。",
+    "required_progress": 17,
+    "research_modifiers": {
+      "composure": -1
+    },
+    "resolution_modifiers": {
+      "shivers_learning_cap": 6
+    },
+    "narrative_override": "Unlock map markers for additional special collectible bottles and scrap for significant monetary gain. Your identity as a police officer is discarded, and you are now a vagrant. This concludes the police chapter of your adventure, opening new narrative paths through forgotten urban spaces, ancient mausoleums, and the hunt for hidden treasures, potentially confronting ancient beasts.",
+    "trigger_semantics": [
+      "流浪",
+      "废品",
+      "探索",
+      "贫困",
+      "蜕变",
+      "陵墓",
+      "寻宝"
+    ],
+    "image_prompt": "A lone, disheveled figure, now a vagrant, stands at the threshold of a dark, crumbling mausoleum, clutching a discarded bottle. Moonlight filters through the ancient stone, casting long shadows. The scene is rich with decay and the promise of forgotten secrets, rendered in a dramatic, chiaroscuro oil painting style, evoking a sense of desolate grandeur and mystery."
+  },
+  {
+    "id": "thought_homo-sexual_underground",
+    "name": "地下同性恋组织",
+    "english_name": "Homo-Sexual Underground",
+    "problem": "你会在夜里看见神秘的陌生人。倚靠在没有灯光的门廊上，无声地交流着。一个神秘莫测的阴谋集团交换着眼色，在黑暗的小巷和没有标记的场所里低语。一个反动的组织，成天敌视国家——甚至还敌视男人和女人。他们刚才偷偷握手了吗?到底发生了什么事?这些神神秘秘的人到底是谁?他们将如何实现改变世界的险恶目标?而且，最重要的是——你是他们中间的*一员*吗?也许你是的。也许你忘记了......",
+    "resolution": "也许你应该*停下来*，不要再继续琢磨自己的——以及其他人的——性取向了?感觉已经够了，这个问题你都琢磨了快*8 个钟头*?!不仅要停下不再去想，你还得告诉金你已经不再执著于其他人的性向这件事了，我敢肯定他一定会感谢你告知他的，除非你之前对自身性向问题的纠结已经把他害死了。（在你大脑内部是不可能找到答案的，但为了你自己好，请说你没有。）",
+    "required_progress": 32,
+    "research_modifiers": {},
+    "resolution_modifiers": {},
+    "narrative_override": "No longer entangled in sexual orientation, can discuss sexuality with Kim Kitsuragi.",
+    "trigger_semantics": [
+      "性取向",
+      "纠结",
+      "放下",
+      "内省",
+      "讨论",
+      "金",
+      "停止"
+    ],
+    "image_prompt": "An oil painting of a weary detective, his face etched with the exhaustion of eight hours of intense introspection on sexual identity. He slowly lifts his head, a newfound, quiet resolve replacing the torment. A subtle, almost imperceptible shift towards clarity and acceptance is visible. Soft, diffused morning light barely illuminates the scene, hinting at an impending, honest conversation with his patient partner, Kim."
+  },
+  {
+    "id": "thought_indirect_modes_of_taxation",
+    "name": "间接征税模式",
+    "english_name": "Indirect Modes of Taxation",
+    "problem": "首先，如果你正在考虑任何备胎思想，别紧张。反对蛛丝帝国的间接征税与世上所有信条都完全兼容，这其实特别酷，你现在已经是一个酷酷的无政府主义者了，除非你并不想成为一个无政府主义者。无所谓啦!赶紧把这张饭票塞自己眼窝里，看看能不能从那些在海关上班的强盗贵族还有伊苏林迪金融监管及竞争委员会的无赖手里偷些爱回来。",
+    "resolution": "原来那些金融监管委员会的无赖把上百万辛苦挣来的红利藏在了所有人都意想不到的地方：瑞瓦肖老百姓的心里、脑子里!你需要向人民散布放松管制的福音，告诉他们外国公共交通税的事，大肆宣扬 98%的总负担的事。布道吧，布道者!解放你的兄弟。税收就是种族主义。",
+    "required_progress": 7,
+    "research_modifiers": {
+      "empathy": -2
+    },
+    "resolution_modifiers": {
+      "empathy": -1
+    },
+    "narrative_override": "Gain 1 real for all ultraliberal dialogue options.",
+    "trigger_semantics": [
+      "间接征税",
+      "放松管制",
+      "金融",
+      "瑞瓦肖",
+      "布道",
+      "税收",
+      "极端自由主义",
+      "压迫"
+    ],
+    "image_prompt": "A desperate, charismatic figure, framed in the style of an Old Master's oil painting, preaches passionately to a bewildered crowd in the grimy streets of Revachol. Shadowy, oppressive bureaucratic figures loom in the background, subtly suggested by architecture or faint outlines. The preacher's face is a study of fervent conviction, bathed in dramatic, Caravaggio-esque light, as he rails against unseen taxes and calls for liberation. The atmosphere is heavy with disillusionment and a spark of rebellious hope."
+  },
+  {
+    "id": "thought_kingdom_of_conscience",
+    "name": "良知的国度",
+    "english_name": "Kingdom of Conscience",
+    "problem": "心痛是有力的，但民主是*微妙的*。一点点地，你留意到了空气中的变化。下雪的时候，落在你紧蹙着的前额的雪花比以前要更软。下雨的时候，雨滴比以前更暖。民主正朝着控制区走来，德洛莉丝的人道主义理想正在苏醒。这不很正常吗?这可是属于联盟还有国际道德伦理委员会的理想。这些人可都是蓝色的。他们不仅善良也很有实力。一旦他们那微妙的计划得以实现，这个世界又会变成什么模样?",
+    "resolution": "良知的国度亘古不变。道德主义者们并不真的“持有”任何信条，他们只是有时会撞见某个信条，就像小孩有时会撞见散落在地毯上的玩具。此时这些玩具必须赶紧被拿走，而小孩也必须被呵斥一番。中庸之道与变化无关——哪怕是最微小的变化。中庸之道在于*控制*，控制自身，控制世界。去践行此道吧，抬头望向天空，看看那悬停其间的联盟静风舰黯沉的轮廓，然后扪心自问:道德中真的存在所谓的罪恶吗?答案是否定的。神在他天上的国里，尘世间的一切皆是寻常",
+    "required_progress": 5,
+    "research_modifiers": {
+      "volition": -2
+    },
+    "resolution_modifiers": {
+      "composure_learning_cap": 5,
+      "logic_learning_cap": 5
+    },
+    "narrative_override": "Moralist dialogue options restore 1 Morale.",
+    "trigger_semantics": [
+      "良知",
+      "道德主义",
+      "不变",
+      "控制",
+      "中庸之道",
+      "稳定",
+      "秩序"
+    ],
+    "image_prompt": "A classical oil painting depicting a stoic, unchanging landscape, representing the 'Kingdom of Conscience'. In the foreground, figures in muted robes, embodying moralists, observe a scene where scattered 'toys' (symbolizing stray beliefs) are being meticulously ordered or removed from a pristine, vast floor. The atmosphere is one of profound control, stability, and adherence to an eternal 'middle way', with no hint of spontaneous change. The sky above is a vast, calm expanse, possibly with a subtle, enigmatic form hovering in the distance, rendered with the rich texture and deep hues characteristic of 17th-century Dutch masters."
+  },
+  {
+    "id": "thought_lonesome_long_way_home",
+    "name": "漫漫寂寞回家路",
+    "english_name": "Lonesome Long Way Home",
+    "problem": "现在开始倒带。跟着你醉醺醺的脚步回到家。跃过此处西南方的已经吊起的跨河大桥。摔了一跤。爬起来。二十分钟后离开柏油路面，拖着步子穿过院子，还吓到了那里的小孩。在 8/81 号高架高速公路下方行走，一直走到北加姆洛克的艾米涅特区。这里的街道在每年的这个时候都会冻住，被冰雪覆盖。沿着主路向前走，前往永劫路——那里有一条侧巷，那里的泥地里印着你的脚印......",
+    "resolution": "......就是这里，家还在前面。经过 41 号分局，然后穿过市场。经过布吉街后横穿湖面——此时的湖面就像是这个街区正中冻结的眼睛。走过街角的录像租赁店就会看到一条矗立着一排松树的街道，那条街上有一座小房子，比火柴盒大不了多少。远航者路 11 号，你已经不在这儿住了。那些时光一去不复返，那些人也亦如是。你为何来此?你为何还会出现于此?毒贩又哪儿去了?你必须回去工作了。你现在只剩工作了。",
+    "required_progress": 24,
+    "research_modifiers": {
+      "encyclopedia": 1
+    },
+    "resolution_modifiers": {
+      "skill_learning_cap": 5,
+      "psyche": 1
+    },
+    "narrative_override": "unlocks forgotten memories",
+    "trigger_semantics": [
+      "寂寞",
+      "回家",
+      "记忆",
+      "湖泊",
+      "小屋",
+      "街道",
+      "思乡"
+    ],
+    "image_prompt": "A desolate, snow-covered street in Martinaise, leading towards a small, matchbox-sized house at 11 Far-Traveller's Way. In the foreground, a frozen lake reflects the grey, overcast sky like a dead eye in the heart of the district. The 41st precinct building and a market are visible in the middle distance. Pine trees line the quiet street, their branches heavy with snow. The scene is imbued with a profound sense of melancholic nostalgia and lost time, rendered in a detailed, muted oil painting style, reminiscent of Dutch Masters."
+  },
+  {
+    "id": "thought_magnesium-based_lifeform",
+    "name": "镁基生命体",
+    "english_name": "Magnesium-Based Lifeform",
+    "problem": "众所周知，人类是碳基生物体。小碳管熔合在一起，组成复杂的糊状结构，能够思考、爱憎以及运动。我们还知道，有时候这些结构喜欢通过消耗乙醇、安非他命等物质来“削弱”某些不好的影响。在这种情况下，为你的身体补充镁是很重要的。困了累了?来点镁!心情不好?镁起来!肝脏损伤?镁量最大化!有人说镁其实真没什么用，你必须戒掉。咱该怎么跟他们说呢?",
+    "resolution": "咱会告诉他们：没门!你正在变成镁基生命体的路上。属于原始的碳基生命体的时代已经过去，人类再也不必依赖见效过慢的辐射了，辐射已无法带领我们在遗传学的命运轨迹上继续前行。这是属于引导型进化的时代，而镁正是其关键所在。你是这个新物种的第一个个体，你是人类进化的下一步，一个先进的初始镁基生命体，加起来，喝下去，侧着鼻孔吸进去!",
+    "required_progress": 5,
+    "research_modifiers": {
+      "inland_empire": -1
+    },
+    "resolution_modifiers": {
+      "composure": 2,
+      "logic": -1
+    },
+    "narrative_override": "Character begins an irreversible transformation into a magnesium-based lifeform, ushering in a new evolutionary era and shedding old biological limitations.",
+    "trigger_semantics": [
+      "镁基生命",
+      "物种进化",
+      "新人类",
+      "生物改造",
+      "遗传学",
+      "未来"
+    ],
+    "image_prompt": "A human figure in a state of profound, irreversible biological metamorphosis, their skin and internal structures visibly transitioning into shimmering, crystalline magnesium. The scene is bathed in an ethereal, cold light, possibly from internal bio-luminescence. They stand amidst a desolate, almost alien landscape or a sterile, futuristic chamber. The figure embodies both a sense of pioneering new life and the stark abandonment of the carbon-based past. Emphasize the iridescent, metallic sheen of the nascent magnesium body. Cinematic oil painting style."
+  },
+  {
+    "id": "thought_motorway_south",
+    "name": "南向高速路",
+    "english_name": "Motorway South",
+    "problem": "地图的边缘，大陆开始瓦解，化作为纯粹的三角函数。海洋也开始熔化，变成了正弦和余弦的混杂物，而山脉也化作了锐角方位。绿色的雨影颤抖着，就像音乐幻化成波形。接下来是湮灭。这就是终点，一本只能依稀记起的孩童时代的课本—— —段崩塌于伊索拉边缘的门廊。这就是从现实到灰域的过渡。一支矢量射了出去，宛如一枚火箭，那就是从已知灰域中分裂出来的南向高速路!*去往何方*?它将去往何方?",
+    "resolution": "孤独的矢量在你的心灵的注视下延伸，深入远方荒芜的灰域。那是一段难以想象的距离，遗忘，遗忘......直到你再也记不起任何事情——城市不再，山脉不再，海洋不再。最终——矢量不再，一切不再。完全空白的空间，没有任何参照物，在那里只有一种可能的动态，一种人类的喉咙也能做得出来的动作：吞噬。然后，你突然意识到：南向高速路的终点，是你*从未出生*的瞬间。以前你在加姆洛克街道上游荡的时候就有过这种想法。你是一小片迷途的人，一个黑暗的希望。",
+    "required_progress": 32,
+    "research_modifiers": {
+      "perception": -1
+    },
+    "resolution_modifiers": {
+      "inland_empire": 1
+    },
+    "narrative_override": "unlock all Intellect white checks",
+    "trigger_semantics": [
+      "吞噬",
+      "虚无",
+      "遗忘",
+      "孤独",
+      "荒芜",
+      "矢量",
+      "高速路",
+      "空间"
+    ],
+    "image_prompt": "A solitary vector extends under an unseen gaze, stretching into a desolate, infinite gray void. This vast emptiness represents an unimaginable distance, a realm of profound forgetting where cities, mountains, and oceans cease to exist. Ultimately, the vector itself vanishes, leaving an absolute blankness, devoid of all reference. The only dynamic remaining is a primal, inescapable act of swallowing, as if the void itself is being consumed. Oil painting style, emphasizing cosmic loneliness, existential dread, and the overwhelming nature of oblivion."
+  },
+  {
+    "id": "thought_one_more_door",
+    "name": "又是一扇门",
+    "english_name": "One More Door",
+    "problem": "该死，这不可能，简直是奇耻大辱!海岸上的那扇门......你还记得那扇门，对吧?就是通往废弃补给站的那一扇?以所有圣神之名，怎么就打不开呢?*为什么*?!*一定*有什么办法能把那扇门弄开，神明在上，你可是警察——所有的门都应该为你敞开。要是连一扇破门都开不了，分局的其他同事会怎么想?肯定有办法的。",
+    "resolution": "补给站的门是开不了的，接受现实吧，你是不可能打开*这世上全部的门*的。你必须把这一现实整合进自我认知中。有些门就是会永远关着，即使除此之外的每一扇门都会在某个时刻被一把钥匙或是某种开锁工具打开。但这扇门偏偏就不会服从这样的指令。这一领悟对个人成长至关重要。真的至关重要。",
+    "required_progress": 3,
+    "research_modifiers": {
+      "inland_empire": 1
+    },
+    "resolution_modifiers": {
+      "inland_empire": -1
+    },
+    "narrative_override": "unlock_all_psyche_white_checks",
+    "trigger_semantics": [
+      "门",
+      "无法打开",
+      "限制",
+      "接受",
+      "现实",
+      "认知",
+      "成长",
+      "永恒关闭"
+    ],
+    "image_prompt": "An oil painting, cinematic shot of a weathered, heavy door in a desolate, forgotten supply station. The door appears stubbornly unyielding, bathed in a melancholic light that highlights its permanence. A lone figure stands before it, their back slightly turned, head bowed in contemplation, embodying a profound acceptance of an insurmountable limitation. The scene evokes a sense of internal resignation and the dawning realization that some paths will forever remain closed."
+  },
+  {
+    "id": "thought_opioid_receptor_antagonist",
+    "name": "阿片受体拮抗物",
+    "english_name": "Opioid Receptor Antagonist",
+    "problem": "你瞧得一清二楚，在一家夜总会后面的黑暗小巷里对年轻的情侣正在购物车上欢爱。他俩的眼中布满血丝，大脑正在高潮。两人已然身陷*麻醉剂上瘾者*的阵痛之中。在一幢办公大楼的顶楼，一位年轻的高管对着短短一截大麻烟嘬了一口，眼珠立刻翻到了颅骨后面。他也是个*麻醉剂上瘾者*。该有人表明立场了。这个世界需要一个缉毒特警。这个世界需要你。（别担心，你还可以抽烟喝酒，那些都不是真正的毒品。）",
+    "resolution": "不许动!放下烟管，你个人渣!缉毒特警已抵达现场，他会直言不讳。毒品是为失败者准备的，它先搅乱你的大脑，然后把你的脑回路接到*自毁模式*，除此之外它还会让你无法自制地打飞机。还是来杯酒吧，或者两瓶，三瓶，三瓶酒下去之后你就打不动飞机了。另外记住，朋友既不会让你嗑药磕大......也不会让你在喝酒的时候保持清醒。再会啦，小兄弟。",
+    "required_progress": 3,
+    "research_modifiers": {
+      "electrochemistry": -2
+    },
+    "resolution_modifiers": {},
+    "narrative_override": "Drinking has no negative effects, drugs have no positive effects.",
+    "trigger_semantics": [
+      "毒品",
+      "缉毒",
+      "戒断",
+      "滥用",
+      "酒精",
+      "自毁",
+      "成瘾"
+    ],
+    "image_prompt": "Expressionist oil painting, sharp and clinical lighting. A crystal-clear silhouette standing firm against a swirling, multicolored haze of numbing smoke. High contrast, focus on clarity vs chaos."
+  },
+  {
+    "id": "thought_regular_law_official",
+    "name": "普通的执法人员",
+    "english_name": "Regular Law Official",
+    "problem": "好吧，看来你体内尚存一丁点平凡，一丝丝正常，四克的普通。谁能料到呢?你，警界的极品!你过去说过些特别无聊的事，现在你只剩两个选择了：要么把正常抛诸脑后彻底遗忘，要么就善加利用，将其内化，把那一抹香草添加回你绯鱼鸡蛋甘草味的冰淇淋的脑子中。",
+    "resolution": "你做到了，哈里!不管你除此之外还有哪些特质，至少你现在很*无趣*。这可不是一件简单的事。你耗费了大半辈子，就为了让自己人格的各个角落都变得更有趣一些。当被问及政治问题时，你脑回路中的头三个想法就是康米主义、法西斯主义和股情小贴士。当被问及你为何要做某事时，你想到的是天王巨星、世界末日以及警僧的那句罪过罪过。这确实不容易，让你发展出第四个答案——一个普通的答案，但你还是做到了。现在你不再*仅仅*是个疯子，你同时还很*无趣*。",
+    "required_progress": 5,
+    "research_modifiers": {
+      "inland_empire": -2
+    },
+    "resolution_modifiers": {
+      "shivers": -1,
+      "inland_empire": -1,
+      "skill_learning_cap": 3
+    },
+    "narrative_override": "Harry embraces being an uninteresting, predictable law enforcement officer with simplified political views.",
+    "trigger_semantics": [
+      "执法",
+      "无趣",
+      "可靠",
+      "政治",
+      "世俗",
+      "秩序",
+      "现实",
+      "平凡"
+    ],
+    "image_prompt": "An oil painting of Harry Du Bois, looking remarkably ordinary and uninspired, dressed in a standard, slightly ill-fitting police uniform. He stands against a backdrop of muted, grey urban architecture, perhaps a generic police station hallway. His gaze is direct but devoid of passion, embodying a mundane, reliable, and predictable law enforcer. Subtle hints of faded political posters (communism, fascism) and financial news (stock tips) are blurred in the background, suggesting his simplified worldview."
+  },
+  {
+    "id": "thought_searchlight_division",
+    "name": "探照灯部门",
+    "english_name": "Searchlight Division",
+    "problem": "失踪案真的让你心焦。很难就这样看着大家为自己关心的人牵肠挂肚——他们会做出紧张的小动作，失眠会在他们脸上留下黑眼圈。即便失踪者没有爱人正在焦急等待着他们，你也会忍不住想把这些案件一个一个地解决，毕竟一大票人就这么音讯全无了。",
+    "resolution": "寻找失踪人口让你的感知力愈发的敏锐了，现在你能留意到周遭正在发生的更多事情。也许当你将本案归档后你就能加入 RCM 的探照灯部门，找出每一个失去踪迹的瑞瓦肖公民（毋庸置疑这类案件早已堆积成山），因为你永远都不会知道一个失踪的人是否就在你几乎留意不到的视线的边沿。",
+    "required_progress": 13,
+    "research_modifiers": {},
+    "resolution_modifiers": {
+      "perception": 2
+    },
+    "narrative_override": "Unlock the possibility of joining the RCM Searchlight Department, enhancing awareness of subtle environmental details.",
+    "trigger_semantics": [
+      "失踪人口",
+      "感知力",
+      "探照灯部门",
+      "敏锐",
+      "观察",
+      "细节",
+      "线索",
+      "瑞瓦肖"
+    ],
+    "image_prompt": "A somber oil painting depicting a detective with an intensely focused expression, bathed in the sharp, revealing beam of a searchlight cutting through the dim, labyrinthine streets of Revachol. Subtle, almost spectral figures or hidden objects are just barely visible at the extreme edges of the composition, hinting at unseen truths. Chiaroscuro lighting, film noir aesthetic."
+  },
+  {
+    "id": "thought_the_bow_collector",
+    "name": "弓形集电器",
+    "english_name": "The Bow Collector",
+    "problem": "火星宛如雪花，从 42 号有轨电车车顶的弓形集电器上飞落而下。电车沿着远航路的坡道缓缓想象，然后向东转入 B206，跨过河流，驶向没有已关停工厂或者废墟的地方。去学习啊。去学校吧。电缆在头顶向后移动，弓形集电器划过电缆，如同琴弓拉过琴弦。一道光。她站在车窗近旁，抓着扶栏，身着一件春装，向你招手......",
+    "resolution": "那是一天清晨，整个世界一片深蓝。飞溅的火星照亮了她的脸庞，一组由抽象的三角构成的精美形状。街道似乎约拉越长，仿佛滑动变焦镜头呈现的那样。你就站在那里，朝那个越来越小的身影挥手致意。似乎有什么东西横亘于此。某种*一直*存在的东西。一个巨大的透明世界。你感受到的那股温柔。那是瑞瓦肖的幽灵，飘荡在你俩之间，传递着你们彼此的信息。它是神圣的信使。",
+    "required_progress": 24,
+    "research_modifiers": {
+      "volition": -1,
+      "hand_eye_coordination": -1
+    },
+    "resolution_modifiers": {
+      "inland_empire": 3
+    },
+    "trigger_semantics": [
+      "幽灵",
+      "回忆",
+      "告别",
+      "感应",
+      "超现实",
+      "深蓝",
+      "街道"
+    ],
+    "image_prompt": "An early morning scene bathed in deep blue, rendered in an oil painting style. Splashing sparks briefly illuminate a face, outlining delicate, abstract triangular forms. The street stretches into an impossible distance, as if viewed through a slow slide zoom lens. A lone figure stands, waving farewell to a diminishing silhouette. Something vast and transparent, an ancient world, always present, interposes itself. A profound gentleness emanates from this colossal, ethereal presence – the ghost of Revachol, gracefully drifting between them."
+  },
+  {
+    "id": "thought_the_fifteenth_indotribe",
+    "name": "第十五个寡头公司",
+    "english_name": "The Fifteenth Indotribe",
+    "problem": "野松，菲尔德，库普瑞斯，三世，维利耶与拉萨尔......瑞瓦肖寡头公司的名字在你脑中涌现，刚想到*野松的时候就止不住了。皇家垄断商一度就像海怪控制着广大的海域，现已几近绝迹:YBP，扩张者，圣巴斯蒂特，极耀之星，LUM，美华，东伊苏林迪，维尔特，以及艾尔卡赛特......等下，不对啊，数来数去也只有十四个啊。那为什么你会觉有*第十五个*寡头?",
+    "resolution": "因为真的有。第十五个寡头是由八个来自近郊和北加姆洛克的小孩组成，他们在山谷里躲避野狗的追杀，在石头底下藏匿硬币，从晾衣绳上顺走衣服，有时甚至连电话铜缆都不放过。你以前可能也是*他们中的一员*，这可能是你的童年回忆，所谓的第十五寡头是*你自己*的寡头企业，为统治伊苏林迪而建立。如今其他几个孩子都死了，死于车祸或服药过量，只剩你一人幸存至今。",
+    "required_progress": 23,
+    "research_modifiers": {},
+    "resolution_modifiers": {
+      "savoir_faire_learning_cap": 6
+    },
+    "narrative_override": "gain 10 cents for every green Perception orb clicked",
+    "trigger_semantics": [
+      "小孩",
+      "童年",
+      "贫穷",
+      "盗窃",
+      "寡头",
+      "野狗",
+      "统治"
+    ],
+    "image_prompt": "Expressionist oil painting, nostalgic and gritty. Eight small silhouettes of children hiding among rusted industrial ruins. Golden glints of copper wire hidden under wet stones. Deep shadows, misty harbor background."
+  },
+  {
+    "id": "thought_the_insulindian_miracle",
+    "name": "伊苏林迪的奇迹",
+    "english_name": "The Insulindian Miracle",
+    "problem": "听到伊苏林迪发现史的时候，你就想到了这首诗。译文你已经不记得了...... 开头是：“Nulla sara cambiato della luce!”接着是 “Colori come grigio e marrone/ Tutti stampati uno sull' altro / Trovai un vuoto / Una macchia Bianca / Gli altri guardarono / ‘Che bella giornata! Che bel tempo!’ / Ma sentii la rotativa.”听到伊苏林迪发现史的时候，你就想起了它。不过它是什么意思呢?你为什么又会记在心里呢?.",
+    "resolution": "答案很简单，你知道这首诗是因为学校里教过。这是沃尔塔·多玛开辟新航路发现伊苏林迪岛的过程中重复背诵的一首诗，大意是：“什么也改变不了光!/灰与棕之类的颜色/一层印刷在另一层之上/我发现了一个空白的原点/其他人都抬头仰望：/‘多么美好的一天!多么美好的一天!’/但我唯一能听到的，只有印刷机的声响。”拿这些文字来庆祝新世界的发现也未免太过奇怪了。",
+    "required_progress": 31,
+    "research_modifiers": {},
+    "resolution_modifiers": {},
+    "narrative_override": "unlock white checks",
+    "trigger_semantics": [
+      "诗歌",
+      "学校",
+      "记忆",
+      "发现",
+      "探索",
+      "印刷",
+      "光",
+      "视角"
+    ],
+    "image_prompt": "An oil painting depicting a student in a vintage classroom, perhaps late 19th or early 20th century, illuminated by a stark, unchanging beam of light cutting through dusty air. The walls are adorned with faded maps of distant, newly discovered lands, evoking Volta Doma's voyages to Insulinde. Overlaid on the scene are subtle, semi-transparent layers of grey and brown, like printing press overlays, suggesting an artificial or constructed reality. Figures outside a window look up with serene faces, whispering 'What a beautiful day!', while the central figure's expression is contemplative, listening to the phantom rumble of a printing press, signifying a deeper, perhaps cynical, understanding. Rich textures, deep shadows, and luminous highlights, in the style of a Dutch Master."
+  },
+  {
+    "id": "thought_the_jamrock_shuffle",
+    "name": "加姆洛克式翻箱倒柜",
+    "english_name": "The Jamrock Shuffle",
+    "problem": "到目前为止有一点很明确：你喜欢往容器里头看。你喜欢把门打开，看看里面有什么，也许藏着秘密?也许......藏着一个个头更小油水更多的容器? 坦诚一点吧，全部的容器你都喜欢。垃圾箱，餐具槽，窨井，大衣口袋，菲利普王朝诸王留下的装着禁忌圣物的秘密容器。好吧，最后一项你迄今为止都还没见过，不过总有一天......等等，所以这就是你如此执著于开箱的原因? 你想找到菲利普王朝的神圣权杖还有蒙塔涅宝球?",
+    "resolution": "从某个角度来说，你的确是在寻宝。41 号分局的大多数警官都会进行一项被称作加姆洛克式翻箱倒柜”的活动——也就是砸开容器，而他们中大部分都来自于加姆洛克或者煤城，这两块是瑞瓦肖最穷的区域，地下王陵正好位于其下。小时候你们所有人会前往地下探险，希望能够找到宝藏，每次带回的不是老鼠尾巴就是用过的针头。那份贪玩的好奇心肯定还在你心中。谁知道呢，也许有一天，蒙塔涅抱球、神圣权杖还有可卡因骷髅都会落到你的手上!",
+    "required_progress": 4,
+    "research_modifiers": {
+      "esprit_de_corps": -1
+    },
+    "resolution_modifiers": {},
+    "narrative_override": "Find better loot in locked containers.",
+    "trigger_semantics": [
+      "寻宝",
+      "翻箱倒柜",
+      "贫困",
+      "地下探险",
+      "童年",
+      "战利品",
+      "废品"
+    ],
+    "image_prompt": "An oil painting of a young, hopeful child, possibly a nascent detective, rummaging through shattered crates and refuse in the dimly lit, poverty-stricken alleys of Gamrock or a decaying entrance to Revachol's underground catacombs. Dust motes hang in the air, catching a faint, melancholic light. Objects like rat tails and discarded needles are visible among the debris, hinting at desperate scavenging. The scene evokes a bittersweet memory of childhood treasure hunts in the shadow of urban decay."
+  },
+  {
+    "id": "thought_the_litany_of_contact_mike",
+    "name": "一击即溃·迈克的冗长故事",
+    "english_name": "The Litany of Contact Mike",
+    "problem": "是时候再回顾一下你最想说的关于*一击即溃·迈克的二十件事*了，这位叫迈克的拳击手显然是公开竞争的典范，没人能比他做得*更*好了，哪怕*一点点*，不论是圈里还是圈外。打住，用手指指向某个人，远处的某人，就这么直直地指着他。他一定会也拿自己的手指指向你，指力越过了不可逾越的财产以及特权的鸿沟，飞向......",
+    "resolution": "......一匹赔率 5000:1 的黑马!出乎所有人的意料!深藏不露者方能颠覆这项运动的版图，加冕为王。战斗从来都不是被赢取的——你停下了手边的刑侦工作，开始思索起来——战斗是被造就的，一拳接一拳，唧唧复唧唧。你人格中低强度的部分开始神游于老套的运动类励志故事之中，这倒未必是件坏事。此外——迈克*清楚*怎样才能赢：他只是在追求*更多*的胜利。",
+    "required_progress": 1,
+    "research_modifiers": {
+      "logic": -1,
+      "conceptualization": -1,
+      "rhetoric": -1
+    },
+    "resolution_modifiers": {},
+    "narrative_override": "unlock all Physique white checks",
+    "trigger_semantics": [
+      "黑马",
+      "颠覆",
+      "加冕",
+      "战斗",
+      "造就",
+      "励志",
+      "运动"
+    ],
+    "image_prompt": "A triumphant athlete, perhaps a boxer or a dark horse champion, is being crowned or celebrated after a surprising victory, defying all odds. The scene is imbued with the gritty determination and hard-won success of a classic underdog story. The visual style is an oil painting, reminiscent of dramatic socialist realism or an emotional sports portrait, emphasizing the sweat, struggle, and eventual glory of forging one's own victory."
+  },
+  {
+    "id": "thought_torque_dork",
+    "name": "扭矩呆子",
+    "english_name": "Torque Dork",
+    "problem": "人际关系是抽象的，有很大的解读空间。她说她会把某件事一直做下去的。不会的，根本不可能。她手头的机械手段连十年都撑不下去，更别说一辈子了。机器就不一样了，若是汽缸出现压缩损耗，你就知道是汽缸垫坏了或者汽缸壁开裂了。事实上也有*可能*是活塞——或者是活塞环——磨损了。又或者是阀门的问题?等等......",
+    "resolution": "你现在连拳头带前臂已经完全塞进去了——塞进汽車的车厢里了，那是辆库普瑞斯 40 款。在你脑海中引擎盖已经打开，你正在侧耳倾听。有一种滴答的杂音。连杆轴承*已经*撑不住了吗?如果顶端已经脱落的话你不妨把带有新镁金歧管的双涡旋涡轮装饰。有人说把 200 的大家伙装里面有些大材小用了，但这台车需要更*靠谱*一点，这样车尾就能......咱刚才在说什么来着?在*做*什么来着?",
+    "required_progress": 1,
+    "research_modifiers": {
+      "conceptualization": -2
+    },
+    "resolution_modifiers": {
+      "interfacing": 2
+    },
+    "narrative_override": "unlock all Interfacing white checks",
+    "trigger_semantics": [
+      "扭矩",
+      "汽车",
+      "修理",
+      "机械",
+      "引擎",
+      "改装",
+      "专注",
+      "痴迷"
+    ],
+    "image_prompt": "Your fist and forearm are fully jammed into the engine bay of a Kúpris 40. In your mind, the hood is open, and you're listening intently for a ticking sound. You ponder if the rod bearings have given out, and consider adorning the engine with a new magnesium manifold and a twin-scroll turbo, even if some say it's overkill for a 200-horsepower engine, because this car needs more *reliability* or *power*. Oil painting style."
+  },
+  {
+    "id": "thought_wompty-dompty_dom_centre",
+    "name": "三教九流中心",
+    "english_name": "Wompty-Dompty Dom Centre",
+    "problem": "这是一个周三的夜晚，某种兴奋到可憎的事情正在进行。人们聚集在一栋造型奇特的纪念性建筑那鼓起的屋顶下面，喝着小酒，交流意见。29 岁的双胞胎兄弟——盖伊·约斯特和基斯·约斯特是这场演出的明星，他们穿着飞行员夹克和白色运动鞋——是这场艺术展的首席策展人。这是今年最三教九流的活动，所有酷孩子都提前预约过了。如果你没去的话，那时候又会在哪儿呢?",
+    "resolution": "白痴，你当时在家，而非和那个艺术群体混在一起。你讨厌那群人，所有人都讨厌那群人，连他们自己都讨厌自己。简直让人作呕——这一整个产业都建立在藏巧于拙的气质以及气泡酒的地基之上，以及，毫不避讳地说，逃税方案。三教九流中心是这种美学理念以及逃税逃税方案之间罪恶共生关系的核心所在，而既然现在你已经将其内化于心——你也可以分得一杯羹!",
+    "required_progress": 2,
+    "research_modifiers": {
+      "suggestion": -1
+    },
+    "resolution_modifiers": {
+      "suggestion": -2
+    },
+    "narrative_override": "Gain +10 XP and +2 Reál for all Intellect passive checks completed.",
+    "trigger_semantics": [
+      "艺术群体",
+      "虚伪",
+      "逃税",
+      "产业",
+      "美学",
+      "厌恶",
+      "共生",
+      "气泡酒"
+    ],
+    "image_prompt": "An oil painting of a decadent, dimly lit art gallery or studio. Pretentious figures, vaguely uncomfortable in their affected poses, sip sparkling wine. The air is thick with feigned intellectualism and a subtle stench of financial impropriety. Uninspired abstract art lines the walls, hinting at its true purpose beyond aesthetics. The scene, bathed in rich, heavy tones, captures the 'sinful symbiosis' of art and tax evasion."
+  },
+  {
+    "id": "thought_some_kind_of_superstar",
+    "name": "某类天王巨星",
+    "english_name": "Some kind of Superstar",
+    "problem": "首先，让我们完全明确一点，没人说你是那种会吸毒、会弹吉他、携带着丙肝病毒、会手持麦克风摆出狮子般凶猛造型的*正牌*天王巨星，你不是纪尧姆·列米利翁，也不是戴维·杜伊斯，都不是。你是一位*拟真型*的天王巨星，你把摇滚的率真与激情带入人们意料不到(或不愿看到)、有些人甚至会觉得与摇滚*无关*的专业领域:执法机关。",
+    "resolution": "他们说这个世界还没准备好接受一位摇滚警探的诞生。没人想要国家垄断的暴力机器跟偶像崇拜沆瀣一气。他们“声称自己很清楚”假使警探被捧到半人半神的高度，还和游走在法律边缘的封面女郎发生性关系，局面就会变得过于危险了。“闭上你们的臭嘴，一边死去吧”，用的还是一种很酷的口音。你们这些人根本不知道这类警察能有多“能耐”，而你将是史上头一个。",
+    "required_progress": 10,
+    "research_modifiers": {
+      "logic": -2
+    },
+    "resolution_modifiers": {
+      "logic": -1,
+      "composure_learning_cap": 6,
+      "electrochemistry_learning_cap": 6,
+      "suggestion_learning_cap": 6,
+      "perception_learning_cap": 6
+    },
+    "narrative_override": "他们说这个世界还没准备好接受一位摇滚警探的诞生。没人想要国家垄断的暴力机器跟偶像崇拜沆瀣一气。他们“声称自己很清楚”假使警探被捧到半人半神的高度，还和游走在法律边缘的封面女郎发生性关系，局面就会变得过...",
+    "trigger_semantics": [
+      "巨星",
+      "偶像崇拜",
+      "摇滚警探",
+      "名望",
+      "权力",
+      "丑闻",
+      "边缘",
+      "半神"
+    ],
+    "image_prompt": "An expressionist oil painting depicting a dishevelled rock-and-roll detective, bathed in harsh, theatrical stage lights. He stands on a dimly lit stage, holding a microphone that doubles as a weapon. Abstract, adoring crowds with exaggerated features reach out from the shadows. Neon signs flicker erratically, casting lurid reflections on his sweat-streaked face, a mix of exhaustion and defiant charisma. The scene pulses with a chaotic energy, a collision of celebrity idolatry and the gritty underbelly of law enforcement, rendered with thick, visible brushstrokes and a palette of contrasting, almost dissonant colors like deep purples, electric blues, and sickly greens against a stark red spotlight."
+  },
+  {
+    "id": "thought_inexplicable_feminist_agenda",
+    "name": "无从解释的女权主义议程",
+    "english_name": "Inexplicable Feminist Agenda",
+    "problem": "某种东西在你体内激荡—某种跨领域的东西。这是你对周围专横的性别角色新近产生的反应吗，还是说你一直都有这种感觉？至少有件事是确定的：你并不是温和派的女权主义者。糟了，这些想法太过有煽动性了，它们会摧毁社会的基石。也许你能将这些想法改造成为某种武器？某种可以一刀斩下 XY 染色体霸权的头颅的武器......",
+    "resolution": "先生，有件东西需要您过目。我们在您的下丘脑中发现了一件古代人工制品的残留物，那是个柱状物，褪成了尿液的颜色，还散发着一股酒味。上面的油漆已经剥落，但还是能清晰地辨认出大革命女权主义议程的字样。看来您在沦落为一个笑柄前不久还真的曾是个女权主义者。既然您能走到这一步，说不定您还能找到回去的路？",
+    "required_progress": 10,
+    "research_modifiers": {
+      "authority": 2
+    },
+    "resolution_modifiers": {
+      "empathy": 1,
+      "electrochemistry_learning_cap": -1
+    },
+    "narrative_override": "先生，有件东西需要您过目。我们在您的下丘脑中发现了一件古代人工制品的残留物，那是个柱状物，褪成了尿液的颜色，还散发着一股酒味。上面的油漆已经剥落，但还是能清晰地辨认出大革命女权主义议程的字样。看来您在...",
+    "trigger_semantics": [
+      "女权主义",
+      "议程",
+      "古代",
+      "人工制品",
+      "尿液",
+      "酒",
+      "革命"
+    ],
+    "image_prompt": "An Expressionist oil painting, cinematic close-up of a grotesque, phallic, pillar-shaped artifact nestled deep within a dimly lit, organic, brain-like cavity. The relic is discolored, resembling old urine, and emits a faint, intoxicating alcoholic haze. Peeling, faded paint on its surface reveals a ghostly, barely legible inscription: 'Revolutionary Feminist Agenda,' rendered in a stark, angular typography. The brushstrokes are thick and agitated, emphasizing a sense of unease, decay, and a disturbing fusion of the cerebral and the visceral."
+  },
+  {
+    "id": "thought_volumetric_shit_compressor",
+    "name": "粪便体积压缩机",
+    "english_name": "Volumetric Shit Compressor",
+    "problem": "你的粪便是*离散*的，无论它来源于作为警察的你还是作为人类的你。它本该完全相反，应该是聚合的才对，压缩在一个很小的区域里。要让粪便压缩到结实的水准的话，你需要用力把屁股的两瓣紧贴在一起，保持这种状态 30 分钟，你大脑的两瓣也照做。跟别人聊聊，也许能有所帮助。",
+    "resolution": "来自瑞瓦肖西部的今日离奇科学新闻，一名警察的粪便在大约 495 十亿位数的压力下被观测到。粪便凝结体中的金属氢水平理论上仅存在于坍缩星的中心，而非一名执法人员体内。粪便的奇点能维持多久仍然有待观察。",
+    "required_progress": 10,
+    "research_modifiers": {},
+    "resolution_modifiers": {
+      "physical_instrument_learning_cap": 4
+    },
+    "narrative_override": "Today's bizarre science news from Revachol West: A police officer's feces were observed under approximately 495 billion-digit pressure. The level of metallic hydrogen in the fecal condensate is theoretically only found at the center of collapsed stars, not inside a law enforcement officer. How long the fecal singularity can be maintained remains to be seen...",
+    "trigger_semantics": [
+      "粪便",
+      "压力",
+      "奇点",
+      "金属氢",
+      "科学",
+      "警察"
+    ],
+    "image_prompt": "An Expressionist oil painting. A police officer's face is rendered with thick, agonized strokes, contrasting with a swirling, cosmic vortex of immense pressure. At its heart, ordinary feces transmutes into a brilliant, metallic hydrogen singularity, glowing with an ethereal light. The palette is dominated by dark, brooding blues, greens, and ochres, punctuated by an intense, otherworldly glow emanating from the fecal core, capturing both the grotesque and the sublime."
+  },
+  {
+    "id": "thought_aces_high",
+    "name": "高击掌",
+    "english_name": "Ace's High",
+    "problem": "伊苏林迪内战并不是第一场交战双方均使用了静风舰的战争，但却是旷日最为持久的。在交战的八年中，折叠多旋翼飞行器纵横交错于瑞瓦肖、欧佐纳尔、法斯拉美和阿卡德诸岛的上空，它们在沙滩上方飞掠而过，在蓝天中交火，坠落后沉入大海深处。高击掌是革命军一方的传统，空军飞行员喜欢在降落后做这个动作，曷城警督很喜欢做这个动作......不过为什么呢?",
+    "resolution": "对于世界其他国家来说，高击掌只不过是一种瑞瓦肖式的耍酷动作，政治意义上是中立的，而在瑞瓦肖本土，这个动作仍然留存着革命的意味。再者，你瞧见曷城警督的衣服了吗?那是件飞行员夹克，空军穿的那种还有下身那条工装裤，那些口袋可以用来装各类飞行器维修工具......不信的话你问问他?",
+    "required_progress": 10,
+    "research_modifiers": {
+      "empathy": 1
+    },
+    "resolution_modifiers": {
+      "empathy": 1
+    },
+    "narrative_override": "对于世界其他国家来说，高击掌只不过是一种瑞瓦肖式的耍酷动作，政治意义上是中立的，而在瑞瓦肖本土，这个动作仍然留存着革命的意味。再者，你瞧见曷城警督的衣服了吗?那是件飞行员夹克，空军穿的那种还有下身那条...",
+    "trigger_semantics": [
+      "高击掌",
+      "金·曷城",
+      "通情达理",
+      "瑞瓦肖",
+      "革命",
+      "飞行员夹克",
+      "政治",
+      "同舟共济"
+    ],
+    "image_prompt": "A gritty, low-angle shot of a detective's outstretched hand meeting Kim Kitsuragi's in a high five, set against the dilapidated, rain-slicked backdrop of Revachol. The scene is rendered in an Expressionist oil painting style, with thick, visible brushstrokes and a muted, somber palette punctuated by sudden, violent slashes of light. The figures are slightly distorted, emphasizing the emotional weight and hidden revolutionary undertones of the gesture. Kim's pilot jacket is a focal point, suggesting a history of conflict and a shared, unspoken solidarity."
+  },
+  {
+    "id": "thought_aces_low",
+    "name": "低击掌",
+    "english_name": "Ace's Low",
+    "problem": "伊苏林迪内战并不是第一场交战双方均使用了静风舰的战争，但却是最酷的。在整整十年中，折叠多旋翼飞行器在瑞瓦肖、欧佐纳尔、法斯拉美和阿卡德诸岛的上空激战，誓要将对手置于死地。飞行器在沙滩上方飞掠而过，在碧空中交火，在城市里坠毁，将岛屿上的树林化为一片火海。低击掌是革命军一方的一项传统，会在击落多架敌机后做这个动作。曷城警督很喜欢做这个动作......不过为什么呢?",
+    "resolution": "对于世界其他国家来说，低击掌只不过是一种瑞瓦肖式的耍酷动作，政治意义上是中立的，而在瑞瓦肖本土，这个动作仍然留存着革命的意味。再者，你瞧见曷城警督的衣服了吗?那是件飞行员夹克，空军穿的那种，还有下身那条工装裤，那些口袋可以用来装各类飞行器维修工具......不信的话你问问他?",
+    "required_progress": 10,
+    "research_modifiers": {
+      "empathy": 2
+    },
+    "resolution_modifiers": {
+      "empathy": 2,
+      "esprit_de_corps": 1
+    },
+    "narrative_override": "For the rest of the world, the low-five is merely a Revacholian cool gesture, politically neutral. But in Revachol itself, the gesture still carries revolutionary significance. Moreover, have you seen Inspector Kim Kitsuragi's clothes? That's a pilot's jacket, the kind worn by the air force, and his lower half...",
+    "trigger_semantics": [
+      "低击掌",
+      "瑞瓦肖",
+      "革命",
+      "金·曷城",
+      "飞行员夹克",
+      "同舟共济",
+      "RCM起源"
+    ],
+    "image_prompt": "An expressionist oil painting in a cinematic close-up. Harry du Bois and Kim Kitsuragi are in the middle of performing a low-five, their hands meeting in the foreground. The background blurs into the melancholic, rain-slicked streets of Revachol, with faint, almost ghostly hints of revolutionary murals or symbolism on crumbling walls. Kim's distinct orange pilot jacket is a focal point, its texture rendered with thick, visible brushstrokes. Harry's expression is contemplative, a subtle blend of camaraderie and newfound understanding. The lighting is moody, with deep shadows and muted, desaturated colors, capturing the quiet weight of history and camaraderie in the gesture."
+  },
+  {
+    "id": "thought_mazovian_socio-economics",
+    "name": "马佐夫社会经济学",
+    "english_name": "Mazovian Socio-Economics",
+    "problem": "大家都觉得康米主义不过是些疯言疯语，且在 40 年前就落得了该有的下场，这股震动了全世界的狂热早已一去不返。他们倒是没说错，直到他今天醒来为止——那是一具精神体的尸身，仅会对海军准将红、站街女还有卡拉斯·马佐夫有反应。对于他来说，康米主义仍是事业，他仅凭一己之力就能把亡魂与海草缠身的 02 年公社从它长眠着的海底整个抬起!他就是大康米主义的缔造者，来吧，亲眼见证他在 51 年重建康米主义的壮举!",
+    "resolution": "康米主义的建设进度只达到了 0.000%，谋杀儿童的邪恶亿万富翁仍然狞笑着统治着世界。他唯一能做到的不过是让自己凄凄惨惨戚戚，他开始怀疑卡拉斯·马佐夫是不是用他的社会经济学理论亲自出卖了他，然而这次遭遇至少把他变成了个非常聪明的男生，他还取得了类似于真理专业的大学学位。他现在不再建设康米主义，转而致力于为这个怪诞而且两面三刀的世界建造一个精确的模型。",
+    "required_progress": 10,
+    "research_modifiers": {
+      "perception": -2
+    },
+    "resolution_modifiers": {
+      "perception": -1,
+      "authority": -1
+    },
+    "narrative_override": "康米主义的建设进度只达到了 0.000%，谋杀儿童的邪恶亿万富翁仍然狞笑着统治着世界。他唯一能做到的不过是让自己凄凄惨惨戚戚，他开始怀疑卡拉斯·马佐夫是不是用他的社会经济学理论亲自出卖了他，然而这次遭...",
+    "trigger_semantics": [
+      "马佐夫",
+      "社会经济学",
+      "左翼",
+      "共产主义",
+      "反动派",
+      "剥削",
+      "怀疑",
+      "理论"
+    ],
+    "image_prompt": "An Expressionist oil painting depicting a bleak, rain-soaked industrial city. Crumbling communist symbols lie discarded amidst the grime. In the background, towering, opulent skyscrapers, with subtly distorted, grinning faces reflected in their windows, loom oppressively. A lone, weary figure, consumed by intellectual despair, is dwarfed by the urban landscape, questioning the promises of economic theory. The palette is dark and somber, with sharp, angular brushstrokes emphasizing the pervasive sense of exploitation and disillusionment."
+  },
+  {
+    "id": "thought_advanced_race_theory",
+    "name": "先进的种族理论",
+    "english_name": "Advanced Race Theory",
+    "problem": "一大堆奇异的种族在你脑海中盘旋：沙漠侏儒在玩弄自己的排泄物，克吉克在玩土豆杂耍，湿疹缠身的马翁人笑嘻嘻地踩着木履舞蹈着。所有人都在，整个种群济济一堂，外加某些可能出自于你臆想的种族：贼头贼脑的吉皮特亚种和满肚子阴谋诡计的西奥后裔。在“种族至高天”的眼中，一阵眩晕感直通极乐，你能感觉到某种东西......正在接近......越来越近......",
+    "resolution": "在种族风暴的风眼里，一切都无比平静。你的思维变得清晰而通透，蛊惑人心的种系遗传学显得有些疏离，老实说甚至还有点可笑。伟大的种族之谜已然解开，现在你只需用语言表达清楚自己的想法就好——去跟测颅先生聊聊你新近的洞见吧。",
+    "required_progress": 10,
+    "research_modifiers": {
+      "inland_empire": -1
+    },
+    "resolution_modifiers": {
+      "rhetoric_learning_cap": 5,
+      "conceptualization": 1
+    },
+    "narrative_override": "在种族风暴的风眼里，一切都无比平静。你的思维变得清晰而通透，蛊惑人心的种系遗传学显得有些疏离，老实说甚至还有点可笑。伟大的种族之谜已然解开，现在你只需用语言表达清楚自己的想法就好——去跟测颅先生聊聊你...",
+    "trigger_semantics": [
+      "种族",
+      "理论",
+      "遗传学",
+      "谬论",
+      "清晰",
+      "美学",
+      "荒谬"
+    ],
+    "image_prompt": "An Expressionist oil painting. A lone figure stands serene amidst a swirling maelstrom of abstracted racial theories and eugenic charts, which appear distorted and almost farcical. The figure's face is illuminated with a calm, almost detached clarity, observing the chaos with a hint of amusement. The colors are muted yet intense, with thick impasto strokes emphasizing the emotional landscape and the grotesque nature of the surrounding concepts."
+  },
+  {
+    "id": "thought_col_do_ma_ma_daqua",
+    "name": "哈库多玛达塔",
+    "english_name": "Col Do Ma Ma Daqua",
+    "problem": "你听见了——神秘的哈库多玛达塔。你肯定自己听到了。呃，也许没那么肯定，不过......这么说吧，你很有希望能听到。因为这能说明你很特别 —— 唯——个能听见这种看不见摸不着的鸟类其声音的人类，只有你能听见这生机勃勃的低语，接收到这种声音的微粒。你只能继续听下去。竖起你的耳朵。",
+    "resolution": "不仅仅是你的耳膜能接收声音——你的皮肤已经变成了一种听觉器官。你在寻找一种轻柔低沉的声音，一个非常、非常静默的神明。没有什么东西能逃过你的耳朵——其他房间里的蟑螂，掉落在干草上的糖果包装纸，20 米开外的酒吧里摔下椅子的醉汉。事实上，你并没有听见哈库多玛达塔的声音，但你发现自己拥有惊人的听力。你肯定也就剩这部分尚未溺毙在酒精里了。继续听!",
+    "required_progress": 10,
+    "research_modifiers": {},
+    "resolution_modifiers": {
+      "perception": 3,
+      "encyclopedia": -1,
+      "composure": -1
+    },
+    "narrative_override": "不仅仅是你的耳膜能接收声音——你的皮肤已经变成了一种听觉器官。你在寻找一种轻柔低沉的声音，一个非常、非常静默的神明。没有什么东西能逃过你的耳朵——其他房间里的蟑螂，掉落在干草上的糖果包装纸，20 米开外的一声叹息，甚至是一个悄然掠过的思绪。然而，这种超凡的听觉也让你对其他嘈杂的刺激变得异常敏感，难以忍受非必要的噪音。",
+    "trigger_semantics": [
+      "听觉",
+      "耳朵",
+      "声音",
+      "感知",
+      "敏感",
+      "专注",
+      "静默",
+      "博学"
+    ],
+    "image_prompt": "An Expressionist oil painting. A close-up on Harry's face, his skin depicted as a network of vibrating sensory receptors, not just his ears. His eyes are either closed in extreme concentration or wide with an almost painful hyper-awareness. The background is a blurred, slightly distorted environment, yet tiny, significant auditory details – a cockroach's scuttle, a distant wrapper's crinkle – are rendered with sharp, almost glowing precision, as if visible sound waves. The overall mood is one of intense, almost spiritual, searching for an imperceptible, silent presence amidst sensory overload. Thick, emotional brushstrokes dominate the composition."
+  },
+  {
+    "id": "thought_coach_physical_instrument",
+    "name": "强身健体教练",
+    "english_name": "Coach Physical Instrument",
+    "problem": "你当时只是在做本职工作一警探的一些事务——却突然听见自己脑中响起一个声音，说你是个胆小、矫情、娘炮的软脚虾。这个声音的性别感度近平于*零*，而留给你差强人意的运动水平的同情只会更少。试着故意激怒它，看看它会不会教给你一些东西。假装你不知道链球运动中单腿阶段和双腿阶段的区别，它最受不了这个了。",
+    "resolution": "等下!你*怎么会*知道那些链球技巧的?你怎么会知道握铁饼的手法?或是铁饼项目的青年世界纪录?你两耳之间这团软乎乎的玩意儿连自己所在的*城市*名都搞不清楚，但却装满了扔铅球时正确的*下巴姿态*的冷知识。难道说......闭嘴弱鸡!思维的火车一个急刹车。今天是*大腿训练日*!拉直你的斜方肌!穿衣对阵脱衣一把衣服脱了弱鸡，你是脱衣队的!",
+    "required_progress": 10,
+    "research_modifiers": {
+      "intellect": -2
+    },
+    "resolution_modifiers": {
+      "physique": 2,
+      "intellect": -1
+    },
+    "narrative_override": "等下!你*怎么会*知道那些链球技巧的?你怎么会知道握铁饼的手法?或是铁饼项目的青年世界纪录?你两耳之间这团软乎乎的玩意儿连自己所在的*城市*名都搞不清楚，但却装满了扔铅球时正确的*下巴姿态*的冷知识。",
+    "trigger_semantics": [
+      "强身健体",
+      "链球",
+      "铁饼",
+      "铅球",
+      "运动",
+      "技巧",
+      "教练",
+      "冷知识"
+    ],
+    "image_prompt": "A powerful, shirtless athlete, mid-throw in a gritty, industrial setting, demonstrating perfect form for shot put or discus. Muscles are exaggerated and defined with thick, visible brushstrokes, conveying raw, kinetic energy. The background is a blurred, expressionistic swirl of a desolate sports field under a heavy sky. The color palette is dark and earthy, with strong, contrasting highlights on the figure, reminiscent of an Expressionist oil painting."
+  },
+  {
+    "id": "thought_jamais_vu_derealization",
+    "name": "旧事如新（去现实化）",
+    "english_name": "Jamais Vu (Derealization)",
+    "problem": "瑞瓦肖控制区，卡尤岛，伊苏林迪洋，联盟政府，伊苏林迪指挥中心...... 这些名字一个个的对你来说都很陌生。这些词好像是真实存在的，但哪里有些不对劲。你感觉自己就像是个正在看着冰箱上贴纸的小孩:特鲁瓦特，杏子公司，34 年世界运动会。你似乎看到自己的手正在伸向这些贴纸，然后用指甲刮擦贴纸的几个角，看看能不能从角上把贴纸给揭开......感觉这就是*最重要*的一个想法，你必须要去完成它。",
+    "resolution": "旧事如新。似曾相识的对立面。并非*曾经*见过，而是*从未*见过。本该熟悉的一切似乎都是陌生的、崭新的。就像孩童时期那些遗忘大半的日子，这不过在这里被遗忘的是*现在*你一直以来都有这种感觉，谁知道会持续多久呢?你应该去找乔伊斯梅西耶问问——我们身处的是怎样一个世界?这才是最根本的问题。",
+    "required_progress": 10,
+    "research_modifiers": {},
+    "resolution_modifiers": {
+      "intellect_learning_cap": 1
+    },
+    "narrative_override": "旧事如新。似曾相识的对立面。并非*曾经*见过，而是*从未*见过。本该熟悉的一切似乎都是陌生的、崭新的。就像孩童时期那些遗忘大半的日子，这不过在这里被遗忘的是*现在*你一直以来都有这种感觉，谁知道会持续...",
+    "trigger_semantics": [
+      "旧事如新",
+      "去现实化",
+      "陌生感",
+      "反似曾相识",
+      "遗忘",
+      "崭新",
+      "记忆错乱"
+    ],
+    "image_prompt": "A cinematic, expressionist oil painting depicting a disoriented figure (Harry Du Bois) standing in a familiar yet profoundly alien urban streetscape of Martinaise. Buildings and objects, though recognizable in form, are rendered with vivid, clashing colors and unsettling distortions, as if seen through a child's forgotten, yet newly awakened, eyes. Harsh, theatrical lighting casts long, fragmented shadows, emphasizing the uncanny novelty of the environment. The brushstrokes are thick and visible, conveying a sense of emotional turmoil and derealization, reminiscent of German Expressionist painters like Kirchner or Schiele, but with a hallucinatory vibrancy."
+  },
+  {
+    "id": "thought_the_suicide_of_kras_mazov",
+    "name": "卡斯特·马佐夫的自杀",
+    "english_name": "The Suicide of Kras Mazov",
+    "problem": "有件事在你脑中一直挥之不去。卡拉斯·马佐夫，科学康米主义之父，世纪初大革命中西斯特和格拉德两国康米党总理，十一日政府的首脑，长着一把大络腮胡的革命运动名义上的领袖......竟然会饮弹自尽?就这么死了?就这么死在坍塌的建筑物中的一个衣橱里?就这么自寻短见了?这可不利于宣传工作啊，不是吗?“加入康米党吧，然后吞枪自杀。”这件事让你感觉有些烦扰......",
+    "resolution": "这显然是个谎言，卡拉斯·马佐夫并没有饮弹自尽。当局反应部队展开反击后包围了米洛瓦的国家纪念日宫。他没有遇刺，也没有葬身于炮火。你甚至能找到证据证明这一猜想，光靠想都可以。例如康米党从未给马佐夫举办过国葬，甚至有传言说在废墟里找到的那具尸体根本就不是他本人。就是如此。很好。英雄重归荣耀。继续奋斗吧，同志。",
+    "required_progress": 10,
+    "research_modifiers": {
+      "rhetoric": -1
+    },
+    "resolution_modifiers": {
+      "rhetoric": 1
+    },
+    "narrative_override": "这显然是个谎言，卡拉斯·马佐夫并没有饮弹自尽。当局反应部队展开反击后包围了米洛瓦的国家纪念日宫。他没有遇刺，也没有葬身于炮火。你甚至能找到证据证明这一猜想，光靠想都可以。例如康米党从未给马佐夫举办过国...",
+    "trigger_semantics": [
+      "卡拉斯·马佐夫",
+      "自杀",
+      "谎言",
+      "康米党",
+      "公关",
+      "伦理学",
+      "政治",
+      "历史争议"
+    ],
+    "image_prompt": "A somber, distorted portrait of Karass Mazov, rendered in thick, swirling oil paint. Fragmented newspaper headlines and subtle communist propaganda posters are subtly integrated into the background. The scene hints at a grand, imposing palace under a stormy, oppressive sky. The color palette is dark and moody, with stark contrasts, emphasizing political turmoil and a pervasive sense of deceit. Expressionist oil painting style, high contrast, dramatic shadows."
+  },
+  {
+    "id": "thought_apricot_chewing_gum_scented_one",
+    "name": "杏子味的口香糖",
+    "english_name": "Apricot Chewing Gum Scented One",
+    "problem": "你发现了某个*存在*的一丝痕迹，它跨越位面，一直跟在你身后。那是个阴郁的跟踪者，某种聚合体，导致你堕落的幕后黑手。（可能跟一种可怕的被称为前任的事物有关。）不过毫无疑问的是，要确定其真实身份是*不可能的*，但你还*可以*记起自己是在哪儿闻见了那股充满背叛的气味。没错!快快使用“百果蜜饯”口香糖包装纸——来重现第一次闻见她身上不可轻信的气味分子的时刻。",
+    "resolution": "八月二日，季夏之初。在河流东岸，你走下勒雅尔丹的有轨电车。她的父母是中产阶级。黑暗之中，她那件小小的尼龙夹克在你身旁发出沙沙的声响，宛如秋天的树叶，她的鞋跟在人行道上奏响。你俩走到她父母寓所的门前。她吐掉了嘴里的口香糖，你亲吻了她。一种触电的感觉向你的全身蔓延开来，刹那间，你知道自己进入了一个完全不同的世界。",
+    "required_progress": 10,
+    "research_modifiers": {
+      "reaction_speed": -1
+    },
+    "resolution_modifiers": {
+      "perception": 2
+    },
+    "narrative_override": "八月二日，季夏之初。在河流东岸，你走下勒雅尔丹的有轨电车。她的父母是中产阶级。黑暗之中，她那件小小的尼龙夹克在你身旁发出沙沙的响声，宛如秋天的树叶，她的鞋跟在人行道上奏响。你俩走到她父母寓所的门前。她...",
+    "trigger_semantics": [
+      "勒雅尔丹",
+      "有轨电车",
+      "中产家庭",
+      "旧日恋情",
+      "夜晚街道",
+      "背叛",
+      "回忆",
+      "口香糖"
+    ],
+    "image_prompt": "An expressionist oil painting of a nocturnal street in Le Jardin. Two figures, 'you' and 'her,' are cast in deep, melancholic shadows before a nondescript middle-class apartment entrance. Her small nylon jacket, rendered with thick, textured brushstrokes, appears to rustle like dry autumn leaves in the oppressive silence. Sharp, angular brushstrokes depict the clicking of her heels on the wet pavement, adding to a pervasive atmosphere of lingering betrayal and forgotten memories, all under the harsh, alienated glow of distant streetlights."
+  },
+  {
+    "id": "thought_overproductive_honour_glands",
+    "name": "产能过剩的荣誉腺体",
+    "english_name": "Overproductive Honour Glands",
+    "problem": "有人说无名英雄不求名利，践行正道本身就是一种奖励，但在内心深处，一个可敬的荣誉之人一定知道不可能没有奖励。哦是的，荣誉之人应当继承这世界的一切，而你，荣誉的代言人，将会高高竖起大拇指带头冲锋。你只需要一个信条，一个誓言，一个伟大的荣誉誓言。弯曲你的荣誉腺体，看看你能否想到什么。",
+    "resolution": "有了，誓言的标题就叫《荣誉:勇敢者的嘉奖》，正文如下:“我无亲，而亲*荣誉*。我无家，而亲*勇气*。我无欲，而欲*尊严*。我无友，而友*谦卑*;我无敌，而敌*耻辱*。这就是我的荣誉誓言——它属于勇敢者。而我，就是勇敢。”诸如此类。重要的不是言辞，而是荣誉本身。",
+    "required_progress": 10,
+    "research_modifiers": {
+      "suggestion": -4
+    },
+    "resolution_modifiers": {
+      "authority_learning_cap": 5
+    },
+    "narrative_override": "有了，誓言的标题就叫《荣誉:勇敢者的嘉奖》，正文如下:“我无亲，而亲*荣誉*。我无家，而亲*勇气*。我无欲，而欲*尊严*。我无友，而友*谦卑*;我无敌，而敌*耻辱*。这就是我的荣誉誓言——它属于勇敢者...",
+    "trigger_semantics": [
+      "荣誉",
+      "勇气",
+      "尊严",
+      "谦卑",
+      "耻辱",
+      "誓言"
+    ],
+    "image_prompt": "An Expressionist oil painting depicting a solitary figure on a dramatic, windswept precipice under a tempestuous sky. The figure, rendered with bold, angular brushstrokes and distorted features, raises a hand in a solemn oath. Their eyes burn with a fierce, almost fanatical resolve for 'honor' and 'courage'. Abstract, swirling forms of 'disgrace' and 'humiliation' lurk in the background, while a stark, singular beam of light illuminates the figure, symbolizing 'dignity' and 'humility' in a chaotic world. The color palette is intense, with deep blues, grays, and fiery accents."
+  },
+  {
+    "id": "thought_cleaning_out_the_rooms",
+    "name": "打扫房间",
+    "english_name": "Cleaning Out the Rooms",
+    "problem": "最近有人在你梦中逡巡，找寻着什么。收拾一下旧物，重新布置一番，把所有没有实现的梦想找个地方存放好，把旧日的苦痛打包进箱子。最可怕的梦魇已偃旗息鼓了好一会儿。天黑之后，卧室门上出现一点光亮。眼皮颤抖，望向春日的暖阳。一个想法浮现，只为再次消亡。然而，一个图案正慢慢浮出水面。",
+    "resolution": "要是你并没有失忆呢?如果是马丁内斯的什么东西把这些记忆都带走然后藏在了某处呢?这样一来你就能一次只打开一个箱子，这样一来你就可以选择到底保留哪个。什么都不要留，除了窗棂上的花朵，除了收音机那遥远的声响。抛下全部的移动物和阴影，只留下静物，还有遥远的海浪愉悦地冲刷着海岸的声因。也许所有人都知道——你也从来都不知道。她就要来了，不过如此。",
+    "required_progress": 10,
+    "research_modifiers": {},
+    "resolution_modifiers": {
+      "suggestion": 1,
+      "inland_empire": 1,
+      "rhetoric": 1
+    },
+    "narrative_override": "要是你并没有失忆呢?如果是马丁内斯的什么东西把这些记忆都带走然后藏在了某处呢?这样一来你就能一次只打开一个箱子，这样一来你就可以选择到底保留哪个。什么都不要留，除了窗棂上的花朵，除了收音机遥远的声响...",
+    "trigger_semantics": [
+      "清理",
+      "记忆",
+      "选择",
+      "隐藏",
+      "新生",
+      "房间",
+      "花朵",
+      "收音机"
+    ],
+    "image_prompt": "A solitary figure stands in a dimly lit, dishevelled room, rendered with thick, visible brushstrokes in the style of an Expressionist oil painting. Muted, melancholic blues and browns dominate the palette, with sharp, angular lines depicting stacked, dust-covered boxes, each subtly glowing or hinting at contained memories. A single, vibrant splash of color comes from distorted yet hopeful flowers on a window sill, casting an elongated shadow. The air feels heavy with unspoken choices, and the faint, distorted outline of a radio suggests a distant, echoing sound, almost a whisper of forgotten melodies."
+  },
+  {
+    "id": "thought_rigorous_self-critique",
+    "name": "严格的自我批判",
+    "english_name": "Rigorous Self-Critique",
+    "problem": "你是个可悲的混账，一个警界的悔罪者，一个会自我鞭笞的警僧。这个工作并不适合你，你应该匍匐在一位封建领主的脚下，向马佐夫主义者的审判秀招认不利于自己的骇人听闻的证据，或者用一条九尾猫鞭抽打后背的血肉。不论是什么把你变成了现在这幅德行你完全清楚这都是*你自己*的错。来吧，*狠狠*地批判自己。谁知道呢?你没准能从自己恶贯满盈的过去里发现一些非常重要的信息!",
+    "resolution": "有了。关于你个人的无情事实。你曾经在衣帽间打飞机，还被抓到了。你抓住一个年轻女性的胳膊，违反她的意愿，把她在你的公寓里关了 20 分钟。没错，这些都不是胡思乱想。这些是*真正的事实*，哈里，从你的黑暗过去中浮现的事实。你试图击中一名逃跑嫌疑人的脚下，但却击中他的骨盆，导致他终身残疾。最重要的是，你让生活打败了你。父母赐予你那些天赋，朋友给你带去关爱和包容，而你却沉溺在神经毒素里。你把胜利拱手让给痛苦与不幸。而且，它会继续保持胜利的姿态，直到你死去。",
+    "required_progress": 10,
+    "research_modifiers": {
+      "esprit_de_corps": -1
+    },
+    "resolution_modifiers": {
+      "endurance_learning_cap": 6
+    },
+    "narrative_override": "Recover 1 Morale on failing Intellect/Psyche red checks. Recover 1 Health on failing Physique/Motorics red checks. Maintain a persona of extreme self-loathing.",
+    "trigger_semantics": [
+      "自责",
+      "痛苦",
+      "失败",
+      "自我惩罚",
+      "悔罪"
+    ],
+    "image_prompt": "Expressionist oil painting, deep purple and bruised crimson tones. A detective's distorted face reflected in a cracked mirror, surrounded by bleeding scars and blurred crime scenes. Intense atmosphere of penance and despair."
+  },
+  {
+    "id": "thought_revacholian_nationhood",
+    "name": "瑞瓦肖民族性",
+    "english_name": "Revacholian Nationhood",
+    "problem": "他们把这里搞乱了，瑞瓦肖已经沦为了一片废墟。克吉克、吉皮特以及沙漠侏儒魔法陀螺的爱好者们——这里就是被他们搞乱的!还有奥兰治的自由主义者和威斯珀的放债者，他们统统是工人主义者，尤其是那些女人和吉皮特。你对这个词的含义只有模糊的概念，不过很显然，如果我们还想要有未来的话，那就必须在这片废墟上建立起一个富强的国家。每当你闭上双眼，这个国家模糊的轮廓就会在你眼前浮现......",
+    "resolution": "瑞瓦肖会成为一个平静祥和的国度，（你该去喝—杯。）一个美丽祥和又神秘平静的所在。它不会被女人的脆弱以及歇斯底里所感染，也不会允许那些塞美尼人把裤腰降到脚踝的位置，到时候这些问题都将不复存在。（等你喝完一杯之后。）高院的工人主义教授将会被开除，世界报的编辑将会沦落到街头乞讨度日，而你则会把手中的啤酒倒进他们行乞的帽子里，然后放声大笑。（你应该去找酒喝。）",
+    "required_progress": 10,
+    "research_modifiers": {
+      "composure": -1
+    },
+    "resolution_modifiers": {
+      "physique_bonus_from_alcohol": 2
+    },
+    "narrative_override": "Lose 1 Morale when choosing Nationalist dialogue options. Feel a hollow sense of pride in a ruined nation. Alcohol now fuels your physical form.",
+    "trigger_semantics": [
+      "民族主义",
+      "怀旧",
+      "废墟",
+      "酒精",
+      "瑞瓦肖"
+    ],
+    "image_prompt": "Expressionist oil painting, warm but decaying colors. A faded, tattered flag fluttering over the crumbling neoclassical ruins of Revachol. Thick palette knife strokes, sense of tragic nostalgia."
+  },
+  {
+    "id": "thought_waste_land_of_reality",
+    "name": "现实的荒原",
+    "english_name": "Waste Land of Reality",
+    "problem": "你已经注意到自己原来是个酒鬼，而且这是一种病，正把你推向坟墓。你靠着双膝在人生之路上爬行，灌满酒精的大肚腩在地上拖行，大脑一团浆糊，正在超负荷运转，你的头发和今天的冷汗还有昨日的呕吐物黏作一团。也许他们是对的，什么都比你现在这样强，就连乏味的现实也比你现在这样强。也许你该戒酒了?",
+    "resolution": "祝贺你——你酒醒了。你的身体还得过一段时间才能想起该如何分解酒精内的糖分以外的东西，所以不消多久你就会饿，然后你就多吃点。几周之后你的身体协调性以及平衡感就应该会大有改善，两个月内你的睡眠就将与常人无甚区别，尽管想恢复如初的话还需要花上好几年的时间。整个过程中你会感到抑郁，会感到无聊，别期待有什么奖励或者掌声，一直以来正常人都是这么过的。",
+    "required_progress": 10,
+    "research_modifiers": {
+      "physical_instrument": -2
+    },
+    "resolution_modifiers": {
+      "physical_instrument": -1,
+      "inland_empire": -1,
+      "suggestion": -1,
+      "psyche": 1
+    },
+    "narrative_override": "Alcohol provides no positive effects. You are painfully sober. The world is grey, boring, and sharp. You face the void without filters.",
+    "trigger_semantics": [
+      "清醒",
+      "戒断",
+      "抑郁",
+      "真实",
+      "无聊"
+    ],
+    "image_prompt": "Expressionist oil painting, high contrast black and white with hints of cold blue. A desolate, empty urban landscape at dawn. Sharp, jagged lines and flat colors. The crushing weight of mundane reality."
+  },
+  {
+    "id": "thought_actual_art_degree",
+    "name": "正经的艺术学位",
+    "english_name": "Actual Art Degree",
+    "problem": "是啊，这又是一种警察类型——最差、最野蛮、最残忍的那种。艺术警察。对于这种人来说什么都不够好，一切都是*狗屎*。你必须使用一大堆形容词来描绘和贬低周围的作品以及视觉体系之庸俗。好好*秀一秀*那块批判性的肌肉，直到惩罚庸俗的词汇成为第二天性。这就对了。",
+    "resolution": "陈腐，做作，庸俗，软弱，业余，幼稚，充斥着陈词滥调以及淋病的对墨守成规的赞美诗，脏了我的眼，侮辱了人性，战争罪，*毫不夸张地说*就应该因战争罪而受审，彻头彻尾的狗屎，想象力匮乏，无知状态下的重塑，妖冶，不成熟，一知半解状态下的尝试，毫无天赋的混账东西，反复作案的不法商贩，卖弄，萎靡，无趣到凶残，一次又一次令人厌恶的嘲笑。",
+    "required_progress": 10,
+    "research_modifiers": {
+      "perception": -1
+    },
+    "resolution_modifiers": {
+      "hand_eye_coordination": -1
+    },
+    "narrative_override": "Gain +10 XP and +1 Morale per Conceptualization passive success. Act as a snobbish Art Cop, dismissing everything as 'vapid' or 'bourgeois'.",
+    "trigger_semantics": [
+      "艺术批判",
+      "标新立异",
+      "审美",
+      "高傲",
+      "中产阶级"
+    ],
+    "image_prompt": "Expressionist oil painting, chaotic and vibrant splatters. A detective wearing an oversized scarf, looking down his nose at a pile of industrial trash. Satirical, vibrant, distorted perspective."
+  },
+  {
+    "id": "thought_remote_viewers_division",
+    "name": "遥视者部队",
+    "english_name": "Remote Viewers Division",
+    "problem": "闭上双眼，让*意识*奔涌而来。心灵之眼猛地睁开，阵剧痛传遍你的全身。大量的存在在你周围闪现而出，有些仁善，有些恶毒。一片灵魂的海洋，不同的思想不同的语言，数量是那么庞大，思想是那么喧嚣。太怕了，而且难以控制，不过用手指按压太阳穴似乎有所帮助。就这样按着吧，没错，很好，现在你只需集中注意力，集中集中再集中......",
+    "resolution": "搞定了。你已经突破了现代科学的限制，进入了某种*陌生*文化的超感官知识的宝库。人类一直以来都在寻找打破思维枷锁的手段，有些人参禅打坐，有些人则摄取大量的二甲基色胺。而你显然只需要按摩太阳穴然后砰的一声你以前的以太之门轰然打开，向你展现出它黑暗的秘密：虚空中的实体正在呼叫你。（绝对不是因为你在一边揉搓太阳穴一边自言自语。）",
+    "required_progress": 10,
+    "research_modifiers": {
+      "perception": -1
+    },
+    "resolution_modifiers": {
+      "encyclopedia": -1
+    },
+    "narrative_override": "The difficulty of all Psyche passive checks is decreased by 1. You believe you can see through walls and into souls by rubbing your temples.",
+    "trigger_semantics": [
+      "超感官",
+      "透视",
+      "以太",
+      "神秘学",
+      "偏执"
+    ],
+    "image_prompt": "Expressionist oil painting, ethereal glowing lines. A close-up of a detective with eyes tightly shut, fingers pressed to temples. Ghostly, translucent figures swirling in the background. Psychotropic atmosphere."
+  },
+  {
+    "id": "thought_the_precarious_world",
+    "name": "风雨飘摇的世界",
+    "english_name": "The Precarious World",
+    "problem": "看来这个游戏的重点在于*胜利*，全部战线上都不允许有任何败绩。商业投资和创业产业上要赢，爱与人际关系上要赢，政治上要赢，意识形态上要赢，妈的，甚至在性的方面也要赢。肯定还涉及了一大堆与物质相关的胜利——你要把某件东西成功地搞到手，绝对不能弄丢。但问题来了：我们眼前并没多少赢家，绝大部分人都在溃败。怎么会这样?你又怎么可能立于*不败*之地呢?",
+    "resolution": "怎样*避免*失败呢?不可能避免失败。这个世界在刀刃上保持着平衡，这是一场对神经消耗极大的游戏，你被数字和各种惩罚机制推动着：伤痛、排挤以及未支付的账单。你要么玩下去，要么钻船底下然后慢慢化作一撮盐巴或是一群海鸥，你的对头*巴不得*你这样呢。要不然你就奋起抗争，唯一能让命运的骰子继续滚动的方式就是继续战斗。",
+    "required_progress": 10,
+    "research_modifiers": {
+      "all_red_checks_fail": 1
+    },
+    "resolution_modifiers": {
+      "critical_threshold_reduction": 1
+    },
+    "narrative_override": "All red checks fail during research. After internalized, the threshold for critical success and failure is shifted. You feel the world is balanced on a razor's edge.",
+    "trigger_semantics": [
+      "不确定性",
+      "危险",
+      "命运",
+      "骰子",
+      "边缘"
+    ],
+    "image_prompt": "Expressionist oil painting, precarious composition. A person walking a tightrope made of barbed wire over a sea of reaching hands. Dark, stormy clouds and sharp flashes of lightning."
+  },
+  {
+    "id": "thought_detective_costeau",
+    "name": "警探库斯托",
+    "english_name": "Detective Costeau",
+    "problem": "警探拉斐尔·安普罗修斯·库斯托——当你说出这个名字的时候，感觉就像是坐在海滨咖啡馆的露台上，尝了一口柠檬蛋白酥饼。那是一个凉爽的夏日。在遥远的苏拉菲。这是与你*无关*的一切。你在马丁内斯的时候没倒腾出太多东西，但你却想出了这个。一个花哨又世故的名字，让你听起来机智过人。而且似乎没人*承认*这一点。你难道不觉得想出如此特别的东西应该得到嘉奖吗?而这份嘉奖又会是*什么*呢?",
+    "resolution": "库斯托先生，想出上等新名字的奖励已经送到了。警探库斯托应该获得什么样的属性呢?*显然*有机警和团队精神。你*正好*知道它们是干什么的，也知道这些词是什么意思。它们很*文雅*。就像*你*一样。那种花哨的东西你多得是。如果这个世界不接受你叫拉斐尔·安普罗修斯——你也一直都是自己的警探库斯托。R.A.库斯托——久经世故的文化警探。专门研究古代事物和艺术。",
+    "required_progress": 10,
+    "research_modifiers": {
+      "conceptualization": -2
+    },
+    "resolution_modifiers": {
+      "savoir_faire": 1,
+      "esprit_de_corps": 1
+    },
+    "narrative_override": "Adopt the persona of Raphael Ambrosius Costeau. You are sophisticated, worldly, and perhaps entirely delusional about your own elegance.",
+    "trigger_semantics": [
+      "假名",
+      "优雅",
+      "机智",
+      "幻想",
+      "虚荣"
+    ],
+    "image_prompt": "Expressionist oil painting, sophisticated pastel palette. A detective posing theatrically with a silk handkerchief and a pastry, despite being in a gutter. Decadent, flamboyant, and absurd."
+  },
+  {
+    "id": "thought_white_mourning",
+    "name": "白色哀悼",
+    "english_name": "White Mourning",
+    "problem": "你从上方看到了你自己。你晕倒在旅馆房间地板的蓝色瓷砖上。即使在这个距离上你也能看见自己眼皮的颤抖——你想到了什么?一个巨大的白色物体，散发出甜美的香味，就像一朵山谷间的百合。这个小人忘了花的名字，但还能记起那种感觉。看，他动了!那种感觉激活了他的动作。他本能地伸出手，伸向那种感觉的好朋友—— 一瓶海军准将红朗姆。他穿上自己的的迪斯科服装，越变越小......",
+    "resolution": "......你飞升于玩偶的世界的上空，看着那些小人越变越小。你看见他站在外面的雪地里，走在街道上，进入转角的商店，最后钻进一栋火柴盒大小的房子。他坐在窗边，窗台上摆着白色的花，你在上空都能嗅见这些花的味道：太难闻了。一场白色的哀悼。一次现代的死亡。离婚，或是与之类似的事情。你唯一能做的就是拉远和他之间的距离，让他看起来更小一些，让他看起来没那么像*你*。",
+    "required_progress": 10,
+    "research_modifiers": {
+      "half_light": -1
+    },
+    "resolution_modifiers": {
+      "motorics_learning_cap_increase": 1
+    },
+    "narrative_override": "Increased zoom-out distance. A modern death—a divorce, or something like it. Distance yourself from the world to survive the pain.",
+    "trigger_semantics": [
+      "离婚",
+      "距离",
+      "伤痛",
+      "白色",
+      "百合"
+    ],
+    "image_prompt": "Expressionist oil painting, dominant stark white and pale blue. A tiny figure standing in a vast field of white lilies, seen from a great height. Infinite distance, cold and pure sorrow."
+  },
+  {
+    "id": "thought_date_of_birth_generator",
+    "name": "出生年月生成器",
+    "english_name": "Date of Birth Generator",
+    "problem": "你有一张 58 岁模样的脸，还有一副感觉好似 60 岁的躯体。你的大脑感觉就像是初生第一天或是第一百天的婴儿，但一天也好一百天一个世纪也好，都太 漫长了......不过，这具附着在你知觉上躯体到底在地壳之上行走了多少年岁呢?是时候要运动一下你的大脑了，老家伙。你到底出生于何时，出生于何地?",
+    "resolution": "你生于 07 年，那是瑞瓦肖公社的最后一年，公社覆灭前夕。那是一个暴风雪天，你在无数人通常被送来等死的旧部队医院底楼呱呱坠地。彼时大革命还有一年的寿命，战火仍然在熊熊燃烧，枪炮声仍在暴风雪中不间断地轰鸣着。那已然是 44 年前的事了，你现在已经 44 岁了，脸上的浮肿大概是永远都消不掉了，然而在浮肿之下——你还有那么几年。你还有那么点希望。",
+    "required_progress": 10,
+    "research_modifiers": {},
+    "resolution_modifiers": {
+      "logic_learning_cap": 4,
+      "physical_passive_difficulty": -1
+    },
+    "narrative_override": "You were born in '07, the last year of the Commune. You are 44 years old. Beneath the bloat, there is still a sliver of hope.",
+    "trigger_semantics": [
+      "年龄",
+      "历史",
+      "时间线",
+      "出生",
+      "公社"
+    ],
+    "image_prompt": "Expressionist oil painting, blizzard atmosphere. A silhouette of a baby born in a war-torn hospital basement, the glow of embers clashing with the falling snow. High contrast, grit and hope."
+  },
+  {
+    "id": "thought_finger_on_the_eject_button",
+    "name": "手指搭在弹射按钮上",
+    "english_name": "Finger on the Eject Button",
+    "problem": "谁的脑子里不会偶尔蹦出自杀的念头呢?或者说，不是偶尔，而是大多数时候?好吧，也许有些人不会——比如那位快乐的少女科学家玛丽，或是人人都爱的天王巨星让马克。但是至于你——当事情变得不太顺利的时候，想想你早已预备好的脱离苦海通往极乐的那扇小门还是挺好的。来吧，把你的手指搭在弹射按钮上，感觉到被激起的生命力了吗——通往终焉的自由。想想其他人会有多*缅怀*你。",
+    "resolution": "看来你的思绪在其他人会多*缅怀*你以及通往终焉的自由的问题上停留了太长的时间，现在你真的决定要了结自己了。每晚 9 点都会有一班火车发车，记得带上枪和子弹，像个行伍中的男子汉一样。另外——《手指搭在弹射按钮上》基本上就已经是你人生的主题曲了，它是你少年时代的抖腿神曲，婚礼上的抒情歌谣，这已经不是你第一次播放这盘磁带了。",
+    "required_progress": 10,
+    "research_modifiers": {
+      "authority": 2,
+      "suggestion": 2
+    },
+    "resolution_modifiers": {},
+    "narrative_override": "Every night, the thought of self-termination surfaces. You feel the pull of the 'golden door'. Freedom through the ultimate exit.",
+    "trigger_semantics": [
+      "终结",
+      "自由",
+      "自杀倾向",
+      "虚无",
+      "按钮"
+    ],
+    "image_prompt": "Expressionist oil painting, stark black and white. A single finger hovering over a glowing red emergency button. In the background, a speeding train blurs into a streak of white light. Decisive and dark."
+  }
+]

@@ -1,0 +1,58 @@
+# OS
+.DS_Store
+Thumbs.db
+*.swp
+
+# IDEs
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+.agent/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.pytest_cache/
+.mypy_cache/
+.pytest_tmp*/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Secrets & provider configs (contain API keys)
+.env
+llm_providers/*.json
+!llm_providers/byom.example.json
+
+# Runtime data — track only source assets
+data/*
+!data/source_data/
+!data/source_data/**
+!data/evals/
+!data/evals/**
+!data/database/
+data/database/**
+data/database/
+!data/database/.gitkeep
+
+# Logs
+*.log
+logs/*
+!logs/.gitkeep
+
+# Local Netlify folder
+.netlify
+
+# Browser extension (kept locally; no longer maintained for current platforms)
+extension/
+
+# Evaluation runs and databases can embed runtime dialogue; keep them local.
+data/evals/**
+data/database/**
+# The 18 regression cases are part of the public evaluation harness and do not
+# embed third-party dialogue; distribute them with the repo.
+!data/evals/demo_cases.json

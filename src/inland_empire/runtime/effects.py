@@ -1,0 +1,77 @@
+"""
+Effect Intent protocol — separates cognitive results from persistence side effects.
+
+Graph nodes produce EffectIntents. Adapters (CLI, browser, MCP) apply them
+via an EffectApplier, only under an explicit save policy.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any, Literal, Protocol
+
+
+@dataclass
+class EffectIntent:
+    """A persistence side effect that a graph node wants the adapter to execute."""
+
+    kind: str
+    payload: dict[str, Any]
+    idempotency_key: str
+    phase: Literal["post_user_message", "post_turn"] = "post_turn"
+    depends_on: list[str] = field(default_factory=list)
+
+
+class EffectApplier(Protocol):
+    """Protocol for adapter-side effect execution."""
+
+    def apply(self, effects: list[EffectIntent]) -> dict[str, Any]:
+        """Execute effects in phase order, respecting dependencies.
+
+        Returns a dict mapping effect.kind -> result (e.g. message ids).
+        """
+        ...
+
+
+class RuntimeStoreEffectApplier:
+    """Apply graph effects to the selected runtime store with replay protection."""
+
+    def __init__(self, user_id: str):
+        self.user_id = user_id
+
+    def apply(self, effects: list[EffectIntent]) -> dict[str, Any]:
+        from inland_empire.persistence import runtime_store as database
+
+        phase_order = {"post_user_message": 0, "post_turn": 1}
+        results: dict[str, Any] = {}
+        completed_kinds: set[str] = set()
+        for effect in sorted(effects, key=lambda item: phase_order[item.phase]):
+            missing = [dep for dep in effect.depends_on if dep not in completed_kinds]
+            if missing:
+                raise ValueError(
+                    f"Effect {effect.kind!r} has unmet dependencies: {missing}"
+                )
+
+            metadata_key = f"applied_effect:{effect.idempotency_key}"
+            if database.get_runtime_metadata(metadata_key) is not None:
+                results[effect.kind] = {"status": "already_applied"}
+                completed_kinds.add(effect.kind)
+                continue
+
+            if effect.kind == "record_thought_activation":
+                database.increment_user_thought_activation(
+                    effect.payload["user_thought_id"], self.user_id
+                )
+                result: Any = {"status": "applied"}
+            else:
+                raise ValueError(f"Unsupported effect kind: {effect.kind}")
+
+            database.set_runtime_metadata(metadata_key, "applied")
+            results[effect.kind] = result
+            completed_kinds.add(effect.kind)
+        return results
+
+
+def build_idempotency_key(user_id: str, turn_id: str, effect_kind: str) -> str:
+    """Build a stable idempotency key for a turn-scoped effect."""
+    return f"{user_id}:{turn_id}:{effect_kind}"

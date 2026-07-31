@@ -1,0 +1,337 @@
+import logging
+import os
+import sqlite3
+
+from inland_empire.settings import DB_PATH as DEFAULT_DB_PATH
+
+logger = logging.getLogger("InlandEmpire.Database")
+
+DB_PATH = str(DEFAULT_DB_PATH)
+os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+
+
+def set_db_path(path: str) -> None:
+    global DB_PATH
+    DB_PATH = os.path.abspath(path)
+    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+
+
+def get_db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def _table_has_columns(
+    cursor: sqlite3.Cursor, table_name: str, expected_columns: set[str]
+) -> bool:
+    cursor.execute(f"PRAGMA table_info({table_name})")
+    columns = {str(row[1]) for row in cursor.fetchall()}
+    return expected_columns.issubset(columns)
+
+
+def _drop_legacy_user_profile_json_columns(cursor: sqlite3.Cursor) -> None:
+    cursor.execute("PRAGMA table_info(user_profiles)")
+    columns = [str(row[1]) for row in cursor.fetchall()]
+    if "skills_json" not in columns and "thoughts_json" not in columns:
+        return
+
+    expected_columns = {
+        "user_id",
+        "intellect",
+        "psyche",
+        "physique",
+        "motorics",
+        "has_onboarded",
+    }
+    if not expected_columns.issubset(set(columns)):
+        logger.warning(
+            "Skipping user_profiles legacy column cleanup; unexpected columns: %s",
+            columns,
+        )
+        return
+
+    cursor.execute(
+        """
+        CREATE TABLE user_profiles_new (
+            user_id TEXT PRIMARY KEY,
+            intellect INTEGER DEFAULT 3,
+            psyche INTEGER DEFAULT 3,
+            physique INTEGER DEFAULT 3,
+            motorics INTEGER DEFAULT 3,
+            has_onboarded BOOLEAN DEFAULT 0,
+            FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        )
+        """
+    )
+    cursor.execute(
+        """
+        INSERT INTO user_profiles_new (
+            user_id,
+            intellect,
+            psyche,
+            physique,
+            motorics,
+            has_onboarded
+        )
+        SELECT
+            user_id,
+            intellect,
+            psyche,
+            physique,
+            motorics,
+            has_onboarded
+        FROM user_profiles
+        """
+    )
+    cursor.execute("DROP TABLE user_profiles")
+    cursor.execute("ALTER TABLE user_profiles_new RENAME TO user_profiles")
+
+
+def init_db():
+    """Initializes the database tables if they do not exist."""
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS users (
+        id TEXT PRIMARY KEY,
+        username TEXT UNIQUE NOT NULL,
+        password_hash TEXT NOT NULL,
+        display_name TEXT DEFAULT 'Seeker',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        last_login_at DATETIME
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS user_profiles (
+        user_id TEXT PRIMARY KEY,
+        intellect INTEGER DEFAULT 3,
+        psyche INTEGER DEFAULT 3,
+        physique INTEGER DEFAULT 3,
+        motorics INTEGER DEFAULT 3,
+        has_onboarded BOOLEAN DEFAULT 0,
+        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+    )
+    """)
+
+    for col in [
+        ("intellect", "INTEGER DEFAULT 3"),
+        ("psyche", "INTEGER DEFAULT 3"),
+        ("physique", "INTEGER DEFAULT 3"),
+        ("motorics", "INTEGER DEFAULT 3"),
+        ("has_onboarded", "BOOLEAN DEFAULT 0"),
+    ]:
+        try:
+            cursor.execute(f"ALTER TABLE user_profiles ADD COLUMN {col[0]} {col[1]}")
+        except sqlite3.OperationalError:
+            pass
+
+    if _table_has_columns(
+        cursor,
+        "user_profiles",
+        {"user_id", "intellect", "psyche", "physique", "motorics", "has_onboarded"},
+    ):
+        _drop_legacy_user_profile_json_columns(cursor)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS thought_definitions (
+        thought_definition_id TEXT PRIMARY KEY,
+        source_type TEXT NOT NULL CHECK (source_type IN ('game_seeded', 'user_generated')),
+        creator_user_id TEXT,
+        name TEXT NOT NULL,
+        english_name TEXT NOT NULL DEFAULT '',
+        problem TEXT NOT NULL DEFAULT '',
+        resolution TEXT NOT NULL DEFAULT '',
+        research_modifiers_json TEXT NOT NULL DEFAULT '{}',
+        resolution_modifiers_json TEXT NOT NULL DEFAULT '{}',
+        event_buffs_json TEXT NOT NULL DEFAULT '{}',
+        narrative_override TEXT,
+        required_progress INTEGER NOT NULL DEFAULT 10,
+        trigger_semantics_json TEXT NOT NULL DEFAULT '[]',
+        semantic_text_version TEXT NOT NULL DEFAULT 'v1',
+        image_prompt TEXT NOT NULL DEFAULT '',
+        image_url TEXT,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (creator_user_id) REFERENCES users (id) ON DELETE CASCADE
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS user_thoughts (
+        user_thought_id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        thought_definition_id TEXT NOT NULL,
+        state TEXT NOT NULL CHECK (state IN ('discovered', 'researching', 'internalized', 'forgotten')),
+        progress INTEGER NOT NULL DEFAULT 0,
+        is_activatable INTEGER NOT NULL DEFAULT 0 CHECK (is_activatable IN (0, 1)),
+        activated_count INTEGER NOT NULL DEFAULT 0,
+        last_activated_at DATETIME,
+        progress_updated_at DATETIME,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+        FOREIGN KEY (thought_definition_id) REFERENCES thought_definitions (thought_definition_id) ON DELETE CASCADE
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS user_skills (
+        user_id TEXT NOT NULL,
+        skill_name TEXT NOT NULL,
+        activated_count INTEGER NOT NULL DEFAULT 0,
+        resonated_count INTEGER NOT NULL DEFAULT 0,
+        last_activated_at DATETIME,
+        last_resonated_at DATETIME,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (user_id, skill_name),
+        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+    )
+    """)
+
+    cursor.execute("""
+    CREATE INDEX IF NOT EXISTS idx_user_thoughts_user_id
+    ON user_thoughts(user_id)
+    """)
+    cursor.execute("""
+    CREATE INDEX IF NOT EXISTS idx_user_thoughts_user_state
+    ON user_thoughts(user_id, state)
+    """)
+    cursor.execute("""
+    CREATE INDEX IF NOT EXISTS idx_user_thoughts_definition
+    ON user_thoughts(thought_definition_id)
+    """)
+    cursor.execute("""
+    CREATE INDEX IF NOT EXISTS idx_user_skills_user_id
+    ON user_skills(user_id)
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS chat_messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id TEXT NOT NULL,
+        role TEXT NOT NULL,
+        content TEXT NOT NULL,
+        internal_monologues TEXT DEFAULT '[]',
+        env_context TEXT DEFAULT '{}',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+    )
+    """)
+
+    try:
+        cursor.execute(
+            "ALTER TABLE chat_messages ADD COLUMN env_context TEXT DEFAULT '{}'"
+        )
+    except sqlite3.OperationalError:
+        pass
+
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS user_memories (
+            memory_id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            memory_class TEXT NOT NULL CHECK (memory_class IN ('slot', 'entry')),
+            slot_key TEXT,
+            topic TEXT NOT NULL DEFAULT '',
+            value_text TEXT NOT NULL DEFAULT '',
+            detail_text TEXT NOT NULL DEFAULT '',
+            normalized_value TEXT NOT NULL DEFAULT '',
+            source_type TEXT NOT NULL CHECK (
+                source_type IN (
+                    'explicit_user_statement',
+                    'high_confidence_multi_turn_inference'
+                )
+            ),
+            confidence REAL NOT NULL,
+            freshness_state TEXT NOT NULL CHECK (
+                freshness_state IN ('fresh', 'aging', 'stale')
+            ),
+            status TEXT NOT NULL CHECK (
+                status IN ('current', 'superseded', 'expired', 'retracted')
+            ),
+            first_seen_at DATETIME NOT NULL,
+            last_seen_at DATETIME NOT NULL,
+            last_reaffirmed_at DATETIME NOT NULL,
+            valid_from DATETIME NOT NULL,
+            valid_to DATETIME,
+            superseded_at DATETIME,
+            superseded_by_memory_id TEXT,
+            last_used_at DATETIME,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+            FOREIGN KEY (superseded_by_memory_id) REFERENCES user_memories (memory_id)
+        )
+        """
+    )
+
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS user_memory_evidence (
+            evidence_id TEXT PRIMARY KEY,
+            memory_id TEXT NOT NULL,
+            message_id INTEGER NOT NULL,
+            role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+            evidence_type TEXT NOT NULL CHECK (
+                evidence_type IN ('direct_quote', 'supporting_context', 'contradiction')
+            ),
+            excerpt TEXT NOT NULL DEFAULT '',
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (memory_id) REFERENCES user_memories (memory_id) ON DELETE CASCADE,
+            FOREIGN KEY (message_id) REFERENCES chat_messages (id) ON DELETE CASCADE
+        )
+        """
+    )
+
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS user_memory_checkpoints (
+            user_id TEXT PRIMARY KEY,
+            last_summarized_message_id INTEGER,
+            pending_user_turns INTEGER NOT NULL DEFAULT 0,
+            last_user_message_at DATETIME,
+            last_summary_completed_at DATETIME,
+            last_idle_flush_at DATETIME,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        )
+        """
+    )
+
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS runtime_metadata (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+        """
+    )
+
+    cursor.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_user_memories_user_status
+        ON user_memories(user_id, status)
+        """
+    )
+    cursor.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_user_memories_user_slot
+        ON user_memories(user_id, slot_key, status)
+        """
+    )
+    cursor.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_user_memories_user_freshness
+        ON user_memories(user_id, freshness_state, status)
+        """
+    )
+
+    conn.commit()
+    conn.close()
+    logger.info("Database initialized.")

@@ -1,0 +1,89 @@
+# Agent Notes
+
+This repo is a Disco Elysium-inspired cognitive agent runtime.  The public
+interface is `AgentSession.observe()` — a pure function that runs the full
+cognitive pipeline and returns an `ObservationResult`.  Adapters (CLI, future
+MCP server) are thin layers that load context, call `observe()`, and persist
+results.
+
+## Current Runtime Boundaries
+
+- Runtime call sites should import through
+  `src/inland_empire/persistence/runtime_store.py`.
+- `DATABASE_BACKEND=auto` is the default: prefer Postgres + pgvector when
+  `DATABASE_URL` or `POSTGRES_URL` is configured and reachable, otherwise fall
+  back to local SQLite + Chroma.
+- SQLite implementation is split under `src/inland_empire/persistence/sqlite/`;
+  the old `src/inland_empire/persistence/sqlite_store.py` facade remains for
+  compatibility.
+- Chroma is the local fallback vector layer under `data/database/chroma/`.
+- Runtime data under `data/database/` is local, generated, and not tracked.
+- Source seed data under `data/source_data/` is tracked and canonical input.
+- Postgres + pgvector foundation exists, but migrations, bootstrap, and embedding
+  rebuilds must stay explicit and must not run on app startup.
+
+## Agent Interface
+
+- `src/inland_empire/agent.py` — `AgentSession` + `ObservationResult`.  The cognitive engine.
+  `observe()` takes content + optional context (chat history, memory context,
+  last-turn intents, source metadata).  It does zero I/O.  Returns structured
+  result with a psyche snapshot for the caller to persist.
+- `src/inland_empire/managers/agent_manager.py` — `AgentManager`.  Cached session lifecycle.
+  Bootstraps personas from storage, repairs thought narratives from definitions,
+  syncs vector trigger indices.  Replaces the old web `SessionManager`.
+
+## Thought / Vector Rules
+
+- Thought activation must keep this boundary:
+  `runtime truth eligibility -> vector ranking within candidates -> runtime truth hydrate`.
+- `thought_definitions` is canonical for game-seeded thought content.
+- `user_thought_triggers` is a routing index for currently owned, activatable thoughts.
+- `thought_reference_corpus` is a game-seeded reference corpus used for bootstrap,
+  audit, and future reference workflows.
+- `skill_dialogues` is the style/lore reference corpus for skill voice lookup.
+- `thought_triggers` is legacy compatibility/debug only. Do not make it runtime truth.
+- Do not treat Chroma metadata as authoritative runtime truth.
+
+## Provider / Data Readiness
+
+- `LLM_PROVIDER` and provider JSON files determine chat and embedding endpoints.
+- Bootstrap stores an embedding fingerprint in runtime metadata and vector
+  collection/table metadata.
+- A fingerprint mismatch is advisory: operations continue, but `/health` reports
+  `runtime_data.status=needs_bootstrap`.
+- Do not auto-rebuild runtime data. Rebuilds can cost money and should be
+  explicit.
+
+## CLI
+
+```bash
+ie init [--intellect N] [--psyche N] [--physique N] [--motorics N]
+ie observe "text" [--save] [--json] [--source <platform>]
+ie status
+ie thoughts
+```
+
+- `ie observe` (default): ephemeral — graph runs, output printed, nothing saved.
+- `ie observe --save`: persisted — messages/thoughts/skills written to storage.
+- `IE_PERSONA_ID` env var selects the persona (defaults to `cli-default`).
+
+## Development Commands
+
+```bash
+.venv/bin/python
+.venv/bin/pytest
+.venv/bin/pytest tests -q
+find src/inland_empire scripts tests -name '*.py' -print | xargs .venv/bin/python -m py_compile
+.venv/bin/python scripts/bootstrap_data.py --skip-reset
+.venv/bin/python scripts/bootstrap_data.py --force-thought-rebuild
+```
+
+## Change Policy
+
+- Keep changes aligned with the existing graph/psyche/state structure.
+- Do not delete or reset local runtime databases unless the task explicitly asks.
+- Do not silently change provider config, API keys, or local `.env` behavior.
+- Preserve local dev support for Ollama + SQLite + Chroma.
+- For production work, prefer adding clean boundaries over hard-coding a deployment host.
+- The `AgentSession.observe()` contract is the stable API boundary — adapters
+  (CLI, MCP, web) consume it, they don't bypass it.
