@@ -4,274 +4,807 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inland Empire — 内陆帝国</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0d12'/%3E%3Cpath d='M20 22h24M24 30h16M26 38h12' stroke='%23c8a24a' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='47' cy='19' r='4' fill='%234f8f8f'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0d12'/%3E%3Cpath d='M14 42C24 18 34 52 50 20' fill='none' stroke='%23c8a24a' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='40' cy='35' r='4' fill='%234f8f8f'/%3E%3C/svg%3E">
 <style>
   :root {
-    --bg: #0b0d12;
-    --panel: #12151d;
-    --panel-2: #171b26;
-    --line: #232a3a;
-    --ink: #d8d3c6;
-    --dim: #7d8497;
-    --gold: #c8a24a;
-    --teal: #4f8f8f;
-    --pass: #5d9b6f;
-    --fail: #a85d5d;
-    --serif: Georgia, "Noto Serif SC", "Songti SC", serif;
-    --sans: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --ink: #0b0d12;
+    --fog: #d0cec3;
+    --verdigris: #4f8f8f;
+    --brass: #c8a24a;
+    --bruise: #76558e;
+    --oxide: #a54f5c;
+    --surface: #101319;
+    --surface-raised: #151920;
+    --line: rgba(208, 206, 195, .16);
+    --line-strong: rgba(208, 206, 195, .32);
+    --muted: rgba(208, 206, 195, .70);
+    --faint: rgba(208, 206, 195, .57);
+    --serif: "Songti SC", STSong, SimSun, Georgia, serif;
+    --kai: "Kaiti SC", STKaiti, KaiTi, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --mono: "SFMono-Regular", Menlo, Consolas, monospace;
+    --rail: 244px;
+    --drawer: 348px;
   }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scroll-behavior: smooth; }
+  html { color-scheme: dark; scroll-behavior: smooth; }
   body {
-    background:
-      radial-gradient(1100px 520px at 78% -12%, rgba(79,143,143,.09), transparent 60%),
-      radial-gradient(900px 420px at 8% 112%, rgba(200,162,74,.07), transparent 60%),
-      var(--bg);
-    color: var(--ink);
+    min-width: 320px;
+    min-height: 100vh;
+    overflow-x: hidden;
+    color: var(--fog);
+    background: var(--ink);
     font-family: var(--sans);
     font-size: 15px;
-    line-height: 1.6;
+    line-height: 1.65;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+  body.drawer-modal-open { overflow: hidden; }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: .18;
+    background-image: radial-gradient(rgba(208, 206, 195, .14) .55px, transparent .7px);
+    background-size: 6px 6px;
+    mask-image: linear-gradient(to bottom, black, transparent 72%);
+  }
+  button, input, textarea { color: inherit; font: inherit; }
+  [hidden] { display: none !important; }
+  button, summary { -webkit-tap-highlight-color: transparent; }
+  button { border: 0; }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  button:focus-visible, summary:focus-visible, input:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--fog);
+    outline-offset: 3px;
+  }
+  ::selection { color: var(--ink); background: var(--brass); }
+
+  #app {
+    display: grid;
+    grid-template-columns: var(--rail) minmax(0, 1fr) 0;
     min-height: 100vh;
+    transition: grid-template-columns .3s ease;
   }
-  #app { display: flex; min-height: 100vh; }
-  /* ---------- sidebar ---------- */
+  #app.drawer-open { grid-template-columns: var(--rail) minmax(0, 1fr) var(--drawer); }
+
+  /* Stable status spine */
   #sidebar {
-    width: 300px; flex: 0 0 300px;
-    border-right: 1px solid var(--line);
-    background: var(--panel);
-    padding: 20px 16px;
-    display: flex; flex-direction: column; gap: 18px;
-    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    min-width: 0;
+    padding: 28px 20px 22px;
+    border-right: 1px solid var(--line-strong);
+    background: rgba(11, 13, 18, .97);
   }
-  #sidebar header { font-family: var(--serif); font-size: 20px; letter-spacing: 0.06em; }
-  #sidebar header .sub { display: block; font-size: 12px; color: var(--dim); letter-spacing: 0.2em; margin-top: 2px; }
-  .panel h2 {
-    font-size: 12px; color: var(--dim); text-transform: uppercase;
-    letter-spacing: 0.18em; margin-bottom: 10px; font-weight: 600;
+  .brand-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .brand {
+    max-width: 142px;
+    color: var(--fog);
+    font: 600 23px/1.02 var(--serif);
+    letter-spacing: .06em;
   }
-  .control { display: flex; flex-direction: column; gap: 8px; }
-  .control label { font-size: 13px; color: var(--dim); }
-  .control input[type=text] {
-    background: var(--panel-2); border: 1px solid var(--line); color: var(--ink);
-    padding: 8px 10px; border-radius: 6px; font-size: 14px; width: 100%;
+  .brand > span:first-child { display: block; }
+  .brand .sub {
+    display: block;
+    margin-top: 10px;
+    color: var(--muted);
+    font: 10px/1.45 var(--sans);
+    letter-spacing: .12em;
   }
-  .check { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--ink) !important; }
-  button {
-    background: var(--panel-2); border: 1px solid var(--line); color: var(--ink);
-    padding: 9px 12px; border-radius: 6px; cursor: pointer; font-size: 13px;
-    transition: border-color .15s, color .15s;
+  .language-switch { display: flex; padding-top: 2px; }
+  .language-switch button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 6px;
+    color: var(--faint);
+    background: transparent;
+    cursor: pointer;
+    font: 600 10px/1 var(--mono);
   }
-  button:hover { border-color: var(--gold); color: var(--gold); }
-  button:disabled { opacity: .45; cursor: wait; }
-  #demoBtn { border-color: var(--teal); color: var(--teal); }
-  #demoBtn:hover { border-color: var(--gold); }
-  /* thoughts */
-  .thought {
-    padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
-    margin-bottom: 10px; background: var(--panel-2);
+  .language-switch button + button { border-left: 1px solid var(--line); }
+  .language-switch button.active { color: var(--fog); }
+
+  .persona-panel { margin-top: 36px; }
+  .rail-label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--faint);
+    font: 10px/1.3 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
   }
-  .thought .name { font-family: var(--serif); font-size: 15px; }
-  .thought .state { font-size: 11px; color: var(--dim); letter-spacing: 0.1em; margin-top: 2px; }
-  .thought .art {
-    display: block; width: 100%; max-height: 96px; object-fit: cover;
-    border-radius: 6px; margin-top: 8px; opacity: .85; border: 1px solid var(--line);
+  .persona-row { position: relative; }
+  .persona-row::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 5px;
+    height: 5px;
+    border: 1px solid var(--verdigris);
+    transform: translateY(-50%) rotate(45deg);
   }
-  .thought .bar { height: 5px; background: #0e1117; border-radius: 3px; margin-top: 8px; overflow: hidden; }
-  .thought .bar > i { display: block; height: 100%; background: var(--teal); border-radius: 3px; transition: width .5s ease; }
-  .thought.internalized { border-color: #4a3d1f; }
-  .thought.internalized .state { color: var(--gold); }
-  .thought.internalized .bar > i { background: var(--gold); }
-  .thought.discovered { opacity: .62; }
-  .hint { font-size: 12px; color: var(--dim); }
-  /* skill stats */
-  .skill-row { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; border-bottom: 1px dashed #1c2230; }
-  .skill-row .count { color: var(--dim); }
-  /* ---------- main ---------- */
-  #main { flex: 1; max-width: 820px; margin: 0 auto; padding: 28px 24px 48px; }
-  .welcome {
-    border: 1px solid var(--line);
-    background: linear-gradient(180deg, rgba(23,27,38,.7), rgba(18,21,29,.4));
-    border-radius: 12px;
-    padding: 26px 24px;
-    margin-bottom: 22px;
+  #persona {
+    width: 100%;
+    padding: 8px 0 8px 18px;
+    border: 0;
+    border-bottom: 1px solid var(--line-strong);
+    border-radius: 0;
+    color: var(--fog);
+    background: transparent;
+    font: 13px/1.4 var(--mono);
   }
+  #persona:focus { border-bottom-color: var(--verdigris); outline-offset: 1px; }
+  .check {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    min-height: 44px;
+    margin-top: 7px;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+  .check input { flex: 0 0 auto; margin-top: 3px; accent-color: var(--brass); }
+  #demoBtn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 3px;
+    padding: 8px 0;
+    color: var(--muted);
+    background: transparent;
+    border-bottom: 1px solid transparent;
+    cursor: pointer;
+    font-size: 11px;
+    text-align: left;
+  }
+  #demoBtn:hover { color: var(--fog); border-bottom-color: var(--line-strong); }
+
+  .attribute-overview {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 16px;
+    margin-top: 36px;
+  }
+  .attribute-pulse { --skill-color: var(--muted); min-width: 0; }
+  .attribute-pulse.attribute-intellect { --skill-color: var(--verdigris); }
+  .attribute-pulse.attribute-psyche { --skill-color: var(--bruise); }
+  .attribute-pulse.attribute-physique { --skill-color: var(--oxide); }
+  .attribute-pulse.attribute-motorics { --skill-color: var(--brass); }
+  .pulse-top { display: flex; align-items: baseline; justify-content: space-between; gap: 5px; }
+  .pulse-code { color: var(--skill-color); font: 10px/1 var(--mono); letter-spacing: .08em; }
+  .pulse-value { color: var(--fog); font: 18px/1 var(--mono); }
+  .pulse-value, .trigger-count, #recordDate { font-variant-numeric: tabular-nums; }
+  .pulse-line { display: block; height: 1px; margin-top: 7px; background: var(--line); }
+  .pulse-line::before { content: ""; display: block; width: var(--pulse, 35%); height: 1px; background: var(--skill-color); }
+
+  .cabinet-nav { display: grid; gap: 0; margin-top: auto; padding-top: 32px; }
+  .cabinet-trigger {
+    display: grid;
+    grid-template-columns: 13px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 48px;
+    padding: 13px 0;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+  }
+  .cabinet-trigger:last-child { border-bottom: 1px solid var(--line); }
+  .cabinet-trigger.active { color: var(--fog); }
+  .trigger-gem { width: 8px; height: 8px; border: 1px solid currentColor; transform: rotate(45deg); }
+  .cabinet-trigger.active .trigger-gem { background: currentColor; }
+  .trigger-label { font: 13px/1.3 var(--sans); }
+  .trigger-count { color: var(--faint); font: 11px/1 var(--mono); }
+
+  /* Single reading field */
+  #main {
+    width: min(100%, 900px);
+    min-width: 0;
+    margin: 0 auto;
+    padding: 30px clamp(28px, 5vw, 70px) 74px;
+  }
+  .record-mast {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 58px;
+    padding-bottom: 13px;
+    border-bottom: 1px solid var(--line);
+    color: var(--faint);
+    font: 10px/1.2 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+  .record-mast strong { color: var(--muted); font-weight: 500; }
+  .welcome { max-width: 650px; margin-bottom: 36px; }
   .welcome .lead {
-    font-family: var(--serif);
-    font-size: 21px;
-    line-height: 1.6;
-    color: var(--ink);
+    color: var(--fog);
+    font: 400 clamp(25px, 3.1vw, 36px)/1.35 var(--serif);
+    letter-spacing: .02em;
   }
-  .welcome .lead em { color: var(--gold); font-style: normal; }
-  .welcome p { color: var(--dim); font-size: 14px; margin-top: 8px; }
-  .welcome .start { color: var(--teal); }
-  .notice {
-    border: 1px solid #4a3d1f; background: #171207; color: var(--gold);
-    border-radius: 8px; padding: 12px 16px; margin-bottom: 18px; font-size: 14px;
+  .welcome .lead em { color: var(--verdigris); font-style: normal; }
+  .welcome p { max-width: 560px; margin-top: 14px; color: var(--muted); font-size: 13px; line-height: 1.75; }
+
+  #observeForm { margin-top: 36px; }
+  .field { position: relative; }
+  .field label {
+    display: block;
+    margin-bottom: 10px;
+    color: var(--brass);
+    font: 11px/1.3 var(--mono);
+    letter-spacing: .1em;
   }
-  .turn-sep { color: var(--dim); font-size: 11px; letter-spacing: .2em; text-align: center; margin: 30px 0 16px; }
-  /* synthesis */
-  #synthesisWrap { display: none; }
-  .synthesis {
-    font-family: var(--serif); font-size: 17px; line-height: 1.85;
-    border-left: 3px solid var(--gold); padding: 4px 0 4px 18px; margin-bottom: 24px;
-  }
-  /* voice cards */
-  .voice {
-    display: flex; gap: 14px; border: 1px solid var(--line); border-radius: 10px;
-    padding: 14px 16px; margin-bottom: 12px; background: var(--panel);
-    transition: border-color .18s, transform .18s, background .18s;
-  }
-  .voice:hover { border-color: #32405a; transform: translateY(-1px); background: #141924; }
-  .voice .meta { flex: 0 0 118px; }
-  .voice .skill { font-family: var(--serif); font-size: 14px; }
-  .voice .dice { font-size: 11px; color: var(--dim); margin-top: 2px; font-family: ui-monospace, monospace; }
-  .voice .badge {
-    display: inline-block; margin-top: 8px; font-size: 11px; padding: 2px 8px;
-    border-radius: 999px; border: 1px solid;
-  }
-  .voice.passed .badge { color: var(--pass); border-color: var(--pass); }
-  .voice.failed .badge { color: var(--fail); border-color: var(--fail); }
-  .voice .line { font-family: var(--serif); font-size: 15px; line-height: 1.8; flex: 1; }
-  .voice .intent { display: block; margin-top: 8px; font-size: 12px; color: var(--dim); font-family: var(--sans); }
-  /* input */
-  #observeForm { display: flex; gap: 12px; align-items: flex-end; }
-  .field { flex: 1; display: flex; flex-direction: column; gap: 7px; }
-  .field label { font-size: 12px; color: var(--dim); letter-spacing: .14em; text-transform: uppercase; }
   #content {
-    flex: 1; background: var(--panel); border: 1px solid var(--line); color: var(--ink);
-    border-radius: 10px; padding: 14px 16px; font-size: 15px; font-family: var(--sans);
-    resize: vertical; min-height: 88px;
+    display: block;
+    width: 100%;
+    min-height: 132px;
+    resize: vertical;
+    padding: 18px 0 19px;
+    border: 0;
+    border-top: 1px solid var(--line-strong);
+    border-bottom: 1px solid var(--line-strong);
+    border-radius: 0;
+    color: var(--fog);
+    background: transparent;
+    caret-color: var(--brass);
+    font: 17px/1.75 var(--serif);
   }
-  #content:focus { outline: none; border-color: var(--gold); }
-  #submitBtn { height: 44px; align-self: flex-end; font-size: 14px; white-space: nowrap; }
+  #content::placeholder { color: var(--faint); }
+  #content:focus { border-color: var(--brass); outline-offset: 4px; }
+  .form-actions { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 14px; }
+  .form-note { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; color: var(--faint); font-size: 11px; }
+  .shortcut-hint { padding: 2px 5px; border: 1px solid var(--line); color: var(--muted); background: transparent; font: 9px/1.35 var(--mono); }
+  #submitBtn {
+    position: relative;
+    min-width: 126px;
+    padding: 11px 17px 10px;
+    border: 1px solid var(--brass);
+    color: var(--ink);
+    background: var(--brass);
+    cursor: pointer;
+    font: 600 13px/1 var(--sans);
+    letter-spacing: .04em;
+  }
+  #submitBtn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; }
+  #submitBtn svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; }
+  #submitBtn:hover { color: var(--fog); background: transparent; }
+  button:disabled { cursor: wait; opacity: .5; }
+
+  #stream:not(:empty) { margin-top: 58px; }
+  .turn { margin-bottom: 58px; scroll-margin-top: 30px; }
+  .turn-sep { height: 1px; margin: 58px 0; background: var(--line); font-size: 0; }
+  .player-line {
+    margin: 0 0 28px;
+    padding-left: 20px;
+    border-left: 1px solid var(--line-strong);
+    color: rgba(208, 206, 195, .8);
+    font: 17px/1.8 var(--serif);
+  }
+  .player-line .speaker {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--faint);
+    font: 10px/1.3 var(--mono);
+    letter-spacing: .12em;
+  }
+  .notice {
+    margin-bottom: 28px;
+    padding: 11px 14px;
+    border-left: 2px solid var(--brass);
+    color: var(--brass);
+    background: rgba(200, 162, 74, .06);
+    font-size: 12px;
+  }
+
+  /* Signature: data-derived cognitive cross-section */
+  .synthesis {
+    display: grid;
+    grid-template-columns: 86px minmax(0, 1fr);
+    gap: 22px;
+    margin: 0 0 36px;
+    padding: 24px 0 27px;
+    border-top: 1px solid var(--line-strong);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .terrain-profile { position: relative; min-height: 142px; border-right: 1px solid var(--line); }
+  .terrain-profile svg { display: block; width: 72px; height: 142px; overflow: visible; }
+  .terrain-grid { stroke: var(--line); stroke-width: .6; }
+  .terrain-echo { fill: none; stroke: var(--faint); stroke-width: .75; opacity: .3; }
+  .terrain-path {
+    fill: none;
+    stroke: var(--fog);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 320;
+    stroke-dashoffset: 320;
+    animation: trace-profile .9s cubic-bezier(.32, .72, .18, 1) forwards;
+  }
+  .terrain-node { fill: var(--skill-color, var(--fog)); stroke: var(--ink); stroke-width: 1.5; opacity: 0; animation: reveal-node .2s .72s ease forwards; }
+  .terrain-node.attribute-intellect { --skill-color: var(--verdigris); }
+  .terrain-node.attribute-psyche { --skill-color: var(--bruise); }
+  .terrain-node.attribute-physique { --skill-color: var(--oxide); }
+  .terrain-node.attribute-motorics { --skill-color: var(--brass); }
+  .terrain-caption {
+    position: absolute;
+    left: 0;
+    bottom: -4px;
+    color: var(--faint);
+    font: 8px/1 var(--mono);
+    letter-spacing: .06em;
+  }
+  .synthesis-copy { align-self: center; opacity: 0; animation: settle-ink .45s .58s ease forwards; }
+  .narrator-label { margin-bottom: 9px; color: var(--brass); font: 10px/1.3 var(--mono); letter-spacing: .12em; }
+  .synthesis-text { color: var(--fog); font: 18px/1.9 var(--serif); }
+  @keyframes trace-profile { to { stroke-dashoffset: 0; } }
+  @keyframes reveal-node { to { opacity: 1; } }
+  @keyframes settle-ink { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+
+  .voice {
+    --skill-color: var(--muted);
+    position: relative;
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    gap: 13px;
+    margin: 0;
+    padding: 14px 0 17px;
+  }
+  .voice + .voice { border-top: 1px solid rgba(208, 206, 195, .08); }
+  .voice.attribute-intellect { --skill-color: var(--verdigris); }
+  .voice.attribute-psyche { --skill-color: var(--bruise); }
+  .voice.attribute-physique { --skill-color: var(--oxide); }
+  .voice.attribute-motorics { --skill-color: var(--brass); }
+  .voice-marker { position: relative; width: 18px; }
+  .voice-marker::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 4px;
+    width: 7px;
+    height: 7px;
+    border: 1px solid var(--skill-color);
+    transform: rotate(45deg);
+  }
+  .voice.passed .voice-marker::before { background: var(--skill-color); }
+  .voice-content { min-width: 0; }
+  .voice-header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 5px; }
+  .voice .skill { color: var(--skill-color); font: 600 13px/1.4 var(--sans); letter-spacing: .04em; }
+  .check-result { position: relative; color: var(--faint); cursor: help; font: 10px/1.3 var(--mono); }
+  .voice.failed .check-result { color: rgba(165, 79, 92, .85); }
+  .dice-tooltip {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: -8px;
+    z-index: 30;
+    width: max-content;
+    max-width: min(330px, 72vw);
+    padding: 7px 9px;
+    border: 1px solid var(--skill-color);
+    color: var(--fog);
+    background: var(--ink);
+    box-shadow: 0 12px 26px rgba(0, 0, 0, .42);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-3px);
+    transition: opacity .12s, transform .12s, visibility .12s;
+    pointer-events: none;
+    font: 10px/1.45 var(--mono);
+  }
+  .check-result:hover .dice-tooltip, .check-result:focus .dice-tooltip, .check-result:focus-visible .dice-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+  .voice .line { color: rgba(208, 206, 195, .88); font: 16px/1.82 var(--serif); }
+  .voice .intent { display: block; margin-top: 8px; color: var(--faint); font: 11px/1.55 var(--sans); }
+  .hint { color: var(--muted); font-size: 12px; line-height: 1.65; }
+
+  /* Mutually exclusive archive drawer */
+  #drawer {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    width: var(--drawer);
+    height: 100vh;
+    overflow: hidden;
+    border-left: 1px solid var(--line-strong);
+    background: var(--surface);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(22px);
+    transition: opacity .22s ease, transform .3s ease, visibility .3s;
+  }
+  #app.drawer-open #drawer { opacity: 1; visibility: visible; transform: none; }
+  .drawer-shell { display: flex; flex-direction: column; height: 100%; }
+  .drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 26px 22px 18px; border-bottom: 1px solid var(--line); }
+  #drawerTitle { color: var(--fog); font: 400 24px/1.25 var(--serif); }
+  #drawerClose { display: grid; width: 44px; height: 44px; margin: -8px -9px 0 0; place-items: center; color: var(--muted); background: transparent; cursor: pointer; }
+  #drawerClose svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.4; }
+  #drawerClose:hover { color: var(--fog); }
+  .drawer-panel { display: none; flex: 1; overflow-y: auto; padding: 6px 22px 42px; scrollbar-color: var(--line-strong) transparent; }
+  .drawer-panel.active { display: block; }
+  .drawer-backdrop { display: none; }
+
+  #thoughts { display: grid; }
+  .thought { border-bottom: 1px solid var(--line); }
+  .thought.discovered .name { color: var(--muted); }
+  .thought-summary { display: grid; grid-template-columns: 44px minmax(0, 1fr) 16px; align-items: center; gap: 10px; min-height: 70px; cursor: pointer; }
+  .thought-thumb, .thought-thumb-placeholder {
+    width: 34px;
+    height: 34px;
+    border: 1px solid rgba(200, 162, 74, .58);
+    background: rgba(200, 162, 74, .05);
+    object-fit: cover;
+    transform: rotate(45deg) scale(.76);
+  }
+  .thought-thumb { filter: saturate(.68) contrast(1.08); }
+  .thought-title { min-width: 0; }
+  .thought .name { display: block; overflow: hidden; color: var(--fog); font: 16px/1.35 var(--kai); text-overflow: ellipsis; white-space: nowrap; }
+  .thought .english-name { display: block; overflow: hidden; margin-top: 2px; color: var(--faint); font: 8px/1.3 var(--mono); letter-spacing: .08em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+  .thought .state { display: block; margin-top: 4px; color: var(--muted); font: 9px/1.3 var(--mono); letter-spacing: .06em; }
+  .thought.internalized .state { color: var(--brass); }
+  .thought-chevron { width: 14px; height: 14px; fill: none; stroke: var(--faint); stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.4; transition: transform .2s; }
+  .thought[open] .thought-chevron { transform: rotate(90deg); }
+  .thought-detail { padding: 0 0 18px 54px; }
+  .thought .art { display: block; width: 100%; max-height: 190px; margin: 2px 0 16px; border: 1px solid var(--line); object-fit: cover; filter: saturate(.68) contrast(1.08); }
+  .archive-section + .archive-section { margin-top: 16px; }
+  .archive-label { display: block; margin-bottom: 5px; color: var(--brass); font: 9px/1.3 var(--mono); letter-spacing: .1em; }
+  .archive-text { color: rgba(208, 206, 195, .78); font: 13px/1.7 var(--serif); }
+  .source-note { margin-top: 9px; color: var(--faint); font-size: 10px; }
+  .thought-progress { margin-top: 17px; color: var(--muted); font: 9px/1.3 var(--mono); }
+  .diamonds { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+  .diamond { width: 7px; height: 7px; border: 1px solid var(--faint); transform: rotate(45deg); }
+  .diamond.filled { border-color: var(--brass); background: var(--brass); }
+
+  .attribute-group { --skill-color: var(--muted); padding: 20px 0 10px; }
+  .attribute-group + .attribute-group { border-top: 1px solid var(--line-strong); }
+  .attribute-group.attribute-intellect { --skill-color: var(--verdigris); }
+  .attribute-group.attribute-psyche { --skill-color: var(--bruise); }
+  .attribute-group.attribute-physique { --skill-color: var(--oxide); }
+  .attribute-group.attribute-motorics { --skill-color: var(--brass); }
+  .attribute-heading { display: grid; grid-template-columns: 44px 1fr auto; align-items: baseline; gap: 8px; margin-bottom: 10px; color: var(--skill-color); }
+  .attribute-score { color: var(--fog); font: 25px/1 var(--mono); }
+  .attribute-heading > span:nth-child(2) { font-size: 12px; }
+  .attribute-code { color: var(--faint); font: 9px/1 var(--mono); }
+  .skill-row { border-top: 1px solid rgba(208, 206, 195, .08); }
+  .skill-row.inactive .skill-name { color: var(--muted); }
+  .skill-row.inactive .skill-gem { border-color: var(--faint); }
+  .skill-summary { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 9px 0; cursor: pointer; }
+  .skill-gem { width: 7px; height: 7px; border: 1px solid var(--skill-color); transform: rotate(45deg); }
+  .skill-row[open] .skill-gem { background: var(--skill-color); }
+  .skill-names { min-width: 0; }
+  .skill-name { display: block; overflow: hidden; color: var(--skill-color); font: 600 11px/1.35 var(--sans); text-overflow: ellipsis; white-space: nowrap; }
+  .skill-alt { display: block; overflow: hidden; color: var(--faint); font: 8px/1.3 var(--mono); text-overflow: ellipsis; white-space: nowrap; }
+  .skill-count { color: var(--muted); font: 10px/1 var(--mono); }
+  .skill-detail { padding: 0 0 13px 21px; }
+  .skill-description { color: var(--muted); font: 12px/1.65 var(--serif); }
+  .skill-metrics { display: flex; gap: 14px; margin-top: 8px; color: var(--faint); font: 9px/1.4 var(--mono); }
+  .skill-metrics strong { color: var(--skill-color); font-weight: 500; }
+
   #toast {
-    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
-    background: #2a1414; border: 1px solid #6b2e2e; color: #e8b4b4;
-    padding: 10px 18px; border-radius: 8px; display: none; max-width: 80vw; font-size: 13px;
-    z-index: 20;
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 50;
+    display: none;
+    max-width: min(420px, calc(100vw - 32px));
+    padding: 11px 15px;
+    border-left: 2px solid var(--oxide);
+    color: var(--fog);
+    background: var(--surface-raised);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, .4);
+    font-size: 12px;
   }
-  #toast.success {
-    background: #13211a; border: 1px solid #2f5f43; color: #a9d6b8;
+  #toast.success { border-left-color: var(--verdigris); }
+
+  @media (max-width: 1180px) {
+    :root { --rail: 218px; --drawer: 318px; }
+    #sidebar { padding-inline: 17px; }
+    #main { padding-inline: clamp(24px, 4vw, 48px); }
   }
-  @media (max-width: 760px) {
-    #app { flex-direction: column; }
-    #sidebar { width: 100%; flex: none; position: static; height: auto; }
+  @media (max-width: 980px) {
+    #app, #app.drawer-open { grid-template-columns: var(--rail) minmax(0, 1fr); }
+    #drawer {
+      position: fixed;
+      right: 0;
+      width: min(var(--drawer), calc(100vw - 32px));
+      box-shadow: -24px 0 60px rgba(0, 0, 0, .52);
+    }
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 14;
+      background: rgba(4, 5, 8, .62);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .2s, visibility .2s;
+    }
+    #app.drawer-open + .drawer-backdrop { display: block; opacity: 1; visibility: visible; }
+  }
+  @media (max-width: 700px) {
+    :root { --rail: 100%; }
+    #app, #app.drawer-open { display: block; }
+    #sidebar {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      height: auto;
+      padding: 20px 16px 16px;
+      border-right: 0;
+      border-bottom: 1px solid var(--line-strong);
+    }
+    .brand { max-width: none; font-size: 20px; }
+    .brand > span:first-child { display: inline; }
+    .brand .sub { margin-top: 5px; }
+    .persona-panel { grid-column: 1 / -1; margin-top: 20px; }
+    .attribute-overview { grid-column: 1 / -1; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-top: 20px; }
+    .pulse-top { display: block; }
+    .pulse-value { display: block; margin-top: 5px; font-size: 15px; }
+    .cabinet-nav { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; margin-top: 20px; padding-top: 0; }
+    .cabinet-trigger { padding: 11px 8px; }
+    .cabinet-trigger + .cabinet-trigger { border-left: 1px solid var(--line); }
+    .cabinet-trigger:last-child { border-bottom: 0; }
+    #main { padding: 22px 17px 58px; }
+    .record-mast { margin-bottom: 36px; }
+    .welcome .lead { font-size: 27px; }
+    .form-actions { align-items: flex-end; }
+    .form-note { max-width: 52%; }
+    .synthesis { grid-template-columns: 58px minmax(0, 1fr); gap: 16px; }
+    .terrain-profile svg { width: 48px; }
+    .synthesis-text { font-size: 17px; }
+    .drawer-panel { padding-inline: 18px; }
+    #toast { right: 16px; bottom: 16px; }
+  }
+  @media (max-width: 430px) {
+    .persona-panel { display: grid; grid-template-columns: 1fr auto; gap: 0 14px; }
+    .persona-panel .rail-label, .persona-row { grid-column: 1 / -1; }
+    .check { margin-right: 6px; }
+    #demoBtn { align-self: end; }
+    .welcome .lead { font-size: 25px; }
+    #content { min-height: 116px; }
+    .form-actions { align-items: stretch; flex-direction: column; }
+    .form-note { max-width: none; }
+    #submitBtn { align-self: flex-end; }
+    .thought-detail { padding-left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    #app, #drawer, .drawer-backdrop, .thought-chevron, .dice-tooltip { transition: none; }
+    .terrain-path { animation: none; stroke-dashoffset: 0; }
+    .terrain-node, .synthesis-copy { animation: none; opacity: 1; transform: none; }
   }
 </style>
 </head>
 <body>
-<div id="app">
+<div id="app" class="drawer-open" data-drawer="thoughts">
   <aside id="sidebar">
-    <header>
-      🦞 INLAND EMPIRE
-      <span class="sub">内陆帝国 · 叙事日记引擎</span>
-    </header>
-    <div class="panel">
-      <h2>人格</h2>
-      <div class="control">
-        <input type="text" id="persona" placeholder="cli-default" spellcheck="false" aria-label="人格名称">
-        <label class="check"><input type="checkbox" id="saveToggle" checked> 保存本回合（思维与记忆随用随长）</label>
-        <button id="demoBtn" type="button">🧪 使用演示人格（活了一年的角色）</button>
+    <header class="brand-row">
+      <div class="brand"><span>INLAND EMPIRE</span><span class="sub" id="brandSub">内陆帝国 · 叙事日记引擎</span></div>
+      <div class="language-switch" id="languageSwitch" role="group" aria-label="语言">
+        <button type="button" id="langZh" aria-pressed="true">中文</button>
+        <button type="button" id="langEn" aria-pressed="false">EN</button>
       </div>
-    </div>
-    <div class="panel">
-      <h2>思维阁</h2>
-      <div id="thoughts"><p class="hint">加载中…</p></div>
-    </div>
-    <div class="panel">
-      <h2>技能统计</h2>
-      <div id="skillStats"><p class="hint">加载中…</p></div>
-    </div>
+    </header>
+
+    <section class="persona-panel">
+      <label class="rail-label" for="persona" data-i18n="persona">人格档案</label>
+      <div class="persona-row">
+        <input type="text" id="persona" placeholder="cli-default" spellcheck="false" aria-label="人格名称">
+      </div>
+      <label class="check"><input type="checkbox" id="saveToggle" checked><span data-i18n="saveTurn">记住这一回合</span></label>
+      <button id="demoBtn" type="button" data-i18n="demo">载入演示人格</button>
+    </section>
+
+    <section class="attribute-overview" id="attributeOverview" aria-label="属性">
+      <div class="attribute-pulse attribute-intellect"><div class="pulse-top"><span class="pulse-code">INT</span><strong class="pulse-value" id="attrIntellect">—</strong></div><i class="pulse-line"></i></div>
+      <div class="attribute-pulse attribute-psyche"><div class="pulse-top"><span class="pulse-code">PSY</span><strong class="pulse-value" id="attrPsyche">—</strong></div><i class="pulse-line"></i></div>
+      <div class="attribute-pulse attribute-physique"><div class="pulse-top"><span class="pulse-code">FYS</span><strong class="pulse-value" id="attrPhysique">—</strong></div><i class="pulse-line"></i></div>
+      <div class="attribute-pulse attribute-motorics"><div class="pulse-top"><span class="pulse-code">MOT</span><strong class="pulse-value" id="attrMotorics">—</strong></div><i class="pulse-line"></i></div>
+    </section>
+
+    <nav class="cabinet-nav" id="cabinetNav" aria-label="档案">
+      <button type="button" class="cabinet-trigger active" id="thoughtTrigger" data-drawer-target="thoughts" aria-controls="thoughtCabinet" aria-expanded="true">
+        <i class="trigger-gem" aria-hidden="true"></i><span class="trigger-label" data-i18n="thoughtCabinet">思维阁</span><span class="trigger-count" id="thoughtCount">—</span>
+      </button>
+      <button type="button" class="cabinet-trigger" id="skillTrigger" data-drawer-target="skills" aria-controls="skillCabinet" aria-expanded="false">
+        <i class="trigger-gem" aria-hidden="true"></i><span class="trigger-label" data-i18n="skillCabinet">技能</span><span class="trigger-count" id="skillCount">24</span>
+      </button>
+    </nav>
   </aside>
 
   <main id="main">
+    <header class="record-mast">
+      <strong data-i18n="recordTitle">意识记录</strong>
+      <time id="recordDate" datetime=""></time>
+    </header>
     <div class="welcome" id="welcome">
-      <div class="lead">写下今天，<em>内在的声音</em>会醒来；<br>思维会在几天、几周里，慢慢长进你的神经。</div>
-      <p>从下方的一条观察开始——一张截图、一段心情、一件小事都可以。可保存，也可只是听一听。</p>
+      <h1 class="lead" data-i18n-html="welcomeLead">把今天留在这里。<br><em>看它经过你，变成什么。</em></h1>
+      <p data-i18n="welcomeBody">写下一件刚刚发生、反复想起，或没有说出口的事。交给声音们后，它们会从不同方向回应。</p>
     </div>
-    <div id="stream"></div>
+    <div id="stream" aria-live="polite"></div>
     <form id="observeForm">
       <div class="field">
-        <label for="content">今日观察</label>
-        <textarea id="content" aria-label="今日观察" placeholder="写下今天的观察、情绪、事件……声音们会开始说话。"></textarea>
+        <label for="content" data-i18n="observation">今天发生了什么？</label>
+        <textarea id="content" aria-label="今天发生了什么？" aria-keyshortcuts="Control+Enter Meta+Enter" data-i18n-placeholder="placeholder" placeholder="一件小事、一个念头，或一句没说出口的话。" required></textarea>
       </div>
-      <button type="submit" id="submitBtn">交给声音们</button>
+      <div class="form-actions">
+        <p class="form-note"><span data-i18n="formNote">声音会回应；只有勾选“记住”时，念头才会继续生长。</span><kbd class="shortcut-hint">⌘/Ctrl + Enter</kbd></p>
+        <button type="submit" id="submitBtn" aria-keyshortcuts="Control+Enter Meta+Enter"><span id="submitLabel" data-i18n="submit">让声音开口</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M6 4h6v6"></path></svg></button>
+      </div>
     </form>
   </main>
+
+  <aside id="drawer" aria-label="内在档案">
+    <div class="drawer-shell">
+      <header class="drawer-head">
+        <h2 id="drawerTitle">思维阁</h2>
+        <button type="button" id="drawerClose" aria-label="关闭档案"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="m4 4 10 10M14 4 4 14"></path></svg></button>
+      </header>
+      <section class="drawer-panel active" id="thoughtCabinet" aria-labelledby="thoughtTrigger">
+        <div id="thoughts"><p class="hint" data-i18n="loading">加载中…</p></div>
+      </section>
+      <section class="drawer-panel" id="skillCabinet" aria-labelledby="skillTrigger" hidden>
+        <div id="skillStats"><p class="hint" data-i18n="loading">加载中…</p></div>
+      </section>
+    </div>
+  </aside>
 </div>
+<button type="button" class="drawer-backdrop" id="drawerBackdrop" aria-label="关闭档案" tabindex="-1"></button>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
-const STATE_LABELS = { discovered: "已发现", researching: "研究中", internalized: "已内化", forgotten: "已遗忘" };
-
-const savedPersona = localStorage.getItem("ie_persona");
-if (savedPersona) $("persona").value = savedPersona;
-
-function persona() {
-  return ($("persona").value || "cli-default").trim();
-}
-function saveOn() {
-  return $("saveToggle").checked;
-}
-
-function toast(message, ms = 5000, kind = "error") {
-  const el = $("toast");
-  el.textContent = message;
-  el.classList.toggle("success", kind === "success");
-  el.style.display = "block";
-  clearTimeout(el._t);
-  el._t = setTimeout(() => { el.style.display = "none"; }, ms);
-}
-
-async function refreshStatus() {
-  const resp = await fetch("/status?persona=" + encodeURIComponent(persona()));
-  const data = await resp.json();
-  const thoughtsEl = $("thoughts");
-  const skillsEl = $("skillStats");
-  if (!data.exists) {
-    thoughtsEl.innerHTML =
-      '<p class="hint">这个人格还不存在。</p>' +
-      '<p class="hint">运行 <code>ie init</code> 创建，或点击上方「使用演示人格」。</p>';
-    skillsEl.innerHTML = '<p class="hint">—</p>';
-    return;
+const SKILL_ATTRIBUTES = new Set(["intellect", "psyche", "physique", "motorics"]);
+const ATTRIBUTE_ORDER = ["intellect", "psyche", "physique", "motorics"];
+const I18N = {
+  zh: {
+    title: "Inland Empire — 内陆帝国",
+    subtitle: "内在认知档案",
+    persona: "人格档案",
+    personaName: "人格名称",
+    saveTurn: "记住这一回合",
+    demo: "载入演示人格",
+    thoughtCabinet: "思维阁",
+    skillCabinet: "技能",
+    languageLabel: "语言",
+    attributesLabel: "人格属性",
+    archivesLabel: "内在档案",
+    archiveDrawer: "内在档案",
+    closeDrawer: "关闭档案",
+    recordTitle: "意识记录",
+    loading: "加载中…",
+    welcomeLead: "把今天留在这里。<br><em>看它经过你，变成什么。</em>",
+    welcomeBody: "写下一件刚刚发生、反复想起，或没有说出口的事。交给声音们后，它们会从不同方向回应。",
+    observation: "今天发生了什么？",
+    placeholder: "一件小事、一个念头，或一句没说出口的话。",
+    formNote: "声音会回应；只有勾选“记住”时，念头才会继续生长。",
+    submit: "让声音开口",
+    thinking: "正在辨认这段经历…",
+    personaMissing: "还没有这份人格档案。",
+    personaMissingHelp: "先创建人格，或载入演示人格。",
+    noThoughts: "先写下一件事。重复出现的念头，会慢慢被你认出来。",
+    noSkills: "还没有技能档案。先创建或载入一份人格。",
+    status_discovered: "已发现",
+    status_researching: "研究中",
+    status_internalized: "已内化",
+    status_forgotten: "已遗忘",
+    problem: "问题",
+    solution: "解答",
+    progress: "研究进度",
+    attr_intellect: "智力",
+    attr_psyche: "精神",
+    attr_physique: "体格",
+    attr_motorics: "身手",
+    activated: "激活",
+    resonated: "共鸣",
+    narrator: "意识剖面",
+    currentProfile: "本轮回声",
+    you: "你",
+    intent: "意图",
+    success: "成功",
+    failure: "失败",
+    noDice: "无骰点记录",
+    noVoices: "这一刻很安静。换一种说法，或再写具体一点。",
+    thoughtSettled: "念头落定：{names}。它已经成为这片内在地形的一部分。",
+    unknownThought: "某个念头",
+    demoReady: "演示人格已就绪：一个在海边住了一年的夜班接线员。",
+    demoFailed: "演示人格创建失败",
+    requestFailed: "声音没有传回来。检查模型连接后再试；这段文字还在。",
+    genericError: "声音没有传回来。检查模型连接后再试；这段文字还在。",
+    statusFailed: "没有读到人格档案。检查本地服务后再试。"
+  },
+  en: {
+    title: "Inland Empire — Narrative Journal",
+    subtitle: "An inner cognitive archive",
+    persona: "Persona",
+    personaName: "Persona name",
+    saveTurn: "Remember this turn",
+    demo: "Load demo persona",
+    thoughtCabinet: "Thought Cabinet",
+    skillCabinet: "Skills",
+    languageLabel: "Language",
+    attributesLabel: "Persona attributes",
+    archivesLabel: "Inner archives",
+    archiveDrawer: "Inner archive",
+    closeDrawer: "Close archive",
+    recordTitle: "Cognitive record",
+    loading: "Loading…",
+    welcomeLead: "Leave today here.<br><em>See what it becomes as it passes through you.</em>",
+    welcomeBody: "Write down something that just happened, keeps returning, or went unsaid. Give it to the voices and they will answer from different directions.",
+    observation: "What happened today?",
+    placeholder: "A small event, a thought, or something you did not say.",
+    formNote: "Voices will answer. Thoughts grow only when “Remember” is checked.",
+    submit: "Let the voices speak",
+    thinking: "Reading this experience…",
+    personaMissing: "There is no record for this persona yet.",
+    personaMissingHelp: "Create one first, or load the demo persona.",
+    noThoughts: "Write down one thing first. Recurring thoughts will slowly become recognizable.",
+    noSkills: "No skill archive yet. Create or load a persona first.",
+    status_discovered: "Discovered",
+    status_researching: "Researching",
+    status_internalized: "Internalized",
+    status_forgotten: "Forgotten",
+    problem: "Problem",
+    solution: "Solution",
+    progress: "Research progress",
+    attr_intellect: "Intellect",
+    attr_psyche: "Psyche",
+    attr_physique: "Physique",
+    attr_motorics: "Motorics",
+    activated: "Activated",
+    resonated: "Resonated",
+    narrator: "Cognitive cross-section",
+    currentProfile: "This turn",
+    you: "You",
+    intent: "Intent",
+    success: "Success",
+    failure: "Failure",
+    noDice: "No dice record",
+    noVoices: "It is quiet here. Try another phrasing, or add one concrete detail.",
+    thoughtSettled: "Thought internalized: {names}. It is now part of this inner terrain.",
+    unknownThought: "an unnamed thought",
+    demoReady: "Demo persona ready: a night operator who has lived by the sea for a year.",
+    demoFailed: "Could not create the demo persona",
+    requestFailed: "The voices did not return. Check the model connection and try again; your text is still here.",
+    genericError: "The voices did not return. Check the model connection and try again; your text is still here.",
+    statusFailed: "No persona record came back. Check the local service and try again.",
+    sourceNote: "This thought's archive text is stored in its original Chinese source language."
   }
-  if (!data.thoughts.length) {
-    thoughtsEl.innerHTML = '<p class="hint">思维阁还是空的。写点什么，与它共鸣。</p>';
-  } else {
-    thoughtsEl.innerHTML = data.thoughts.map((t) => {
-      const pct = t.required_progress
-        ? Math.min(100, Math.round((t.progress / t.required_progress) * 100))
-        : 0;
-      const cls = t.state === "internalized" ? "internalized" : (t.state === "discovered" ? "discovered" : "");
-      const art = t.image_url
-        ? '<img class="art" src="' + esc(t.image_url) + '" alt="" loading="lazy" onerror="this.remove()">'
-        : "";
-      return (
-        '<div class="thought ' + cls + '">' +
-          '<div class="name">' + esc(t.name) + "</div>" +
-          '<div class="state">' + (STATE_LABELS[t.state] || t.state) +
-            (t.state === "researching" ? " · " + t.progress + "/" + t.required_progress : "") +
-          "</div>" +
-          '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
-          art +
-        "</div>"
-      );
-    }).join("");
-  }
-  const stats = data.skill_stats || {};
-  const names = Object.keys(stats).sort();
-  if (!names.length) {
-    skillsEl.innerHTML = '<p class="hint">还没有技能被激活过。</p>';
-  } else {
-    skillsEl.innerHTML = names.map((n) => {
-      const s = stats[n] || {};
-      return (
-        '<div class="skill-row"><span>' + esc(n) + "</span>" +
-        '<span class="count">激活 ' + (s.activated_count || 0) + " · 共鸣 " + (s.resonated_count || 0) + "</span></div>"
-      );
-    }).join("");
-  }
+};
+
+let language = localStorage.getItem("ie_language") === "en" ? "en" : "zh";
+let latestStatus = null;
+const turnHistory = [];
+const drawerMedia = window.matchMedia("(max-width: 980px)");
+const DRAFT_PREFIX = "ie_draft_";
+let drawerOpener = null;
+let draftPersona = null;
+const ATTRIBUTE_META = {
+  intellect: { id: "attrIntellect", base: 22 },
+  psyche: { id: "attrPsyche", base: 34 },
+  physique: { id: "attrPhysique", base: 48 },
+  motorics: { id: "attrMotorics", base: 61 },
+};
+
+function tr(key, vars = {}) {
+  const table = I18N[language] || I18N.zh;
+  return String(table[key] == null ? key : table[key]).replace(/\{(\w+)\}/g, (_, name) => vars[name] == null ? "" : vars[name]);
 }
 
 function esc(text) {
@@ -280,48 +813,411 @@ function esc(text) {
   return div.innerHTML;
 }
 
-function appendTurnSeparator() {
-  if ($("stream").children.length) {
-    const sep = document.createElement("div");
-    sep.className = "turn-sep";
-    sep.textContent = "— · —";
-    $("stream").appendChild(sep);
+function attributeClass(attribute) {
+  const normalized = String(attribute || "").trim().toLowerCase();
+  return SKILL_ATTRIBUTES.has(normalized) ? " attribute-" + normalized : "";
+}
+
+function normalizedAttribute(attribute) {
+  const normalized = String(attribute || "").trim().toLowerCase();
+  return SKILL_ATTRIBUTES.has(normalized) ? normalized : "unknown";
+}
+
+function persona() {
+  return ($("persona").value || "cli-default").trim();
+}
+
+function saveOn() {
+  return $("saveToggle").checked;
+}
+
+function draftKey() {
+  return DRAFT_PREFIX + (draftPersona || persona());
+}
+
+function persistDraft() {
+  const value = $("content").value;
+  if (value) localStorage.setItem(draftKey(), value);
+  else localStorage.removeItem(draftKey());
+}
+
+function restoreDraft() {
+  $("content").value = localStorage.getItem(draftKey()) || "";
+}
+
+function toast(message, ms = 5000, kind = "error") {
+  const el = $("toast");
+  el.textContent = message;
+  el.classList.toggle("success", kind === "success");
+  el.setAttribute("role", kind === "success" ? "status" : "alert");
+  el.setAttribute("aria-live", kind === "success" ? "polite" : "assertive");
+  el.style.display = "block";
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.display = "none"; }, ms);
+}
+
+function updateRecordDate() {
+  const now = new Date();
+  const date = $("recordDate");
+  date.dateTime = now.toISOString().slice(0, 10);
+  date.textContent = language === "zh"
+    ? now.getFullYear() + " · " + String(now.getMonth() + 1).padStart(2, "0") + " · " + String(now.getDate()).padStart(2, "0")
+    : new Intl.DateTimeFormat("en", { year: "numeric", month: "short", day: "2-digit" }).format(now);
+}
+
+function activeDrawer() {
+  return $("app").dataset.drawer === "skills" ? "skills" : "thoughts";
+}
+
+function drawerKey(target) {
+  return target === "skills" ? "skillCabinet" : "thoughtCabinet";
+}
+
+function overlayDrawerOpen() {
+  return drawerMedia.matches && $("app").classList.contains("drawer-open");
+}
+
+function drawerFocusables() {
+  return Array.from($("drawer").querySelectorAll('button:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'))
+    .filter((element) => !element.closest("[hidden]"));
+}
+
+function syncDrawerMode() {
+  const overlay = overlayDrawerOpen();
+  const drawer = $("drawer");
+  drawer.setAttribute("aria-hidden", String(!$("app").classList.contains("drawer-open")));
+  if (drawerMedia.matches) {
+    drawer.setAttribute("role", "dialog");
+    drawer.setAttribute("aria-modal", String(overlay));
+  } else {
+    drawer.removeAttribute("role");
+    drawer.removeAttribute("aria-modal");
+  }
+  $("sidebar").inert = overlay;
+  $("main").inert = overlay;
+  document.body.classList.toggle("drawer-modal-open", overlay);
+}
+
+function openDrawer(target) {
+  const next = target === "skills" ? "skills" : "thoughts";
+  const app = $("app");
+  drawerOpener = document.activeElement && document.activeElement.classList.contains("cabinet-trigger")
+    ? document.activeElement
+    : $(next === "skills" ? "skillTrigger" : "thoughtTrigger");
+  app.dataset.drawer = next;
+  app.classList.add("drawer-open");
+  document.querySelectorAll(".drawer-panel").forEach((panel) => {
+    const selected = panel.id === (next === "skills" ? "skillCabinet" : "thoughtCabinet");
+    panel.classList.toggle("active", selected);
+    panel.hidden = !selected;
+  });
+  document.querySelectorAll(".cabinet-trigger").forEach((trigger) => {
+    const selected = trigger.dataset.drawerTarget === next;
+    trigger.classList.toggle("active", selected);
+    trigger.setAttribute("aria-expanded", String(selected));
+  });
+  $("drawerTitle").textContent = tr(drawerKey(next));
+  syncDrawerMode();
+  if (drawerMedia.matches) requestAnimationFrame(() => $("drawerClose").focus());
+}
+
+function closeDrawer(restoreFocus = true) {
+  $("app").classList.remove("drawer-open");
+  document.querySelectorAll(".cabinet-trigger").forEach((trigger) => {
+    trigger.classList.remove("active");
+    trigger.setAttribute("aria-expanded", "false");
+  });
+  syncDrawerMode();
+  if (restoreFocus && drawerOpener) requestAnimationFrame(() => drawerOpener.focus());
+}
+
+function toggleDrawer(target) {
+  const app = $("app");
+  if (app.classList.contains("drawer-open") && activeDrawer() === target) closeDrawer();
+  else openDrawer(target);
+}
+
+function applyLanguage() {
+  document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
+  document.title = tr("title");
+  $("brandSub").textContent = tr("subtitle");
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = tr(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-html]").forEach((el) => { el.innerHTML = tr(el.dataset.i18nHtml); });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => { el.placeholder = tr(el.dataset.i18nPlaceholder); });
+  $("persona").setAttribute("aria-label", tr("personaName"));
+  $("content").setAttribute("aria-label", tr("observation"));
+  $("languageSwitch").setAttribute("aria-label", tr("languageLabel"));
+  $("attributeOverview").setAttribute("aria-label", tr("attributesLabel"));
+  $("cabinetNav").setAttribute("aria-label", tr("archivesLabel"));
+  $("drawer").setAttribute("aria-label", tr("archiveDrawer"));
+  $("drawerClose").setAttribute("aria-label", tr("closeDrawer"));
+  $("drawerBackdrop").setAttribute("aria-label", tr("closeDrawer"));
+  $("drawerTitle").textContent = tr(drawerKey(activeDrawer()));
+  if ($("submitBtn").disabled) $("submitLabel").textContent = tr("thinking");
+  $("langZh").classList.toggle("active", language === "zh");
+  $("langEn").classList.toggle("active", language === "en");
+  $("langZh").setAttribute("aria-pressed", String(language === "zh"));
+  $("langEn").setAttribute("aria-pressed", String(language === "en"));
+  updateRecordDate();
+  if (latestStatus) renderStatus(latestStatus);
+  renderHistory();
+}
+
+function setLanguage(nextLanguage) {
+  language = nextLanguage === "en" ? "en" : "zh";
+  localStorage.setItem("ie_language", language);
+  applyLanguage();
+}
+
+function thoughtName(thought) {
+  return language === "en"
+    ? (thought.english_name || thought.name)
+    : (thought.name || thought.english_name);
+}
+
+function progressDiamonds(progress, required) {
+  const rawTotal = Math.max(1, Number(required) || 1);
+  const total = Math.min(rawTotal, 12);
+  const filled = Math.min(total, Math.round((Math.max(0, Number(progress) || 0) / rawTotal) * total));
+  return Array.from({ length: total }, (_, index) => '<i class="diamond' + (index < filled ? " filled" : "") + '"></i>').join("");
+}
+
+function renderThoughts(thoughts) {
+  const el = $("thoughts");
+  if (!thoughts || !thoughts.length) {
+    el.innerHTML = '<p class="hint">' + esc(tr("noThoughts")) + "</p>";
+    return;
+  }
+  el.innerHTML = thoughts.map((thought, index) => {
+    const pct = thought.required_progress
+      ? Math.min(100, Math.round((thought.progress / thought.required_progress) * 100))
+      : 0;
+    const state = String(thought.state || "");
+    const cls = state === "internalized" ? " internalized" : (state === "discovered" ? " discovered" : "");
+    const name = thoughtName(thought);
+    const alternateName = language === "en" ? "" : thought.english_name;
+    const thumb = thought.image_url
+      ? '<img class="thought-thumb" src="' + esc(thought.image_url) + '" alt="" loading="lazy" onerror="this.replaceWith(document.createElement(\'span\'))">'
+      : '<span class="thought-thumb-placeholder" aria-hidden="true"></span>';
+    const art = thought.image_url
+      ? '<img class="art" src="' + esc(thought.image_url) + '" alt="' + esc(name) + '" loading="lazy" onerror="this.remove()">'
+      : "";
+    const problem = thought.problem
+      ? '<div class="archive-section"><span class="archive-label">' + esc(tr("problem")) + '</span><p class="archive-text">' + esc(thought.problem) + "</p></div>"
+      : "";
+    const resolution = thought.resolution && state === "internalized"
+      ? '<div class="archive-section"><span class="archive-label">' + esc(tr("solution")) + '</span><p class="archive-text">' + esc(thought.resolution) + "</p></div>"
+      : "";
+    const sourceNote = language === "en" && (problem || resolution)
+      ? '<p class="source-note">' + esc(tr("sourceNote")) + "</p>"
+      : "";
+    return (
+      '<details class="thought' + cls + '" data-testid="thought-' + index + '">' +
+        '<summary class="thought-summary">' + thumb +
+          '<span class="thought-title"><span class="name">' + esc(name) + '</span>' +
+            (alternateName && alternateName !== name ? '<span class="english-name">' + esc(alternateName) + "</span>" : "") +
+            '<span class="state">' + esc(tr("status_" + state)) + (state === "researching" ? " · " + thought.progress + "/" + thought.required_progress : "") + "</span>" +
+          '</span><svg class="thought-chevron" viewBox="0 0 14 14" aria-hidden="true"><path d="m5 3 4 4-4 4"></path></svg>' +
+        '</summary>' +
+        '<div class="thought-detail">' + art + problem + resolution + sourceNote +
+          '<div class="thought-progress"><span>' + esc(tr("progress")) + " · " + pct + '%</span><span class="diamonds">' + progressDiamonds(thought.progress, thought.required_progress) + "</span></div>" +
+        "</div>" +
+      "</details>"
+    );
+  }).join("");
+}
+
+function fallbackSkills(stats) {
+  return Object.keys(stats || {}).map((name) => ({ name, display_name: name, ...(stats[name] || {}) }));
+}
+
+function renderSkills(data) {
+  const el = $("skillStats");
+  const skills = data.skills && data.skills.length ? data.skills : fallbackSkills(data.skill_stats);
+  if (!skills.length) {
+    el.innerHTML = '<p class="hint">' + esc(tr("noSkills")) + "</p>";
+    return;
+  }
+  const attributes = data.attributes || {};
+  el.innerHTML = ATTRIBUTE_ORDER.map((attribute) => {
+    const group = skills.filter((skill) => normalizedAttribute(skill.attribute) === attribute);
+    if (!group.length) return "";
+    const score = Number(attributes[attribute] || 0);
+    const code = { intellect: "INT", psyche: "PSY", physique: "FYS", motorics: "MOT" }[attribute];
+    const rows = group.map((skill, index) => {
+      const activated = Number(skill.activated_count || 0);
+      const resonated = Number(skill.resonated_count || 0);
+      const mainName = language === "en" ? skill.name : (skill.display_name || skill.name);
+      const altName = language === "en" ? "" : skill.name;
+      const description = language === "en" ? skill.description : skill.lore_description;
+      return (
+        '<details class="skill-row' + attributeClass(attribute) + (activated ? "" : " inactive") + '" data-testid="skill-' + attribute + "-" + index + '">' +
+          '<summary class="skill-summary"><span class="skill-gem" aria-hidden="true"></span>' +
+            '<span class="skill-names"><span class="skill-name">' + esc(mainName) + '</span><span class="skill-alt">' + esc(altName) + "</span></span>" +
+            '<span class="skill-count">' + activated + "</span>" +
+          "</summary>" +
+          '<div class="skill-detail"><p class="skill-description">' + esc(description || "—") + "</p>" +
+            '<div class="skill-metrics"><span>' + esc(tr("activated")) + ' <strong>' + activated + '</strong></span><span>' + esc(tr("resonated")) + ' <strong>' + resonated + "</strong></span></div>" +
+          "</div>" +
+        "</details>"
+      );
+    }).join("");
+    return (
+      '<section class="attribute-group attribute-' + attribute + '">' +
+        '<div class="attribute-heading"><span class="attribute-score">' + score + '</span><span>' + esc(tr("attr_" + attribute)) + '</span><span class="attribute-code">' + code + "</span></div>" +
+        rows +
+      "</section>"
+    );
+  }).join("");
+}
+
+function renderStatusSummary(data) {
+  const attributes = data && data.exists ? (data.attributes || {}) : {};
+  ATTRIBUTE_ORDER.forEach((attribute) => {
+    const score = Number(attributes[attribute]);
+    const value = $(ATTRIBUTE_META[attribute].id);
+    value.textContent = Number.isFinite(score) ? String(score).padStart(2, "0") : "—";
+    const pulse = value.closest(".attribute-pulse");
+    pulse.style.setProperty("--pulse", Number.isFinite(score) ? Math.min(100, 18 + score * 12) + "%" : "0%");
+  });
+  const thoughts = data && data.exists ? (data.thoughts || []) : [];
+  const skills = data && data.exists
+    ? (data.skills && data.skills.length ? data.skills : fallbackSkills(data.skill_stats))
+    : [];
+  $("thoughtCount").textContent = String(thoughts.length).padStart(2, "0");
+  $("skillCount").textContent = String(skills.length).padStart(2, "0");
+}
+
+function renderStatus(data) {
+  renderStatusSummary(data);
+  if (!data.exists) {
+    $("thoughts").innerHTML = '<p class="hint">' + esc(tr("personaMissing")) + '</p><p class="hint">' + esc(tr("personaMissingHelp")) + "</p>";
+    $("skillStats").innerHTML = '<p class="hint">—</p>';
+    return;
+  }
+  renderThoughts(data.thoughts || []);
+  renderSkills(data);
+}
+
+async function refreshStatus() {
+  try {
+    const resp = await fetch("/status?persona=" + encodeURIComponent(persona()));
+    if (!resp.ok) throw new Error(String(resp.status));
+    latestStatus = await resp.json();
+    renderStatus(latestStatus);
+  } catch (_) {
+    renderStatusSummary(null);
+    $("thoughts").innerHTML = '<p class="hint">' + esc(tr("statusFailed")) + "</p>";
+    $("skillStats").innerHTML = '<p class="hint">—</p>';
   }
 }
 
-function renderNotice(events) {
+function renderNotice(root, events) {
   if (!events || !events.length) return;
   const div = document.createElement("div");
   div.className = "notice";
-  div.innerHTML = "🧠 念头落定：" +
-    events.map((e) => esc(e.thought_name || "某个念头")).join("、") +
-    "。它已经长进你的神经里。";
-  $("stream").appendChild(div);
+  const names = events.map((event) => event.thought_name || tr("unknownThought")).join(language === "zh" ? "、" : ", ");
+  div.textContent = tr("thoughtSettled", { names });
+  root.appendChild(div);
 }
 
-function renderSynthesis(text) {
-  if (!text) return;
+function terrainProfile(monologues) {
+  const voices = (monologues || []).slice(0, 24);
+  const samples = voices.length ? voices : [
+    { attribute: "intellect", passed: true },
+    { attribute: "psyche", passed: false },
+    { attribute: "motorics", passed: true },
+  ];
+  const step = samples.length > 1 ? 116 / (samples.length - 1) : 0;
+  const points = samples.map((voice, index) => {
+    const attribute = normalizedAttribute(voice.attribute);
+    const base = ATTRIBUTE_META[attribute] ? ATTRIBUTE_META[attribute].base : 40;
+    const passShift = voice.passed ? 5 : -5;
+    const rhythm = index % 2 ? 2 : -2;
+    return { x: Math.max(10, Math.min(66, base + passShift + rhythm)), y: 8 + index * step, attribute };
+  });
+  const path = points.map((point, index) => (index ? "L" : "M") + point.x.toFixed(1) + " " + point.y.toFixed(1)).join(" ");
+  const nodes = points.map((point) => '<circle class="terrain-node' + attributeClass(point.attribute) + '" cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="2.8"></circle>').join("");
+  return (
+    '<div class="terrain-profile" aria-hidden="true">' +
+      '<svg viewBox="0 0 72 132" preserveAspectRatio="none">' +
+        '<path class="terrain-grid" d="M18 2V128 M36 2V128 M54 2V128"></path>' +
+        '<path class="terrain-echo" d="' + path + '" transform="translate(-7 0)"></path>' +
+        '<path class="terrain-echo" d="' + path + '" transform="translate(7 0)"></path>' +
+        '<path class="terrain-path" d="' + path + '"></path>' + nodes +
+      '</svg><span class="terrain-caption">' + esc(tr("currentProfile")) + "</span>" +
+    "</div>"
+  );
+}
+
+function renderSynthesis(root, value, monologues) {
+  if (!value) return;
   const wrap = document.createElement("div");
   wrap.className = "synthesis";
-  wrap.textContent = text;
-  $("stream").appendChild(wrap);
+  wrap.setAttribute("aria-label", tr("narrator"));
+  wrap.innerHTML = terrainProfile(monologues) +
+    '<div class="synthesis-copy"><div class="narrator-label">' + esc(tr("narrator")) + '</div><div class="synthesis-text">' + esc(value) + "</div></div>";
+  root.appendChild(wrap);
 }
 
-function renderVoices(monologues) {
-  for (const m of monologues) {
-    const div = document.createElement("div");
-    div.className = "voice " + (m.passed ? "passed" : "failed");
-    div.innerHTML =
-      '<div class="meta">' +
-        '<div class="skill">' + esc(m.skill_display_name || m.skill_name) + "</div>" +
-        '<div class="dice">' + esc(m.dice_roll) + "</div>" +
-        '<span class="badge">' + (m.passed ? "SUCCESS" : "FAILURE") + "</span>" +
-      "</div>" +
-      '<div class="line">' + esc(m.voice_line) +
-        (m.intent ? '<span class="intent">意图：' + esc(m.intent) + "</span>" : "") +
-      "</div>";
-    $("stream").appendChild(div);
+function voiceSkillName(monologue) {
+  if (monologue.skill_name === "Subconscious") {
+    return language === "en" ? "Subconscious" : "潜意识";
   }
+  return language === "en"
+    ? (monologue.skill_name || monologue.skill_display_name)
+    : (monologue.skill_display_name || monologue.skill_name);
+}
+
+function renderVoices(root, monologues) {
+  for (const monologue of monologues || []) {
+    const div = document.createElement("article");
+    const resultKey = monologue.passed ? "success" : "failure";
+    const result = tr(resultKey);
+    const dice = monologue.dice_roll || tr("noDice");
+    div.className = "voice " + (monologue.passed ? "passed" : "failed") + attributeClass(monologue.attribute);
+    div.innerHTML =
+      '<span class="voice-marker" aria-hidden="true"></span><div class="voice-content">' +
+        '<div class="voice-header"><span class="skill">' + esc(voiceSkillName(monologue)) + '</span>' +
+          '<span class="check-result" tabindex="0" aria-label="' + esc(result + ": " + dice) + '">[' + esc(result) + ']' +
+            '<span class="dice-tooltip" role="tooltip">' + esc(dice) + "</span>" +
+          "</span></div>" +
+        '<div class="line">' + esc(monologue.voice_line) +
+          (monologue.intent ? '<span class="intent">' + esc(tr("intent")) + (language === "zh" ? "：" : ": ") + esc(monologue.intent) + "</span>" : "") +
+        "</div></div>";
+    root.appendChild(div);
+  }
+}
+
+function renderHistory() {
+  const stream = $("stream");
+  stream.innerHTML = "";
+  turnHistory.forEach((turn, index) => {
+    if (index) {
+      const sep = document.createElement("div");
+      sep.className = "turn-sep";
+      sep.textContent = "— ◇ —";
+      stream.appendChild(sep);
+    }
+    const section = document.createElement("section");
+    section.className = "turn";
+    if (turn.content) {
+      const player = document.createElement("div");
+      player.className = "player-line";
+      player.innerHTML = '<span class="speaker">' + esc(tr("you")) + " — </span>" + esc(turn.content);
+      section.appendChild(player);
+    }
+    renderNotice(section, turn.internalization_events);
+    renderSynthesis(section, turn.response, turn.monologues);
+    renderVoices(section, turn.monologues);
+    if (!(turn.monologues || []).length && !turn.response) {
+      const empty = document.createElement("p");
+      empty.className = "hint";
+      empty.textContent = tr("noVoices");
+      section.appendChild(empty);
+    }
+    stream.appendChild(section);
+  });
 }
 
 async function submitTurn(event) {
@@ -330,39 +1226,40 @@ async function submitTurn(event) {
   if (!content) return;
   const btn = $("submitBtn");
   btn.disabled = true;
-  btn.textContent = "声音们正在想…";
+  $("submitLabel").textContent = tr("thinking");
+  $("observeForm").setAttribute("aria-busy", "true");
+  $("stream").setAttribute("aria-busy", "true");
   try {
     const resp = await fetch("/observe", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content, persona: persona(), save: saveOn() }),
+      body: JSON.stringify({ content, persona: persona(), save: saveOn(), language }),
     });
     const data = await resp.json();
     if (!data.ok) {
-      toast(data.error || "出错了");
+      console.warn("Observation request failed", data.error || data);
+      toast(tr("genericError"));
       return;
     }
-    const firstIndex = $("stream").children.length;
-    appendTurnSeparator();
-    renderNotice(data.internalization_events);
-    renderSynthesis(data.response);
-    renderVoices(data.monologues);
-    if (!data.monologues.length && !data.response) {
-      const p = document.createElement("p");
-      p.className = "hint";
-      p.textContent = "（这一回合声音们没有开口。也许它们想不出该说什么。）";
-      $("stream").appendChild(p);
+    turnHistory.push({ content, ...data });
+    renderHistory();
+    $("welcome").style.display = "none";
+    if ($("content").value.trim() === content) {
+      $("content").value = "";
+      persistDraft();
     }
-    if (firstIndex === 0) $("welcome").style.display = "none";
-    const firstNew = $("stream").children[firstIndex];
-    if (firstNew) firstNew.scrollIntoView({ behavior: "smooth", block: "start" });
-    $("content").value = "";
+    const turns = $("stream").querySelectorAll(".turn");
+    const newest = turns[turns.length - 1];
+    if (newest) newest.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
     await refreshStatus();
-  } catch (err) {
-    toast("请求失败：" + err.message);
+  } catch (error) {
+    console.error(error);
+    toast(tr("requestFailed"));
   } finally {
     btn.disabled = false;
-    btn.textContent = "交给声音们";
+    $("submitLabel").textContent = tr("submit");
+    $("observeForm").setAttribute("aria-busy", "false");
+    $("stream").setAttribute("aria-busy", "false");
   }
 }
 
@@ -373,32 +1270,90 @@ async function useDemoPersona() {
     const resp = await fetch("/demo", { method: "POST" });
     const data = await resp.json();
     if (!data.ok) {
-      toast(data.error || "演示人格创建失败");
+      console.warn("Demo persona request failed", data.error || data);
+      toast(tr("demoFailed"));
       return;
     }
+    persistDraft();
     $("persona").value = "demo";
     localStorage.setItem("ie_persona", "demo");
+    draftPersona = persona();
+    restoreDraft();
     await refreshStatus();
-    toast("演示人格已就绪：一个在海边住了一年的夜班接线员。", 5000, "success");
-  } catch (err) {
-    toast("请求失败：" + err.message);
+    toast(tr("demoReady"), 5000, "success");
+  } catch (error) {
+    console.error(error);
+    toast(tr("requestFailed"));
   } finally {
     btn.disabled = false;
   }
 }
 
+const savedPersona = localStorage.getItem("ie_persona");
+if (savedPersona) $("persona").value = savedPersona;
+draftPersona = persona();
+restoreDraft();
+
 $("observeForm").addEventListener("submit", submitTurn);
+$("content").addEventListener("input", persistDraft);
+$("content").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+    event.preventDefault();
+    $("observeForm").requestSubmit();
+  }
+});
 $("demoBtn").addEventListener("click", useDemoPersona);
+$("langZh").addEventListener("click", () => setLanguage("zh"));
+$("langEn").addEventListener("click", () => setLanguage("en"));
+document.querySelectorAll(".cabinet-trigger").forEach((trigger) => {
+  trigger.addEventListener("click", () => toggleDrawer(trigger.dataset.drawerTarget));
+});
+$("drawerClose").addEventListener("click", closeDrawer);
+$("drawerBackdrop").addEventListener("click", closeDrawer);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && $("app").classList.contains("drawer-open")) {
+    closeDrawer();
+    return;
+  }
+  if (event.key === "Tab" && overlayDrawerOpen()) {
+    const focusable = drawerFocusables();
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+});
 $("persona").addEventListener("change", () => {
+  persistDraft();
   localStorage.setItem("ie_persona", persona());
+  draftPersona = persona();
+  restoreDraft();
   refreshStatus();
 });
 $("persona").addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
+    persistDraft();
     localStorage.setItem("ie_persona", persona());
+    draftPersona = persona();
+    restoreDraft();
     refreshStatus();
   }
 });
+
+drawerMedia.addEventListener("change", (event) => {
+  if (event.matches && $("app").classList.contains("drawer-open")) closeDrawer(false);
+  else syncDrawerMode();
+});
+
+if (drawerMedia.matches) closeDrawer(false);
+else openDrawer("thoughts");
+applyLanguage();
 refreshStatus();
 </script>
 </body>
