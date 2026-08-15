@@ -19,27 +19,28 @@ import asyncio
 import json
 import logging
 import mimetypes
-import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from pathlib import Path
 from typing import Any
 
+from inland_empire import config
 from inland_empire.agent import ObservationResult
 from inland_empire.managers.agent_manager import SessionNotFoundError
 from inland_empire.persistence import runtime_store as database
+from inland_empire.persona.skills_library import SKILLS, get_skill_definition
 from inland_empire.runtime.agent_runtime import AgentRuntime
 from inland_empire.settings import IMAGES_DIR
 from inland_empire.utils.formatters import skill_display_name
 
-logger = logging.getLogger("InlandEmpire.GUI")
+logger = logging.getLogger(__name__)
 
 GUI_DEFAULT_PORT = 8766
 DEFAULT_PERSONA = "cli-default"
 
 
 def resolve_persona(requested: str) -> str:
-    return (requested or os.getenv("IE_PERSONA_ID", DEFAULT_PERSONA)).strip()
+    return (requested or config.persona_id()).strip()
 
 
 def _load_index_html() -> bytes:
@@ -56,11 +57,17 @@ def build_observe_payload(result: ObservationResult) -> dict[str, Any]:
         if not voice_line:
             continue
         skill_name = monologue.get("skill_name") or ""
+        skill_definition = get_skill_definition(skill_name)
+        attribute = (
+            skill_definition.attribute.value
+            if skill_definition is not None
+            else monologue.get("attribute") or ""
+        )
         monologues.append(
             {
                 "skill_name": skill_name,
                 "skill_display_name": skill_display_name(skill_name),
-                "attribute": monologue.get("attribute") or "",
+                "attribute": attribute,
                 "dice_roll": monologue.get("dice_roll") or "",
                 "passed": bool(monologue.get("passed")),
                 "voice_line": voice_line,
@@ -121,15 +128,36 @@ def build_status_payload(persona: str) -> dict[str, Any]:
             "name": thought.name,
             "english_name": thought.english_name,
             "state": (
-                thought.state.value if hasattr(thought.state, "value") else str(thought.state)
+                thought.state.value
+                if hasattr(thought.state, "value")
+                else str(thought.state)
             ),
             "progress": thought.progress,
             "required_progress": thought.required_progress,
+            "problem": thought.problem,
+            "resolution": thought.resolution,
             "image_url": thought.image_url or "",
         }
         for thought in profile.thoughts
     ]
     stats = database.list_user_skill_stats(user_id)
+    for skill_name, stat in stats.items():
+        skill_definition = get_skill_definition(skill_name)
+        stat["attribute"] = (
+            skill_definition.attribute.value if skill_definition is not None else ""
+        )
+    skills = [
+        {
+            "name": skill.name,
+            "display_name": skill_display_name(skill.name),
+            "attribute": skill.attribute.value,
+            "description": skill.description,
+            "lore_description": skill.lore_description,
+            "activated_count": int(stats.get(skill.name, {}).get("activated_count", 0)),
+            "resonated_count": int(stats.get(skill.name, {}).get("resonated_count", 0)),
+        }
+        for skill in SKILLS
+    ]
     return {
         "ok": True,
         "exists": True,
@@ -138,6 +166,7 @@ def build_status_payload(persona: str) -> dict[str, Any]:
         "attributes": profile.base_attributes.model_dump(),
         "thoughts": thoughts,
         "skill_stats": stats,
+        "skills": skills,
     }
 
 
@@ -226,13 +255,17 @@ class GuiHandler(BaseHTTPRequestHandler):
             return
         persona = resolve_persona(str(body.get("persona") or ""))
         save = bool(body.get("save", True))
+        response_language = "en" if body.get("language") == "en" else "zh"
         try:
             result = asyncio.run(
                 self.runtime.observe(
                     persona,
                     content,
                     save_policy="save" if save else "ephemeral",
-                    source={"platform": "gui"},
+                    source={
+                        "platform": "gui",
+                        "response_language": response_language,
+                    },
                 )
             )
         except SessionNotFoundError:
@@ -275,7 +308,8 @@ class GuiHandler(BaseHTTPRequestHandler):
 
 
 def make_gui_server(port: int | None = None) -> ThreadingHTTPServer:
-    port = int(port or os.getenv("IE_GUI_PORT", GUI_DEFAULT_PORT))
+    config.validate_all()
+    port = int(port or config.gui_port())
     GuiHandler.runtime = AgentRuntime()
     GuiHandler.index_html = _load_index_html()
     return ThreadingHTTPServer(("127.0.0.1", port), GuiHandler)

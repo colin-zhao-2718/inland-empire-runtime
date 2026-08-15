@@ -30,10 +30,12 @@ def test_ensure_demo_persona_is_idempotent_and_seeded(demo_db):
     assert profile is not None
     thoughts = {thought.name: thought for thought in profile.thoughts}
     assert thoughts["潮汐来信"].state.value == "discovered"
+    assert thoughts["潮汐来信"].english_name == "Letters from the Tide"
     assert thoughts["潮汐来信"].progress == 0
     assert thoughts["灯塔守望"].state.value == "researching"
     assert thoughts["灯塔守望"].progress == 8
     assert thoughts["灯塔守望"].required_progress == 10
+    assert thoughts["灯塔守望"].english_name == "Lighthouse Vigil"
     assert thoughts["门后的声音"].state.value == "internalized"
     assert thoughts["门后的声音"].progress == 10
 
@@ -107,15 +109,19 @@ def test_reference_demo_never_calls_provider_even_in_dynamic_mode(demo_db, monke
     def _guard(*_args, **_kwargs):
         raise AssertionError("provider call reached in offline demo")
 
-    with patch(
-        "inland_empire.logic.response_mode.extract_structured",
-        side_effect=_guard,
-    ), patch(
-        "inland_empire.llm.client.agenerate_structured",
-        side_effect=_guard,
-    ), patch(
-        "inland_empire.llm.client.agenerate_response",
-        side_effect=_guard,
+    with (
+        patch(
+            "inland_empire.logic.response_mode.extract_structured",
+            side_effect=_guard,
+        ),
+        patch(
+            "inland_empire.llm.structured.agenerate_structured",
+            side_effect=_guard,
+        ),
+        patch(
+            "inland_empire.llm.transport.agenerate_response",
+            side_effect=_guard,
+        ),
     ):
         assert run_reference_demo() == 0
 

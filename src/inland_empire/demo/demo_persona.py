@@ -16,7 +16,7 @@ from inland_empire.persistence.sqlite.connection import get_db
 DEMO_PERSONA_NAME = "demo"
 
 # Bump when the canonical demo state changes; run_reference_demo resets to it.
-DEMO_STATE_VERSION = "2026-08-15.1"
+DEMO_STATE_VERSION = "2026-08-15.2"
 
 
 class DemoPersonaOwnershipError(RuntimeError):
@@ -25,6 +25,7 @@ class DemoPersonaOwnershipError(RuntimeError):
 
 def _ownership_key(user_id: str) -> str:
     return f"demo:owned_persona:{user_id}"
+
 
 DEMO_ATTRIBUTES = {
     "intellect": 4,
@@ -37,6 +38,7 @@ DEMO_THOUGHTS = [
     {
         "thought_definition_id": "tdf_demo_tide",
         "name": "潮汐来信",
+        "english_name": "Letters from the Tide",
         "state": "discovered",
         "progress": 0,
         "required_progress": 10,
@@ -47,6 +49,7 @@ DEMO_THOUGHTS = [
     {
         "thought_definition_id": "tdf_demo_lighthouse",
         "name": "灯塔守望",
+        "english_name": "Lighthouse Vigil",
         "state": "researching",
         "progress": 8,
         "required_progress": 10,
@@ -57,6 +60,7 @@ DEMO_THOUGHTS = [
     {
         "thought_definition_id": "tdf_demo_door",
         "name": "门后的声音",
+        "english_name": "The Voice Behind the Door",
         "state": "internalized",
         "progress": 10,
         "required_progress": 10,
@@ -124,6 +128,29 @@ DEMO_MEMORIES = [
 ]
 
 
+def _upsert_demo_thought_definitions(store) -> None:
+    """Keep explicit demo-owned definitions current without resetting progress."""
+    for thought in DEMO_THOUGHTS:
+        store.upsert_thought_definition(
+            thought_definition_id=thought["thought_definition_id"],
+            source_type="game_seeded",
+            creator_user_id=None,
+            name=thought["name"],
+            english_name=thought["english_name"],
+            problem=thought["problem"],
+            resolution=thought["resolution"],
+            research_modifiers={},
+            resolution_modifiers={},
+            event_buffs={},
+            narrative_override=None,
+            required_progress=thought["required_progress"],
+            trigger_semantics=thought["triggers"],
+            semantic_text_version="v1",
+            image_prompt="",
+            image_url=None,
+        )
+
+
 def ensure_demo_persona(db=None) -> str:
     """Create (idempotently) the seeded demo persona; return canonical user id."""
     store = db or database
@@ -136,6 +163,7 @@ def ensure_demo_persona(db=None) -> str:
                 "persona; refusing to adopt or reset it. Rename or remove that "
                 "persona, or run the demo under a different username."
             )
+        _upsert_demo_thought_definitions(store)
         return user_id
 
     import hashlib
@@ -153,25 +181,8 @@ def ensure_demo_persona(db=None) -> str:
     store.update_user_profile(user_id, DEMO_ATTRIBUTES, has_onboarded=True)
 
     now = datetime.now(timezone.utc)
+    _upsert_demo_thought_definitions(store)
     for thought in DEMO_THOUGHTS:
-        store.upsert_thought_definition(
-            thought_definition_id=thought["thought_definition_id"],
-            source_type="game_seeded",
-            creator_user_id=None,
-            name=thought["name"],
-            english_name="EN " + thought["name"],
-            problem=thought["problem"],
-            resolution=thought["resolution"],
-            research_modifiers={},
-            resolution_modifiers={},
-            event_buffs={},
-            narrative_override=None,
-            required_progress=thought["required_progress"],
-            trigger_semantics=thought["triggers"],
-            semantic_text_version="v1",
-            image_prompt="",
-            image_url=None,
-        )
         store.create_user_thought(
             user_id=user_id,
             thought_definition_id=thought["thought_definition_id"],
@@ -239,7 +250,6 @@ def _row_id(row) -> str:
     return str(row["id"])
 
 
-
 def reset_demo_state(user_id: str, db=None) -> None:
     """Reset the demo persona to its canonical lived-for-a-year state.
 
@@ -287,8 +297,12 @@ def reset_demo_state(user_id: str, db=None) -> None:
             skill_name=skill_name,
             activated_count=stats["activated_count"],
             resonated_count=stats["resonated_count"],
-            last_activated_at=(datetime.now(timezone.utc) - timedelta(days=1)).isoformat(),
-            last_resonated_at=(datetime.now(timezone.utc) - timedelta(days=2)).isoformat(),
+            last_activated_at=(
+                datetime.now(timezone.utc) - timedelta(days=1)
+            ).isoformat(),
+            last_resonated_at=(
+                datetime.now(timezone.utc) - timedelta(days=2)
+            ).isoformat(),
         )
 
     store.clear_chat_history(user_id)
@@ -301,5 +315,3 @@ def reset_demo_state(user_id: str, db=None) -> None:
     _seed_memories(user_id)
 
     store.set_runtime_metadata(f"demo:state_version:{user_id}", DEMO_STATE_VERSION)
-
-

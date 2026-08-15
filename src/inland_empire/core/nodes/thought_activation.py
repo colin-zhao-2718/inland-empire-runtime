@@ -1,13 +1,14 @@
 import logging
 
 from inland_empire.core.psyche_model import Thought, UserPsyche
+from inland_empire.core.response_language import response_language
 from inland_empire.core.state import AgentState
 from inland_empire.memory.vector_store import ChromaMemoryStore
 from inland_empire.observability.trace_logging import log_trace, vector_trace_logger
 from inland_empire.persistence import runtime_store as database
 from inland_empire.runtime.effects import EffectIntent, build_idempotency_key
 
-logger = logging.getLogger("InlandEmpire.Nodes.ThoughtActivation")
+logger = logging.getLogger(__name__)
 THOUGHT_TRIGGER_SCORE_THRESHOLD = 0.3
 
 
@@ -72,6 +73,11 @@ def thought_activation_node(
         return {"turn_trace": trace_payload}
 
     thought_name = payload["name"]
+    display_thought_name = (
+        payload.get("english_name") or thought_name
+        if response_language(state) == "en"
+        else thought_name
+    )
 
     logger.info(
         "Thought activation matched %s with score %.3f",
@@ -88,7 +94,11 @@ def thought_activation_node(
             thought_name,
         )
 
-    whisper = f"潜意识的震颤：思维“{thought_name}”开始在你脑海中盘旋。"
+    whisper = (
+        f'A subconscious tremor: the thought "{display_thought_name}" begins to circle your mind.'
+        if response_language(state) == "en"
+        else f"潜意识的震颤：思维“{thought_name}”开始在你脑海中盘旋。"
+    )
 
     return {
         "turn_trace": {

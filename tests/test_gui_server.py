@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import pytest
 
-from inland_empire.persistence import sqlite_store as database
+from inland_empire.persistence import runtime_store as database
 from inland_empire.runtime.agent_runtime import AgentRuntime
 from tests.path_helpers import build_runtime_test_paths
 
@@ -21,9 +21,7 @@ MATCH_TRIGGERS = ["灯塔", "夜航", "海雾"]
 
 @pytest.fixture
 def isolated_db(tmp_path, monkeypatch):
-    db_path = build_runtime_test_paths(
-        tmp_path, db_name="test_gui.db"
-    ).runtime_db
+    db_path = build_runtime_test_paths(tmp_path, db_name="test_gui.db").runtime_db
     monkeypatch.setattr(
         "inland_empire.persistence.sqlite.connection.DB_PATH", str(db_path)
     )
@@ -154,6 +152,10 @@ class TestPageAndStatus:
         assert "text/html" in resp.headers["content-type"]
         assert "思维阁" in resp.text
         assert "交给声音们" in resp.text
+        assert "🦞" not in resp.text
+        assert "attribute-intellect" in resp.text
+        assert 'id="langEn"' in resp.text
+        assert "dice-tooltip" in resp.text
 
     def test_status_unknown_persona(self, gui_base_url):
         resp = httpx.get(gui_base_url + "/status?persona=nobody")
@@ -172,6 +174,28 @@ class TestPageAndStatus:
         assert thought["state"] == "researching"
         assert thought["progress"] == 4
         assert thought["required_progress"] == 5
+        assert thought["problem"]
+        assert thought["resolution"]
+
+    def test_status_reports_canonical_skill_attribute(self, gui_base_url, isolated_db):
+        user_id = isolated_db.create_user("gui_skills", "hash")
+        isolated_db.upsert_user_skill_stats(
+            user_id=user_id,
+            skill_name="Inland Empire",
+            activated_count=2,
+        )
+
+        data = httpx.get(gui_base_url + "/status?persona=gui_skills").json()
+
+        assert data["skill_stats"]["Inland Empire"]["attribute"] == "Psyche"
+        assert len(data["skills"]) == 24
+        inland_empire = next(
+            skill for skill in data["skills"] if skill["name"] == "Inland Empire"
+        )
+        assert inland_empire["display_name"] == "内陆帝国"
+        assert inland_empire["attribute"] == "Psyche"
+        assert inland_empire["description"]
+        assert inland_empire["lore_description"]
 
 
 # ---------------------------------------------------------------------------
@@ -204,7 +228,9 @@ class TestObserve:
         assert payloads[0]["state"] == "internalized"
         assert payloads[0]["progress"] == 5
         # pending event surfaced into the result
-        assert len(data["internalization_events"]) == 0  # created this turn, surfaces next turn
+        assert (
+            len(data["internalization_events"]) == 0
+        )  # created this turn, surfaces next turn
         assert (
             len(
                 isolated_db.list_pending_internalization_events(
