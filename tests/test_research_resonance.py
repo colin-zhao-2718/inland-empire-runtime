@@ -843,3 +843,142 @@ async def test_only_surface_limit_events_are_surfaced_and_acked(isolated_db):
     # only the surfaced batch (3 of 4) is acknowledged; the rest stay pending
     remaining = isolated_db.list_pending_internalization_events(user_id)
     assert [e["event_id"] for e in remaining] == ["evt_4"]
+
+
+@pytest.mark.asyncio
+async def test_save_turn_refreshes_real_skill_stats(isolated_db):
+    from unittest.mock import AsyncMock, MagicMock
+
+    from inland_empire.agent import ObservationResult
+
+    user_id = isolated_db.create_user("skills_persona", "hash")
+    isolated_db.upsert_user_skill_stats(
+        user_id=user_id, skill_name="Logic", activated_count=3
+    )
+
+    fake_session = MagicMock()
+    fake_session.persona_id = user_id
+    fake_result = ObservationResult(
+        content="x",
+        safety={
+            "triggered": False,
+            "severity": "none",
+            "style_mode": "normal",
+            "confidence": 0.0,
+            "rationale": "",
+            "signals": [],
+        },
+        thought_activation=None,
+        response_mode="dramatic",
+        needs_background=False,
+        background_context={},
+        active_skills=["Logic"],
+        resonated_skill="Shivers",
+        monologues=[],
+        response="ok",
+        detected_entities=[],
+        evolution_thought_id=None,
+        compose_plan={},
+        turn_trace={},
+        user_psyche_snapshot={"thoughts": [], "attributes": {}, "skill_stats": {}},
+    )
+    fake_session.observe = AsyncMock(return_value=fake_result)
+    fake_manager = MagicMock()
+    fake_manager.get_session.return_value = fake_session
+
+    runtime = AgentRuntime(agent_manager=fake_manager)
+    with patch(
+        "inland_empire.logic.fact_memory.run_post_persist_memory_pipeline"
+    ):
+        await runtime.observe(user_id, "hello", save_policy="save")
+
+    stats = fake_result.user_psyche_snapshot["skill_stats"]
+    assert stats["Logic"]["activated_count"] == 4  # 3 + this turn
+    assert stats["Shivers"]["resonated_count"] == 1
+
+
+@pytest.mark.asyncio
+async def test_skill_stats_db_hydrate_save_reload(
+    isolated_db, mock_memory_store, silent_graph_nodes
+):
+    from unittest.mock import AsyncMock
+
+    from inland_empire.agent import ObservationResult
+
+    user_id = isolated_db.create_user("stats_hydration", "hash")
+    runtime = _make_runtime(mock_memory_store)
+
+    # fresh persona: no stats anywhere
+    session = runtime.agent_manager.get_session(user_id)
+    assert session.user_psyche.skill_stats == {}
+    assert session._build_psyche_snapshot()["skill_stats"] == {}
+
+    # hydrate from DB after seeding counters
+    isolated_db.upsert_user_skill_stats(
+        user_id=user_id,
+        skill_name="Logic",
+        activated_count=3,
+        resonated_count=1,
+        last_activated_at="2026-08-01T00:00:00+00:00",
+        last_resonated_at="2026-08-02T00:00:00+00:00",
+    )
+    runtime.agent_manager.clear_session(user_id)
+    session2 = runtime.agent_manager.get_session(user_id)
+    assert session2.user_psyche.skill_stats["Logic"].activated_count == 3
+    snapshot2 = session2._build_psyche_snapshot()["skill_stats"]["Logic"]
+    assert snapshot2 == {
+        "activated_count": 3,
+        "resonated_count": 1,
+        "last_activated_at": "2026-08-01T00:00:00+00:00",
+        "last_resonated_at": "2026-08-02T00:00:00+00:00",
+    }
+    assert "skill_name" not in snapshot2  # canonical shape matches DB output
+
+    # save a turn with real increments, then invalidate + reload from DB
+    fake_result = ObservationResult(
+        content="x",
+        safety={
+            "triggered": False,
+            "severity": "none",
+            "style_mode": "normal",
+            "confidence": 0.0,
+            "rationale": "",
+            "signals": [],
+        },
+        thought_activation=None,
+        response_mode="dramatic",
+        needs_background=False,
+        background_context={},
+        active_skills=["Logic"],
+        resonated_skill="Shivers",
+        monologues=[],
+        response="ok",
+        detected_entities=[],
+        evolution_thought_id=None,
+        compose_plan={},
+        turn_trace={},
+        user_psyche_snapshot={"thoughts": [], "attributes": {}, "skill_stats": {}},
+    )
+    fake_session = MagicMock()
+    fake_session.persona_id = user_id
+    fake_session.observe = AsyncMock(return_value=fake_result)
+    runtime.agent_manager._sessions[user_id] = fake_session
+
+    with patch(
+        "inland_empire.logic.fact_memory.run_post_persist_memory_pipeline"
+    ):
+        await runtime.observe(user_id, "hello", save_policy="save")
+
+    snapshot_stats = fake_result.user_psyche_snapshot["skill_stats"]
+    assert snapshot_stats["Logic"]["activated_count"] == 4
+    assert snapshot_stats["Logic"]["last_activated_at"]  # updated this turn
+    assert snapshot_stats["Shivers"]["resonated_count"] == 1
+    assert snapshot_stats["Shivers"]["last_resonated_at"]
+
+    session3 = runtime.agent_manager.get_session(user_id)
+    reloaded = session3.user_psyche.skill_stats
+    assert reloaded["Logic"].activated_count == 4  # 3 + this turn
+    assert reloaded["Logic"].resonated_count == 1
+    assert reloaded["Logic"].last_activated_at is not None
+    assert reloaded["Shivers"].resonated_count == 1
+    assert reloaded["Shivers"].last_resonated_at is not None

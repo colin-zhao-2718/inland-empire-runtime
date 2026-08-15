@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import TypeAlias
+from typing import Any, TypeAlias
 
 from langgraph.graph.state import CompiledStateGraph
 from pydantic import BaseModel, ConfigDict, Field, SkipValidation
@@ -76,6 +76,19 @@ class UserSkillStats(BaseModel):
     last_resonated_at: str | None = None
 
 
+def user_skill_stats_to_dict(stats: UserSkillStats) -> dict[str, Any]:
+    """Canonical shape for skill_stats in snapshots (matches DB repo output)."""
+    payload: dict[str, Any] = {
+        "activated_count": stats.activated_count,
+        "resonated_count": stats.resonated_count,
+    }
+    if stats.last_activated_at:
+        payload["last_activated_at"] = stats.last_activated_at
+    if stats.last_resonated_at:
+        payload["last_resonated_at"] = stats.last_resonated_at
+    return payload
+
+
 class UserProfile(BaseModel):
     user_id: str
     base_attributes: BaseAttributes = Field(default_factory=BaseAttributes)
@@ -96,6 +109,9 @@ class UserPsyche(BaseModel):
 
     # 24 个细分技能的状态
     skills: dict[str, SkillState] = Field(default_factory=dict)
+
+    # 技能使用统计（DB 持久化的真实值，供快照与成长弧线使用）
+    skill_stats: dict[str, UserSkillStats] = Field(default_factory=dict)
 
     # 思维阁
     thoughts: list[Thought] = Field(default_factory=list)

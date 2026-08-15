@@ -191,6 +191,11 @@ class AgentRuntime:
             active_skills=result.active_skills,
             resonated_skill=result.resonated_skill,
         )
+        # Refresh the snapshot so the returned result reflects the counters
+        # persisted this turn (real skill_stats, docs/product_direction.md §7.4).
+        result.user_psyche_snapshot["skill_stats"] = database.list_user_skill_stats(
+            canonical_id
+        )
 
         RuntimeStoreEffectApplier(canonical_id).apply(result.effects)
 

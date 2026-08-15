@@ -24,7 +24,7 @@ from uuid import uuid4
 from langgraph.graph.state import CompiledStateGraph
 
 from inland_empire.core.graph import build_graph
-from inland_empire.core.psyche_model import UserPsyche
+from inland_empire.core.psyche_model import UserPsyche, user_skill_stats_to_dict
 from inland_empire.logic.response_mode import analyze_response_mode
 from inland_empire.logic.thought_cabinet import ThoughtCabinet
 from inland_empire.observability.trace_logging import get_request_id
@@ -299,14 +299,9 @@ class AgentSession:
             "thoughts": [t.model_dump() for t in self.user_psyche.thoughts],
             "attributes": self.user_psyche.base_attributes.model_dump(),
             "skill_stats": {
-                name: {
-                    "activated_count": getattr(
-                        _find_skill_stat(self.user_psyche, name),
-                        "activated_count",
-                        0,
-                    ),
-                }
+                name: user_skill_stats_to_dict(stat)
                 for name in _skill_names_from_psyche(self.user_psyche)
+                if (stat := _find_skill_stat(self.user_psyche, name)) is not None
             },
         }
 
@@ -331,16 +326,9 @@ def _monologues_as_dicts(monologues: list[Any]) -> list[dict[str, Any]]:
 
 def _find_skill_stat(psyche: UserPsyche, skill_name: str) -> Any:
     """Return the UserSkillStats for *skill_name* or None."""
-    for _skill in getattr(psyche, "skills", {}).values():
-        # skills is a dict[str, SkillState]; skill stats live on the UserPsyche
-        # but for now we track activated count from the existing profile pattern.
-        pass
-    # UserPsyche.skills is dict[str, SkillState] — activated counts are on
-    # the UserProfile.skills list-of-UserSkillStats which isn't directly on
-    # UserPsyche.  Return a no-op default for the snapshot.
-    return None
+    return getattr(psyche, "skill_stats", {}).get(skill_name)
 
 
 def _skill_names_from_psyche(psyche: UserPsyche) -> list[str]:
-    """Return skill names currently tracked in the psyche."""
-    return list(getattr(psyche, "skills", {}).keys())
+    """Return skill names currently tracked in the psyche (states + stats)."""
+    return sorted(set(getattr(psyche, "skills", {}).keys()) | set(getattr(psyche, "skill_stats", {}).keys()))

@@ -10,7 +10,12 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from inland_empire.agent import AgentSession, ObservationResult
-from inland_empire.core.psyche_model import BaseAttributes, Thought, UserPsyche
+from inland_empire.core.psyche_model import (
+    BaseAttributes,
+    Thought,
+    UserPsyche,
+    UserSkillStats,
+)
 from inland_empire.logic.thought_cabinet import ThoughtCabinet
 from inland_empire.managers.agent_manager import AgentManager
 
@@ -474,3 +479,36 @@ class TestCLISmoke:
         assert cli.cmd_status is not None
         assert cli.cmd_thoughts is not None
         assert cli.cmd_init is not None
+
+
+# ---------------------------------------------------------------------------
+# Real skill_stats snapshot (§7.4)
+# ---------------------------------------------------------------------------
+
+
+def test_psyche_snapshot_includes_real_skill_stats(mock_memory_store):
+    psyche = UserPsyche(
+        user_id="stats_persona",
+        skill_stats={
+            "Logic": UserSkillStats(
+                skill_name="Logic",
+                activated_count=7,
+                resonated_count=2,
+                last_activated_at="2026-08-01T00:00:00+00:00",
+            )
+        },
+    )
+    with patch("inland_empire.agent.build_graph") as mock_build:
+        mock_build.return_value = MagicMock()
+        session = AgentSession(
+            persona_id="stats_persona",
+            user_psyche=psyche,
+            memory_store=mock_memory_store,
+            thought_cabinet=ThoughtCabinet(interval=3),
+        )
+
+    snapshot = session._build_psyche_snapshot()
+    stats = snapshot["skill_stats"]["Logic"]
+    assert stats["activated_count"] == 7
+    assert stats["resonated_count"] == 2
+    assert stats["last_activated_at"] == "2026-08-01T00:00:00+00:00"

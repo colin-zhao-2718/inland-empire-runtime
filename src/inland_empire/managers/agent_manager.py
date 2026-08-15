@@ -138,6 +138,7 @@ class AgentManager:
             user_id=persona_id,
             base_attributes=profile.base_attributes,
             thoughts=thoughts,
+            skill_stats={s.skill_name: s for s in profile.skills},
         )
 
         # -- sync vector index ----------------------------------------------
