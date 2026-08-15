@@ -56,6 +56,21 @@ def _purge_skill_dialogues_collection(chroma_path: Path) -> None:
 
 
 def main() -> int:
+    # Fail closed on destination collisions: a third-party file sitting in
+    # data/original while the source is still present is ambiguous, so abort
+    # before purging or moving anything.
+    collisions = [
+        label
+        for label in TARGET_LABELS
+        if (SOURCE_DATA_DIR / label).exists() and (ORIGINAL_DIR / label).exists()
+    ]
+    if collisions:
+        print(
+            "[error] destination collision; refusing to export: "
+            + ", ".join(collisions)
+        )
+        return 1
+
     # Purge first: if the cache cannot be cleared, abort before moving anything.
     try:
         _purge_skill_dialogues_collection(CHROMA_PATH)

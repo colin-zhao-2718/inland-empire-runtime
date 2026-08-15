@@ -146,7 +146,14 @@ class AgentRuntime:
 
         # -- save policy ---------------------------------------------------
         if save_policy == "save":
-            self._persist_turn(canonical_id, content, result, source, surfaced_events)
+            self._persist_turn(
+                canonical_id,
+                content,
+                result,
+                source,
+                surfaced_events,
+                acknowledge_events=not bool(result.safety.get("triggered")),
+            )
             # Cache invalidation v1: the next get_session() re-hydrates from
             # storage, so effect-written progress/state are never stale.
             self._agent_manager.clear_session(persona_id)
@@ -160,6 +167,7 @@ class AgentRuntime:
         result: ObservationResult,
         source: dict[str, Any] | None,
         surfaced_events: list[dict[str, Any]],
+        acknowledge_events: bool = True,
     ) -> None:
         """Persist the complete turn. Mirrors the CLI's save path so adapters
         migrating from `_persist_observation` lose nothing: messages (with the
@@ -213,8 +221,11 @@ class AgentRuntime:
                     user_msg_id,
                 )
 
-        # Acknowledge surfaced events only after the whole turn is durable.
-        if surfaced_events:
+        # Acknowledge surfaced events only after the whole turn is durable AND
+        # they were surfaced through the normal voice/synthesis path. A safety
+        # short-circuit bypasses the prompts, so the events stay pending for the
+        # next normal turn (docs/product_direction.md §7.2).
+        if surfaced_events and acknowledge_events:
             database.acknowledge_internalization_events(
                 canonical_id,
                 [event["event_id"] for event in surfaced_events],

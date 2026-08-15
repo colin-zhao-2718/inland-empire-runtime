@@ -469,7 +469,11 @@ class TestInTransactionIdempotency:
             required_progress=10,
             triggers=["雾灯"],
         )
-        isolated_db.set_user_thought_state(uth, seeded_user, "internalized")
+        from inland_empire.persistence.sqlite.user_thought_repo import (
+            set_user_thought_state as provision_set_user_thought_state,
+        )
+
+        provision_set_user_thought_state(uth, seeded_user, "internalized")
         key = "user-1:turn-9:record_thought_activation"
 
         first = isolated_db.increment_user_thought_activation(
@@ -982,3 +986,67 @@ async def test_skill_stats_db_hydrate_save_reload(
     assert reloaded["Logic"].last_activated_at is not None
     assert reloaded["Shivers"].resonated_count == 1
     assert reloaded["Shivers"].last_resonated_at is not None
+
+
+@pytest.mark.asyncio
+async def test_safety_turn_does_not_acknowledge_surfaced_events(isolated_db):
+    from unittest.mock import AsyncMock, MagicMock
+
+    from inland_empire.agent import ObservationResult
+    from inland_empire.persistence.sqlite.connection import get_db
+
+    user_id = isolated_db.create_user("safety_event_user", "hash")
+    with get_db() as conn:
+        conn.execute(
+            """
+            INSERT INTO thought_internalization_events (
+                event_id, user_id, user_thought_id, thought_name, created_at
+            ) VALUES (?, ?, ?, ?, ?)
+            """,
+            ("evt_safety", user_id, "uth_safety", "灯塔守望", "2026-08-15T00:00:00+00:00"),
+        )
+
+    def _make_result(safety_triggered: bool) -> ObservationResult:
+        return ObservationResult(
+            content="x",
+            safety={
+                "triggered": safety_triggered,
+                "severity": "high" if safety_triggered else "none",
+                "style_mode": "normal",
+                "confidence": 0.0,
+                "rationale": "",
+                "signals": [],
+            },
+            thought_activation=None,
+            response_mode="dramatic",
+            needs_background=False,
+            background_context={},
+            active_skills=[],
+            resonated_skill=None,
+            monologues=[],
+            response="ok",
+            detected_entities=[],
+            evolution_thought_id=None,
+            compose_plan={},
+            turn_trace={},
+        )
+
+    fake_session = MagicMock()
+    fake_session.persona_id = user_id
+    fake_session.observe = AsyncMock(return_value=_make_result(safety_triggered=True))
+    fake_manager = MagicMock()
+    fake_manager.get_session.return_value = fake_session
+
+    runtime = AgentRuntime(agent_manager=fake_manager)
+    with patch(
+        "inland_empire.logic.fact_memory.run_post_persist_memory_pipeline"
+    ):
+        await runtime.observe(user_id, "hello", save_policy="save")
+    assert len(isolated_db.list_pending_internalization_events(user_id)) == 1
+
+    fake_session.observe = AsyncMock(return_value=_make_result(safety_triggered=False))
+    with patch(
+        "inland_empire.logic.fact_memory.run_post_persist_memory_pipeline"
+    ):
+        await runtime.observe(user_id, "hello", save_policy="save")
+    assert isolated_db.list_pending_internalization_events(user_id) == []

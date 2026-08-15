@@ -245,3 +245,22 @@ def test_export_aborts_when_chromadb_missing_but_cache_dir_exists(tmp_path, monk
     assert exporter.main() == 1
     assert (source / "skill_dialogues.json").exists()
     assert not (tmp_path / "original" / "skill_dialogues.json").exists()
+
+
+def test_export_aborts_on_destination_collision(tmp_path, monkeypatch):
+    import scripts.export_original_corpus as exporter
+
+    source = tmp_path / "source_data"
+    original = tmp_path / "original"
+    source.mkdir()
+    original.mkdir()
+    (source / "skill_dialogues.json").write_text("[]", encoding="utf-8")
+    (original / "skill_dialogues.json").write_text("stale", encoding="utf-8")
+
+    monkeypatch.setattr(exporter, "SOURCE_DATA_DIR", source)
+    monkeypatch.setattr(exporter, "ORIGINAL_DIR", original)
+    monkeypatch.setattr(exporter, "CHROMA_PATH", tmp_path / "chroma")
+
+    assert exporter.main() == 1
+    assert (source / "skill_dialogues.json").exists()
+    assert (original / "skill_dialogues.json").read_text(encoding="utf-8") == "stale"

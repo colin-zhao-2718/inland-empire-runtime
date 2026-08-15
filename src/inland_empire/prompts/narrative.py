@@ -148,6 +148,8 @@ def build_grounded_rewrite_prompt(
         "7. 长期记忆只能用于连续性、偏好和语气提示。Do not let memory overwrite reality.\n"
         f"{_internalization_section(internalization_block)}"
         "8. 如果存在最近沉淀的思维，保留开头对“念头落定”的一次自然承接，不要删掉。\n"
+        "9. 尖锐但绝不羞辱：可以锋利、怪诞、带刺，但禁止羞辱用户人格、"
+        "禁止使用贬损性称呼（例如“卑微”“盲从者”“废物”）或把用户写成笑话。\n"
         f"Compose plan: {compose_plan}\n"
         f"背景总结: {background_summary}\n"
         f"【长期记忆 (仅供连续性参考)】\n{memory_context_block}\n\n"

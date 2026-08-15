@@ -7,6 +7,7 @@ from inland_empire.prompts.cognition import (
 )
 from inland_empire.prompts.narrative import (
     build_freeform_synthesis_prompt,
+    build_grounded_rewrite_prompt,
     build_grounded_synthesis_prompt,
 )
 
@@ -63,5 +64,16 @@ def test_grounded_synthesis_prompt_has_guardrail():
         anchor_block="[none]",
         chorus_block="[none]",
         memory_context_block="- none",
+    )
+    _assert_guardrail(prompt)
+
+
+
+def test_grounded_rewrite_prompt_has_guardrail():
+    prompt = build_grounded_rewrite_prompt(
+        compose_plan={},
+        background_summary="bg",
+        memory_context_block="- none",
+        draft="draft",
     )
     _assert_guardrail(prompt)

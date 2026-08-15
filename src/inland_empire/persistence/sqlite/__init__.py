@@ -52,7 +52,6 @@ from .user_thought_repo import (
     list_pending_internalization_events,
     list_researching_user_thought_ids,
     list_user_runtime_thought_payloads,
-    set_user_thought_state,
     sync_user_thought_runtime_payloads,
 )
 
@@ -96,7 +95,6 @@ __all__ = [
     "set_runtime_metadata_json",
     "rollback_messages",
     "save_message",
-    "set_user_thought_state",
     "sync_user_thought_runtime_payloads",
     "upsert_thought_definition",
     "upsert_memory_checkpoint_for_user_turn",

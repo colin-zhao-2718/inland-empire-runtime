@@ -85,13 +85,6 @@ class RuntimeStoreProtocol(Protocol):
     def increment_user_thought_activation(
         self, user_thought_id: str, user_id: str
     ) -> None: ...
-    def set_user_thought_state(
-        self,
-        user_thought_id: str,
-        user_id: str,
-        new_state: Any,
-        progress: int | None = None,
-    ) -> None: ...
     def update_user_thoughts(
         self, user_id: str, thoughts: list[Thought] | list[dict[str, Any]]
     ) -> None: ...
