@@ -59,3 +59,6 @@ data/database/**
 
 # Local screenshots / browser artifacts
 output/
+
+# npx cache (sandbox workaround: npm can't write ~/.npm here)
+.npm-cache/
