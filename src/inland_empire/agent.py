@@ -24,6 +24,7 @@ from uuid import uuid4
 from langgraph.graph.state import CompiledStateGraph
 
 from inland_empire.core.graph import build_graph
+from inland_empire.core.state import CARRY_FORWARD_FIELDS
 from inland_empire.core.psyche_model import UserPsyche, user_skill_stats_to_dict
 from inland_empire.logic.response_mode import analyze_response_mode
 from inland_empire.logic.thought_cabinet import ThoughtCabinet
@@ -192,30 +193,9 @@ class AgentSession:
         active_skills: list[str] = []
         resonated_skill: str | None = None
         # Fields set by specific nodes that we need to carry forward
-        # even when later nodes don't echo them.
-        _carry_forward_fields = {
-            "thought_activation_event",
-            "thought_research_resonance_event",
-            "background_context",
-            "needs_background",
-            "background_types",
-            "factuality_mode",
-            "time_sensitivity",
-            "response_mode",
-            "direct_answer_required",
-            "disable_lore_context",
-            "question_signals",
-            "compose_plan",
-            "detected_entities",
-            "safety_triggered",
-            "safety_severity",
-            "safety_style_mode",
-            "safety_confidence",
-            "safety_rationale",
-            "safety_signals",
-            "safety_short_circuit",
-            "safety_override",
-        }
+        # even when later nodes don't echo them. Single source of truth:
+        # core.state.CARRY_FORWARD_FIELDS (docs/product_direction.md §7.5).
+        _carry_forward_fields = CARRY_FORWARD_FIELDS
 
         # Seed accumulated fields from initial_state so that safety
         # short-circuit / crisis paths (which skip most nodes) still

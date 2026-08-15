@@ -2,6 +2,35 @@ import operator
 from typing import Annotated, Any, TypedDict
 
 
+# Fields that nodes set once and later nodes must not lose. This is the single
+# source of truth for agent.py's carry-forward loop (docs/product_direction.md
+# §7.5): every field here must be declared in both AgentState (TypedDict) and
+# InitialAgentState (pydantic), enforced by validate_carry_forward_schema_parity.
+CARRY_FORWARD_FIELDS: frozenset[str] = frozenset({
+    "thought_activation_event",
+    "thought_research_resonance_event",
+    "background_context",
+    "needs_background",
+    "background_types",
+    "factuality_mode",
+    "time_sensitivity",
+    "response_mode",
+    "direct_answer_required",
+    "disable_lore_context",
+    "question_signals",
+    "compose_plan",
+    "detected_entities",
+    "safety_triggered",
+    "safety_severity",
+    "safety_style_mode",
+    "safety_confidence",
+    "safety_rationale",
+    "safety_signals",
+    "safety_short_circuit",
+    "safety_override",
+})
+
+
 class InternalMonologue(TypedDict):
     skill_name: str
     attribute: str

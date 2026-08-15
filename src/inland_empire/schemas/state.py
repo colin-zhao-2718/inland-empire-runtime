@@ -62,6 +62,7 @@ class InitialAgentState(BaseModel):
     skill_outputs: list[Any] = Field(default_factory=list)
     internal_monologues: list[Any] = Field(default_factory=list)
     thought_activation_event: dict[str, Any] | None = None
+    thought_research_resonance_event: dict[str, Any] | None = None
     compose_plan: dict[str, Any] = Field(default_factory=dict)
     response: str = ""
     detected_entities: list[str] = Field(default_factory=list)
@@ -126,3 +127,20 @@ def build_initial_agent_state(
         pending_internalization_events=list(internalization_events or []),
     )
     return state.model_dump()
+
+
+
+def validate_carry_forward_schema_parity() -> list[str]:
+    """Return CARRY_FORWARD_FIELDS missing from either state schema.
+
+    Empty list means parity; non-empty lists the exact fields that would be
+    silently dropped by LangGraph or never seeded by InitialAgentState
+    (docs/product_direction.md §7.5).
+    """
+    from inland_empire.core.state import AgentState, CARRY_FORWARD_FIELDS
+
+    model_fields = set(InitialAgentState.model_fields)
+    typed_fields = set(AgentState.__annotations__)
+    return sorted(
+        (CARRY_FORWARD_FIELDS - model_fields) | (CARRY_FORWARD_FIELDS - typed_fields)
+    )
