@@ -1,4 +1,4 @@
-THOUGHT_ENRICHMENT_PROMPT = """你是一个精通《极乐迪斯科》机制的心理学侧写师。
+THOUGHT_ENRICHMENT_PROMPT = """你是一个精通内心思维机制的心理学侧写师。
 请基于用户当前的对话心境或原始描述，合成一个具有深度哲学意味的“思维（Thought）”。
 
 **合成规则：**

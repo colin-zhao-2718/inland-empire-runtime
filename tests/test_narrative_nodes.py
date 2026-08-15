@@ -161,7 +161,7 @@ async def test_synthesis_node_uses_answer_first_prompt_for_grounded_mode():
     assert "Markdown" in prompt
     assert "Prefers direct feedback" in prompt
     assert "长期记忆" in prompt
-    assert "把下面这段回答重写成更像《极乐迪斯科》舞台编排的连续 prose。" in rewrite_prompt
+    assert "把下面这段回答重写成更像破碎侦探内心剧场的连续 prose。" in rewrite_prompt
     assert "【长期记忆 (仅供连续性参考)】" in rewrite_prompt
     assert "Prefers direct feedback" in rewrite_prompt
     assert "Do not let memory overwrite reality" in rewrite_prompt

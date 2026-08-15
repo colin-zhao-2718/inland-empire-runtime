@@ -856,7 +856,7 @@ def _get_lore_context(query: str, limit: int = 2) -> str:
 
             lore_texts = "\n".join(parts)
             return (
-                "\n\n--- 极乐迪斯科 原著风格参考 (请模仿此风格与深度) ---\n"
+                "\n\n--- 内心独白风格参考 (请模仿此风格与深度) ---\n"
                 f"{lore_texts}\n"
             )
     except Exception as e:
@@ -1852,11 +1852,11 @@ async def astream_response(
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10))
 def generate_thought_image(detailed_prompt: str, output_path: str) -> str:
     """
-    Generate a Disco Elysium-style thought image through the configured image model.
+    Generate an Expressionist thought image through the configured image model.
     """
     try:
         style_prefix = (
-            "In the distinct Expressionist oil painting style of Disco Elysium. "
+            "In a distinct, emotionally charged Expressionist oil painting style. "
             "Visible, chaotic brushstrokes, heavy texture, conceptual art. "
             "AVOID photorealism, avoid 3D rendering, avoid clean lines, avoid digital polish. "
         )

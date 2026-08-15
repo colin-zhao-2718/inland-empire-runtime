@@ -175,14 +175,31 @@ Thought images use a local ComfyUI workflow by default; point
 
 Tracked source data: `data/source_data/`
 
-### Copyright notice for `skill_dialogues.json`
+### Clean-room voice pack (default)
+
+The default experience ships with an **original voice pack**
+(`src/inland_empire/lore/data/original_voice_pack.json`, packaged with the
+wheel): 24 skill voices with original
+system prompts, lore descriptions, and sample lines. It contains no Disco
+Elysium text or proper nouns. See [docs/clean_room_audit.md](docs/clean_room_audit.md)
+for the full copyright audit and remaining distribution gates.
+
+### Optional third-party corpus (user-imported)
 
 `data/source_data/skill_dialogues.json` contains dialogue text from *Disco
-Elysium*, © ZA/UM. It is included **only as demo/seed data for this
-non-commercial research project**. All rights in the original text belong to
-their respective owners. If you are a rights holder and want this data
-removed, open an issue or contact the maintainer and it will be taken down
-immediately. This project is not affiliated with or endorsed by ZA/UM.
+Elysium*, © ZA/UM, and `data/source_data/images/` contains game-derived
+thought images. They are **optional** demo/seed material: the runtime degrades
+gracefully when they are absent. To distribute or run without them:
+
+```bash
+.venv/bin/python scripts/export_original_corpus.py
+```
+
+This moves both into `data/original/` (untracked). To re-import, move them
+back and re-run `scripts/bootstrap_data.py`. If you are a rights holder and
+want this data removed, open an issue or contact the maintainer and it will
+be taken down immediately. This project is not affiliated with or endorsed by
+ZA/UM.
 
 Local runtime data (git-ignored): `data/database/`
 

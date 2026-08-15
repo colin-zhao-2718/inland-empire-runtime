@@ -136,7 +136,7 @@ def build_grounded_rewrite_prompt(
     draft: str,
 ) -> str:
     return (
-        "把下面这段回答重写成更像《极乐迪斯科》舞台编排的连续 prose。\n"
+        "把下面这段回答重写成更像破碎侦探内心剧场的连续 prose。\n"
         "保留原有现实判断，不允许新增事实。\n"
         "要求：\n"
         "1. 输出 3 到 4 段连续 prose。\n"

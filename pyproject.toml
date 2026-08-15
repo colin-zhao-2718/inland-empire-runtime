@@ -23,6 +23,9 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"inland_empire.lore.data" = ["*.json"]
+
 [dependency-groups]
 dev = [
     "pytest>=8.0.0",
