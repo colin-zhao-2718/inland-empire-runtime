@@ -1,11 +1,11 @@
 flowchart TD
     %% ============ ADAPTERS ============
     subgraph AD["Adapters — thin layers"]
-        CLI["CLI<br/>ie observe / ie save / ie status / ie init"]
+        CLI["CLI<br/>ie observe / ie save / ie demo / ie status / ie init"]
         HTTP["HTTP<br/>ie serve (browser extension)"]
     end
 
-    %% ============ RUNTIME ORCHESTRATION (planned) ============
+    %% ============ RUNTIME ORCHESTRATION ============
     subgraph RT["AgentRuntime.observe(persona_id, content, save_policy)"]
         GS["AgentManager.get_session()<br/>bootstrap · narrative repair · trigger index sync"]
         HY["hydrate per-turn context<br/>chat history · memory · pending events"]
@@ -80,6 +80,3 @@ flowchart TD
     RESO -.->|advance_thought_research effect| OR
     TBL -.->|pending internalization events| LOOP
     LOOP -.->|next turn: pending events → hydrate| HY
-
-    classDef planned fill:#fff7e6,stroke:#e6a23c,stroke-width:1.5px,stroke-dasharray:5 3;
-    class RT,RESO,APP,LOOP planned;

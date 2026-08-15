@@ -137,7 +137,7 @@ def validate_carry_forward_schema_parity() -> list[str]:
     silently dropped by LangGraph or never seeded by InitialAgentState
     (docs/product_direction.md §7.5).
     """
-    from inland_empire.core.state import AgentState, CARRY_FORWARD_FIELDS
+    from inland_empire.core.state import CARRY_FORWARD_FIELDS, AgentState
 
     model_fields = set(InitialAgentState.model_fields)
     typed_fields = set(AgentState.__annotations__)

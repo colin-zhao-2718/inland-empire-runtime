@@ -124,7 +124,7 @@ async def _run() -> int:
         reset_demo_state(user_id)
     except DemoPersonaOwnershipError as exc:
         print("ie demo aborted safely:")
-        print("  %s" % exc)
+        print(f"  {exc}")
         return 1
 
     stub_store = MagicMock()
@@ -189,8 +189,8 @@ async def _run() -> int:
                 save_policy="save",
                 source={"platform": "demo"},
             )
-            print("━━━ 第 %d 天 ━━━" % index)
-            print("你写：%s" % turn["content"])
+            print(f"━━━ 第 {index} 天 ━━━")
+            print(f"你写：{turn['content']}")
             print()
             for monologue in result.monologues:
                 mark = "✓" if monologue.get("passed") else "✗"
@@ -198,8 +198,8 @@ async def _run() -> int:
                 attr = monologue.get("attribute", "?")
                 dice = monologue.get("dice_roll", "")
                 content = monologue.get("content", "")
-                print("  [%s (%s) %s] %s" % (skill, attr, dice, mark))
-                print("    %s" % content)
+                print(f"  [{skill} ({attr}) {dice}] {mark}")
+                print(f"    {content}")
                 print()
             if result.response:
                 print("━━━ Synthesis ━━━")
@@ -208,15 +208,14 @@ async def _run() -> int:
             if result.thought_research_resonance_event:
                 rre = result.thought_research_resonance_event
                 print(
-                    "  🔬 共鸣：%s（%s/%s）"
-                    % (
+                    "  🔬 共鸣：{}（{}/{}）".format(
                         rre.get("name", "?"),
                         rre.get("progress_before", 0),
                         rre.get("required_progress", 0),
                     )
                 )
             for event in result.internalization_events:
-                print("  🧠 念头落定：%s" % event.get("thought_name", "?"))
+                print(f"  🧠 念头落定：{event.get('thought_name', '?')}")
             print()
 
         _print_final_status(user_id)
@@ -230,25 +229,18 @@ def _print_final_status(user_id: str) -> None:
     attrs = profile.base_attributes
     print("━━━ Persona 状态 ━━━")
     print(
-        "属性：I:%d P:%d PH:%d M:%d"
-        % (attrs.intellect, attrs.psyche, attrs.physique, attrs.motorics)
+        f"属性：I:{attrs.intellect} P:{attrs.psyche} PH:{attrs.physique} M:{attrs.motorics}"
     )
     print("思维阁：")
     for thought in profile.thoughts:
         state = thought.state.value if hasattr(thought.state, "value") else str(thought.state)
         print(
-            "  [%s] %s (%d/%d)"
-            % (state.upper(), thought.name, thought.progress, thought.required_progress)
+            f"  [{state.upper()}] {thought.name} ({thought.progress}/{thought.required_progress})"
         )
     stats = database.list_user_skill_stats(user_id)
     print("技能统计：")
     for skill_name in sorted(stats):
         stat = stats[skill_name]
         print(
-            "  %s: 激活 %d 次 / 共鸣 %d 次"
-            % (
-                skill_name,
-                int(stat.get("activated_count", 0)),
-                int(stat.get("resonated_count", 0)),
-            )
+            f"  {skill_name}: 激活 {int(stat.get('activated_count', 0))} 次 / 共鸣 {int(stat.get('resonated_count', 0))} 次"
         )

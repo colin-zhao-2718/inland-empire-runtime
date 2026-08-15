@@ -1,7 +1,6 @@
 import operator
 from typing import Annotated, Any, TypedDict
 
-
 # Fields that nodes set once and later nodes must not lose. This is the single
 # source of truth for agent.py's carry-forward loop (docs/product_direction.md
 # §7.5): every field here must be declared in both AgentState (TypedDict) and

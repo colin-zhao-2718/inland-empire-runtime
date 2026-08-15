@@ -66,18 +66,20 @@ for open source is different:
 > **A stranger goes from `clone` to "wow" in 5 minutes, without asking
 > questions.**
 
-This requires an *experience layer* on top of a personal tool:
+This requires an *experience layer* on top of a personal tool. ✅ Implemented
+(2026-08-15):
 
-- One-command demo that runs offline (following the existing deterministic,
-  provider-free pattern of `scripts/run_demo.py` and `data/evals/`), with **no
-  real LLM calls required**.
+- **One-command demo that runs offline** — `ie demo` seeds the persona and
+  runs a scripted three-day tour with **no real LLM calls** (deterministic
+  stubs, following the provider-free pattern of `scripts/run_demo.py` and
+  `data/evals/`).
 - A **seeded demo persona that has "lived for a year"**: pre-owned thoughts in
   different states (one discovered, one ~80% researched, one just
-  internalized), a memory history, real skill usage stats. The long-horizon
-  claim is invisible in one turn — compress it into the demo persona so a
-  first-time user sees evolution on day one.
-- Side effect: the demo persona needs real `skill_stats`, which forces fixing
-  the current no-op snapshot (see §7.4).
+  internalized), a memory history, real skill usage stats — so a first-time
+  user sees evolution on day one. The persona is ownership-guarded: `ie demo`
+  never adopts or resets an unrelated user named "demo".
+- The demo persona's real `skill_stats` forced fixing the no-op snapshot —
+  done as part of §7.4.
 
 **Main line (decision 2026-08-14):** the engine-vs-experience tension is
 resolved explicitly as:
@@ -148,7 +150,7 @@ activatable* — and adds the missing research loop on top.
   thought by +1 per turn unconditionally, and researching thoughts are not
   even in the activation candidate set today (eligibility filters on
   `state = 'internalized'` in SQLite and the trigger index sync).
-  The resonance mechanism does not exist yet (see §7.1).
+  The resonance mechanism was added as the tracer bullet (§7.1).
 - **Thought internalization as the return hook.** When a resonated thought
   reaches its progress cap, it internalizes — a *cross-day event* the user
   comes back to see, surfaced by the voices at the next turn ("the thought
@@ -211,7 +213,14 @@ cabinet *feels* earned is. Do not expand the works→tags corpus before then.
 
 ## 7. Engine work stack
 
-Priority order (revised 2026-08-14 after external reviews):
+Priority order (revised 2026-08-14 after external reviews).
+
+> **Implementation status: items 1–7 and 9 are implemented and merged as of
+> 2026-08-15** (research resonance + atomic progression, cross-day
+> internalization surfacing, `AgentRuntime` orchestration with CLI/serve on
+> the seam, real `skill_stats`, single validated state schema, seeded demo
+> persona + `ie demo`, clean-room voice pack + export, voice style guardrail).
+> Item 8 (taste-based initialization) remains gated on the 7-day pilot (§3).
 
 1. **The thought-progress mechanic** — single owner, atomic transitions
    (revised 2026-08-14 after the pre-build design review):
@@ -256,15 +265,19 @@ Priority order (revised 2026-08-14 after external reviews):
    This item is the prerequisite for cross-day events (§7.2) and the whole
    "earned growth" thesis.
 
-   **First ticket: research resonance tracer bullet.** SQLite single persona,
-   fixed +1, save-gated, ephemeral unchanged, pending event at threshold, with
-   an integration test through `AgentRuntime → AgentSession → EffectApplier →
-   reload session`.
-2. **Cross-day internalization events.** The atomic `advance_thought_research`
-   creates the pending internalization event when progress reaches the cap
-   (§7.1c). The next `observe()` turn hydrates and surfaces the pending event
-   so the voices react ("the thought settled"); if that turn is persisted
-   successfully, it acknowledges the event. This is the return hook from §4.
+   **First ticket (merged 2026-08-14): research resonance tracer bullet.**
+   SQLite single persona, fixed +1, save-gated, ephemeral unchanged, pending
+   event at threshold, with an integration test through
+   `AgentRuntime → AgentSession → EffectApplier → reload session`.
+2. **Cross-day internalization events.** ✅ Implemented (2026-08-15). The
+   atomic `advance_thought_research` creates the pending internalization event
+   when progress reaches the cap (§7.1c). The next `observe()` turn hydrates
+   and surfaces the pending event so the voices react ("the thought settled");
+   if that turn is persisted successfully, it acknowledges the event. This is
+   the return hook from §4. Surfacing is bounded
+   (`INTERNALIZATION_SURFACE_LIMIT = 3` events per turn) and **safety-gated**:
+   a turn that short-circuits on safety does not acknowledge the surfaced
+   events — they stay pending for the next normal turn.
 3. **Automatic context hydration via an orchestration layer.** Implemented
    (2026-08-14): `AgentRuntime.observe(persona_id, content, save_policy)` is
    the adapter entry. It resolves the session, hydrates per-turn context on
@@ -286,25 +299,33 @@ Priority order (revised 2026-08-14 after external reviews):
    durable persistence writes directly. The CLI (`ie observe`, `ie serve`)
    calls `AgentRuntime` — the old adapter-side context/persistence
    orchestration (`_persist_observation`, manual hydration) is deleted.
-4. **Real `skill_stats` snapshot.** `agent.py`'s `_find_skill_stat` is a
-   no-op; `ObservationResult.user_psyche_snapshot.skill_stats` always reports
-   `activated_count: 0`. The demo persona and the growth arc both need real
-   values.
-5. **Single validated graph state schema.** `InitialAgentState` (pydantic)
-   and `AgentState` (TypedDict) have already drifted; the 20+ string-keyed
-   carry-forward fields in `agent.py` are hand-maintained. Misspelled keys
-   fail silently. Structural risk, independent of direction.
-6. **Seeded demo persona + reference experience.** The experience layer itself
-   (§3): CLI-first, deterministic/provider-free, real skill stats.
-7. **Clean-room voice pack.** See §8. Runs in parallel — it is a distribution
-   prerequisite, not a feature.
+4. **Real `skill_stats` snapshot.** ✅ Implemented (2026-08-15). Previously
+   `agent.py`'s `_find_skill_stat` was a no-op; the snapshot's `skill_stats`
+   always reported `activated_count: 0`. Now `UserPsyche.skill_stats` is
+   populated from storage and the snapshot carries real counters, refreshed
+   post-persist by `AgentRuntime`.
+5. **Single validated graph state schema.** ✅ Implemented (2026-08-15).
+   `CARRY_FORWARD_FIELDS` is the single source of truth in `core/state.py`;
+   `validate_carry_forward_schema_parity()` enforces that every carry field is
+   declared in both `AgentState` (TypedDict) and `InitialAgentState` (pydantic),
+   so misspelled/undeclared keys fail loudly instead of silently.
+6. **Seeded demo persona + reference experience.** ✅ Implemented (2026-08-15).
+   `ie demo` seeds an ownership-guarded demo persona (original thoughts in the
+   three lifecycle states, memory history, real skill stats) and runs a
+   scripted three-day tour (resonate → internalize → surface/ack) with zero
+   real LLM calls.
+7. **Clean-room voice pack.** ✅ Implemented (2026-08-15). See §8 — the default
+   experience ships with an original 24-skill voice pack (packaged with the
+   wheel); `scripts/export_original_corpus.py` moves the third-party corpus out
+   of the distributable tree (fail-closed).
 8. **Taste-based initialization.** §6 implementation — gated on the 7-day
    pilot (§3).
 9. **Voice style guardrail** (flagged by the first real-model review): the
    polyphony is distinctive but drifted aggressive/humiliating
-   ("卑微期待", "盲从者") on a neutral journal entry. Before wide use, add a
-   style-constraint eval case — **sharp but never humiliating** — to the
-   deterministic eval set, and keep the constraint in the synthesis prompt.
+   ("卑微期待", "盲从者") on a neutral journal entry. ✅ Implemented
+   (2026-08-15): "尖锐但绝不羞辱" is enforced in the synthesis and skill
+   prompts with explicit banned words, and `style_guardrail_01` is in the
+   deterministic eval set.
 
 ## 8. Copyright risk
 

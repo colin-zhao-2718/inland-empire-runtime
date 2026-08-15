@@ -1,26 +1,26 @@
 # System Flowchart
 
-Complete runtime flow for the narrative journal engine, reflecting both the
-current code and the planned seams from
-[product_direction.md](product_direction.md).
+Complete runtime flow for the narrative journal engine (as of 2026-08-15),
+following [product_direction.md](product_direction.md).
 
 - **Solid edges** — in-turn control flow.
 - **Dashed edges** — data flow (context reads, emitted effects, cross-turn
   events).
-- **Orange dashed-border nodes** — planned (`NEW` per the direction document,
-  e.g. the `AgentRuntime` seam, `research_resonance`, the atomic
-  `advance_thought_research` effect, and the long-horizon loop). Node style
-  marks "planned"; line style only expresses data flow.
+
+All nodes are implemented (as of 2026-08-15): the `AgentRuntime` seam,
+`research_resonance`, the atomic `advance_thought_research` effect, the
+`INTERNALIZATION_SURFACE_LIMIT`-bounded surfacing loop, and the demo persona
+entry (`ie demo`). Line style expresses data flow, nothing else.
 
 ```mermaid
 flowchart TD
     %% ============ ADAPTERS ============
     subgraph AD["Adapters — thin layers"]
-        CLI["CLI<br/>ie observe / ie save / ie status / ie init"]
+        CLI["CLI<br/>ie observe / ie save / ie demo / ie status / ie init"]
         HTTP["HTTP<br/>ie serve (browser extension)"]
     end
 
-    %% ============ RUNTIME ORCHESTRATION (planned) ============
+    %% ============ RUNTIME ORCHESTRATION ============
     subgraph RT["AgentRuntime.observe(persona_id, content, save_policy)"]
         GS["AgentManager.get_session()<br/>bootstrap · narrative repair · trigger index sync"]
         HY["hydrate per-turn context<br/>chat history · memory · pending events"]
@@ -96,13 +96,11 @@ flowchart TD
     TBL -.->|pending internalization events| LOOP
     LOOP -.->|next turn: pending events → hydrate| HY
 
-    classDef planned fill:#fff7e6,stroke:#e6a23c,stroke-width:1.5px,stroke-dasharray:5 3;
-    class RT,RESO,APP,LOOP planned;
 ```
 
 ## Reading guide
 
-- **Adapters** call `AgentRuntime.observe()` (planned seam), not the graph
+- **Adapters** call `AgentRuntime.observe()`, not the graph
   directly — so "remembers by default" without each adapter hand-building
   context.
 - **`AgentSession.observe()`** is the *effect-producing engine boundary*: it

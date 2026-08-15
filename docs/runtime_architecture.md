@@ -68,7 +68,7 @@ this turn". It emits a turn-scoped event and persists activation bookkeeping.
 
 Strict factual/background mode skips thought activation for that turn.
 
-## Research Resonance (tracer bullet)
+## Research Resonance
 
 Separate from runtime activation, and with its own runtime-truth boundary:
 
@@ -106,6 +106,63 @@ runtime truth list_researching_user_thought_ids (state = researching)
 - The graph state declares `effect_intents` as an accumulated channel —
   undeclared keys are dropped by the StateGraph schema, which silently broke
   effect delivery before this channel existed.
+
+## Cross-Day Internalization Events
+
+The pending event created atomically by `advance_thought_research` is the
+return hook (docs/product_direction.md §7.2):
+
+- `AgentRuntime.observe()` hydrates pending events at turn start and passes up
+  to `INTERNALIZATION_SURFACE_LIMIT = 3` into the turn state
+  (`pending_internalization_events`); the narrative and skill prompts render
+  them as a voice-register 【最近沉淀的思维】 block so the voices react.
+- Surfaced events are acknowledged only when that turn is **persisted AND not
+  safety-short-circuited** — a crisis turn bypasses the prompts, so its
+  surfaced events stay pending for the next normal turn. Ephemeral turns
+  display but never consume.
+- `ObservationResult.internalization_events` carries the surfaced batch for
+  adapters.
+
+## State Schema Parity
+
+The carry-forward plumbing has a single source of truth
+(docs/product_direction.md §7.5):
+
+- `core/state.CARRY_FORWARD_FIELDS` is the authoritative list of fields that
+  nodes set once and later nodes must not lose.
+- `schemas/state.validate_carry_forward_schema_parity()` returns any carry
+  field missing from `AgentState` (TypedDict) or `InitialAgentState`
+  (pydantic); a test fails on non-empty results, so a new carry field cannot
+  be silently dropped by LangGraph or never seeded.
+- `agent.py`'s accumulation loop iterates `CARRY_FORWARD_FIELDS`, not a
+  hand-maintained copy.
+
+## Skill Stats Snapshot
+
+`UserPsyche.skill_stats` (dict of skill → `UserSkillStats`) is populated from
+storage; `ObservationResult.user_psyche_snapshot.skill_stats` carries real
+counters (docs/product_direction.md §7.4). `AgentRuntime` refreshes the
+snapshot after persisting a turn, so the returned result reflects the counters
+written this turn.
+
+## Demo Persona & Reference Experience
+
+`ie demo` seeds an ownership-guarded persona (`demo`) with original thoughts in
+the three lifecycle states, a memory history, and real skill stats, then runs a
+scripted three-day tour (day 1 resonance +1, day 2 internalization + pending
+event, day 3 surface + ack) with the LLM nodes stubbed — zero real model
+calls. `DemoPersonaOwnershipError` prevents adopting/resetting an unrelated
+user named "demo"; `reset_demo_state` only touches demo-owned personas.
+
+## Clean-Room Voice Pack
+
+The default experience ships with an original 24-skill voice pack
+(`src/inland_empire/lore/data/original_voice_pack.json`, packaged with the
+wheel via `package-data`, loaded through `importlib.resources`). The
+third-party Disco Elysium corpus (`data/source_data/skill_dialogues.json`,
+thought images) is optional user-imported material; `scripts/export_original_corpus.py`
+moves it out of the distributable tree and purges its derived Chroma lore
+collection — fail-closed (aborts before moving anything if any step fails).
 
 ## Provider Fingerprints
 

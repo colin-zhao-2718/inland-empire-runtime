@@ -24,8 +24,8 @@ from uuid import uuid4
 from langgraph.graph.state import CompiledStateGraph
 
 from inland_empire.core.graph import build_graph
-from inland_empire.core.state import CARRY_FORWARD_FIELDS
 from inland_empire.core.psyche_model import UserPsyche, user_skill_stats_to_dict
+from inland_empire.core.state import CARRY_FORWARD_FIELDS
 from inland_empire.logic.response_mode import analyze_response_mode
 from inland_empire.logic.thought_cabinet import ThoughtCabinet
 from inland_empire.observability.trace_logging import get_request_id

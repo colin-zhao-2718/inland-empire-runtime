@@ -2,11 +2,12 @@
 """Move the third-party original corpus out of the distributable tree.
 
 The runtime is clean-room first (docs §8): the default experience ships with
-the original voice pack under data/source_data/original_voice_pack.json. The
-Disco Elysium dialogue corpus (skill_dialogues.json) and game thought images
-live in data/source_data only as optional, user-imported material. This script
-moves them to data/original/ (untracked) so the repo can be distributed
-without them.
+the original voice pack (packaged with the wheel under
+`src/inland_empire/lore/data/original_voice_pack.json`, loaded via
+importlib.resources). The Disco Elysium dialogue corpus (skill_dialogues.json)
+and game thought images live in data/source_data only as optional,
+user-imported material. This script moves them to data/original/ (untracked)
+so the repo can be distributed without them.
 
 Usage:
     .venv/bin/python scripts/export_original_corpus.py
@@ -15,7 +16,6 @@ Usage:
 from __future__ import annotations
 
 import shutil
-import sys
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -40,7 +40,7 @@ def _purge_skill_dialogues_collection(chroma_path: Path) -> None:
             raise RuntimeError(
                 "chromadb unavailable but a Chroma data dir exists at "
                 f"{chroma_path}; refusing to export with an unverified lore cache"
-            )
+            ) from None
         print("[skip] chromadb unavailable and no Chroma data dir; nothing to purge")
         return
     client = chromadb.PersistentClient(path=str(chroma_path))
