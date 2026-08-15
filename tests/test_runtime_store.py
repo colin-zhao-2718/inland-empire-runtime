@@ -10,13 +10,13 @@ def test_runtime_store_defaults_to_sqlite(monkeypatch):
     assert runtime_store.active_backend() == "sqlite"
     assert runtime_store.runtime_backend_name() == "sqlite"
     assert runtime_store.vector_backend_name() == "chroma"
-    assert runtime_store.get_store().__name__.endswith("sqlite_store")
+    assert runtime_store.get_store().__name__ == "inland_empire.persistence.sqlite"
 
 
 def test_runtime_store_accepts_explicit_sqlite(monkeypatch):
     monkeypatch.setenv("DATABASE_BACKEND", "sqlite")
     assert runtime_store.configured_backend() == "sqlite"
-    assert runtime_store.get_store().__name__.endswith("sqlite_store")
+    assert runtime_store.get_store().__name__ == "inland_empire.persistence.sqlite"
 
 
 def test_runtime_store_rejects_unknown_backend(monkeypatch):
@@ -42,7 +42,7 @@ def test_runtime_store_rejects_removed_postgres_backend(monkeypatch):
 
 @pytest.fixture
 def isolated_db(tmp_path, monkeypatch):
-    from inland_empire.persistence import sqlite_store as database
+    from inland_empire.persistence import runtime_store as database
     from tests.path_helpers import build_runtime_test_paths
 
     db_path = build_runtime_test_paths(

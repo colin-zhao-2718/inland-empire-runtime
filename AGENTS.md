@@ -13,9 +13,10 @@ results.
 - Local-first: `DATABASE_BACKEND=auto` / `=sqlite` select SQLite + Chroma. The
   hosted Postgres backend was removed (decision 2026-08-14); `=postgres`
   raises. Do not re-add a hosted backend as a default.
-- SQLite implementation is split under `src/inland_empire/persistence/sqlite/`;
-  the old `src/inland_empire/persistence/sqlite_store.py` facade remains for
-  compatibility.
+- SQLite implementation lives under `src/inland_empire/persistence/sqlite/`;
+  `persistence.runtime_store` re-exports its barrel explicitly (no facade
+  layer, no dynamic `__getattr__` forwarding; see
+  `tests/test_persistence_boundary.py`).
 - Chroma is the vector layer under `data/database/chroma/`.
 - Runtime data under `data/database/` is local, generated, and not tracked.
 - Source seed data under `data/source_data/` is tracked and canonical input.
@@ -79,9 +80,12 @@ ie thoughts
 
 ```bash
 .venv/bin/python
-.venv/bin/pytest
 .venv/bin/pytest tests -q
+.venv/bin/ruff check src tests
+.venv/bin/mypy                     # incremental: seam modules only (pyproject [tool.mypy] files)
+.venv/bin/vulture src --min-confidence 80
 find src/inland_empire scripts tests -name '*.py' -print | xargs .venv/bin/python -m py_compile
+scripts/verify_all.sh              # all local gates at once (mirrors CI)
 .venv/bin/python scripts/bootstrap_data.py --skip-reset
 .venv/bin/python scripts/bootstrap_data.py --force-thought-rebuild
 ```

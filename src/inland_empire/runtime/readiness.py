@@ -8,6 +8,7 @@ from typing import Any
 
 import chromadb
 
+from inland_empire.errors import RUNTIME_DATA_UNREADABLE, VECTOR_OPERATION_FAILED
 from inland_empire.llm.local_embedding import embedding_fingerprint
 from inland_empire.logic.thought_reference_seed import (
     EMBEDDING_FINGERPRINT_METADATA_KEY,
@@ -17,7 +18,7 @@ from inland_empire.logic.thought_reference_seed import (
 from inland_empire.persistence import runtime_store
 from inland_empire.settings import CHROMA_PATH, DATA_DIR
 
-logger = logging.getLogger("InlandEmpire.Runtime.Readiness")
+logger = logging.getLogger(__name__)
 
 SKILL_DIALOGUES_COLLECTION = "skill_dialogues"
 BOOTSTRAP_COMMAND = ".venv/bin/python scripts/bootstrap_data.py"
@@ -157,7 +158,12 @@ def _game_seeded_thought_count(db_path: Path) -> int:
             """
         ).fetchone()
         return int(row["count"]) if row else 0
-    except Exception:
+    except Exception as exc:
+        logger.warning(
+            "game-seeded thought count probe degraded code=%s error=%s",
+            RUNTIME_DATA_UNREADABLE,
+            exc,
+        )
         return 0
     finally:
         conn.close()
@@ -173,7 +179,13 @@ def _get_runtime_metadata_json(db_path: Path, key: str) -> dict[str, Any] | None
         if not row or not row["value"]:
             return None
         value = str(row["value"])
-    except Exception:
+    except Exception as exc:
+        logger.warning(
+            "runtime metadata probe degraded code=%s key=%s error=%s",
+            RUNTIME_DATA_UNREADABLE,
+            key,
+            exc,
+        )
         return None
     finally:
         conn.close()
@@ -197,12 +209,28 @@ def _collection_summary(
 ) -> dict[str, Any]:
     try:
         collection = client.get_collection(name)
-    except Exception:
+    except ValueError:
+        # Chroma raises ValueError for a missing collection — a normal
+        # pre-bootstrap state, not a failure.
         return {
             "status": "missing",
             "count": 0,
             "embedding_fingerprint": None,
             "message": f"Chroma collection {name!r} is missing.",
+            "required": required,
+        }
+    except Exception as exc:
+        logger.warning(
+            "collection probe degraded code=%s collection=%s error=%s",
+            VECTOR_OPERATION_FAILED,
+            name,
+            exc,
+        )
+        return {
+            "status": "missing",
+            "count": 0,
+            "embedding_fingerprint": None,
+            "message": f"Chroma collection {name!r} probe failed.",
             "required": required,
         }
 

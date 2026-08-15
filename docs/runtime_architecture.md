@@ -4,9 +4,10 @@ This document describes the current code, not the future production target.
 
 ## Runtime Truth
 
-Call sites import `persistence.runtime_store`, which is local-first: the SQLite
-facade (`persistence.sqlite_store`) over focused repositories under
-`src/inland_empire/persistence/sqlite/`. The Postgres backend was removed
+Call sites import `persistence.runtime_store`, which is local-first: it
+explicitly re-exports the focused repositories under
+`src/inland_empire/persistence/sqlite/` (no facade layer). The Postgres
+backend was removed
 (decision 2026-08-14, see [product_direction.md](product_direction.md));
 `DATABASE_BACKEND=auto` and `=sqlite` both select SQLite, and `=postgres`
 raises. The vector layer is always Chroma.

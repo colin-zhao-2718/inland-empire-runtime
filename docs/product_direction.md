@@ -373,6 +373,11 @@ life depends on the clean-room experience being good on its own.
 
 ## 10. Decision log
 
+Architectural decisions that carry rationale or consequences worth preserving
+also have individual records under `docs/adr/`; operational incident stories
+live under `docs/postmortem/`. The table below remains the canonical
+chronological log.
+
 | Date | Decision |
 |---|---|
 | 2026-08-14 | Output is **performance-first**: voices perform, never analyze. Analysis only later, as optional voice-register periodic review. |
@@ -393,3 +398,11 @@ life depends on the clean-room experience being good on its own.
 | 2026-08-14 | **Runtime orchestration seam**: `AgentRuntime.observe(persona_id, content, save_policy)` owns per-turn context hydration and save-gated effect application; `AgentSession.observe()` remains the effect-producing engine boundary (no direct durable writes). |
 | 2026-08-14 | **Postgres backend removed**: the runtime is local-first (SQLite + Chroma). Postgres was added for a hosted web product that was dropped; a hosted/multi-user deployment would be a new decision, not a default. `DATABASE_BACKEND=postgres` is rejected; do not re-add a hosted backend as a default. |
 | 2026-08-15 | **Local interactive GUI (`ie gui`) is the reference-experience surface**: stdlib server + one static page over `AgentRuntime`; saves by default with an opt-out toggle; one-click demo persona; zero web framework / frontend build. A local single-user interface does not violate the "no chat website" anti-goal (§9) — no hosted service, no accounts. |
+| 2026-08-16 | **LLM client capability split** (ADR-0006): `llm/client.py` god-module split into transport / structured / anthropic adapter / search+grounding / image generation; big-bang, no shims. |
+| 2026-08-16 | **Runtime store explicit boundary** (ADR-0007): `runtime_store` explicitly re-exports the SQLite barrel; facade and dynamic `__getattr__` removed; guardrail test pins the re-export parity. |
+| 2026-08-16 | **Config single home** (ADR-0008): all env reads/coercion in `config.py` per-call getters + `ENV_CATALOG`; provider JSON secrets prefer `api_key_env` references. |
+| 2026-08-16 | **Stable error codes & outcomes** (ADR-0009): `errors.py` taxonomy; best-effort pipelines report typed outcomes, never raise to turn persistence. |
+| 2026-08-16 | **Skill selection single owner** (ADR-0010): background→preferred-skill mapping lives in `skills_router.py`; cognition and response-mode consume it. |
+| 2026-08-16 | **Adapter dedup + observability layering**: HTTP adapters are thin shells over `adapters/http_common.py`; loggers use module-path names (`__name__`); `turn_trace` is a pure renderer — environment facts are captured by the engine. |
+| 2026-08-16 | **Branded ids** (ADR-0011): `UserId`/`ThoughtId` NewType brands at the effect-application seam; rollout is incremental (extend mypy `files` as modules get branded). |
+| 2026-08-16 | **Model-visible ⟺ logged** (ADR-0012): a transport-seam test pins that every provider HTTP body's messages equal the `chat_request` trace record — observability is falsifiable, not aspirational. |

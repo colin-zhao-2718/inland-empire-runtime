@@ -5,11 +5,12 @@ from urllib.parse import urlparse
 from pydantic import BaseModel, Field
 
 from inland_empire.core.state import AgentState
-from inland_empire.llm.client import agenerate_structured, asearch_web_queries
+from inland_empire.llm.structured import agenerate_structured
 from inland_empire.persona.skills_library import SKILLS
 from inland_empire.prompts.reality import build_background_fetch_prompt
+from inland_empire.tools.web_search import asearch_web_queries
 
-logger = logging.getLogger("InlandEmpire.Nodes.Reality")
+logger = logging.getLogger(__name__)
 
 VALID_SKILL_NAMES = {skill.name for skill in SKILLS}
 SKILL_ALIAS_MAP = {

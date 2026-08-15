@@ -4,6 +4,7 @@ import sys
 from datetime import datetime
 from logging.handlers import RotatingFileHandler
 
+from inland_empire.config import log_date, log_max_bytes
 from inland_empire.observability.trace_logging import (
     TRACE_LLM_LOGGER,
     TRACE_TOOL_LOGGER,
@@ -23,17 +24,10 @@ def _dated_filename(filename: str, date_text: str) -> str:
     return f"{stem}-{date_text}{ext or '.log'}"
 
 
-def _log_max_bytes() -> int:
-    try:
-        return int(os.getenv("IE_LOG_MAX_BYTES", str(25 * 1024 * 1024)))
-    except ValueError:
-        return 25 * 1024 * 1024
-
-
 def _build_handler(log_path: str) -> RotatingFileHandler:
     handler = RotatingFileHandler(
         log_path,
-        maxBytes=_log_max_bytes(),
+        maxBytes=log_max_bytes(),
         backupCount=5,
         encoding="utf-8",
     )
@@ -50,7 +44,7 @@ def _build_handler(log_path: str) -> RotatingFileHandler:
 
 def setup_logging(log_dir: str, filename: str = "backend.log") -> str:
     os.makedirs(log_dir, exist_ok=True)
-    date_text = os.getenv("IE_LOG_DATE") or datetime.now().strftime("%Y-%m-%d")
+    date_text = log_date() or datetime.now().strftime("%Y-%m-%d")
     log_path = os.path.join(log_dir, _dated_filename(filename, date_text))
 
     stream_handler = logging.StreamHandler(sys.stdout)

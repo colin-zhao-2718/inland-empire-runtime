@@ -45,7 +45,7 @@ class FakeEmbeddingFunction:
 
 def test_build_from_json_prints_batch_progress(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(
-        "inland_empire.lore.lore_store.get_chroma_embedding_function",
+        "inland_empire.lore.lore_store.get_local_embedding_function",
         lambda: FakeEmbeddingFunction(),
     )
     monkeypatch.setattr("inland_empire.lore.lore_store.time.sleep", lambda _: None)

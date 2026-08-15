@@ -29,9 +29,13 @@ where = ["src"]
 
 [dependency-groups]
 dev = [
+    "mypy",
+    "pre-commit",
     "pytest>=8.0.0",
     "pytest-asyncio>=0.23.0",
     "ruff>=0.1.0",
+    "setuptools>=84.0.0",
+    "vulture",
 ]
 
 [tool.ruff]
@@ -65,3 +69,25 @@ ie = "inland_empire.cli:main"
 
 [tool.pytest.ini_options]
 addopts = "-p no:cacheprovider"
+testpaths = ["tests"]
+
+# Incremental type checking: only the boundary/seam modules are checked today,
+# and imported modules are treated as Any (legacy debt is not re-checked yet).
+# Extend `files` as modules are modernized — never shrink it.
+[tool.mypy]
+python_version = "3.12"
+follow_imports = "skip"
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+files = [
+    "src/inland_empire/errors.py",
+    "src/inland_empire/config.py",
+    "src/inland_empire/logic/grounding.py",
+    "src/inland_empire/logic/skills_router.py",
+    "src/inland_empire/llm/providers/anthropic.py",
+    "src/inland_empire/persistence/runtime_store.py",
+    "src/inland_empire/runtime/effects.py",
+    "src/inland_empire/types.py",
+]

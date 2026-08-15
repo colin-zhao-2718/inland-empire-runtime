@@ -1,4 +1,3 @@
-import os
 import sys
 from pathlib import Path
 
@@ -16,15 +15,10 @@ CHROMA_PATH = DATABASE_DIR / "chroma"
 IMAGES_DIR = SOURCE_DATA_DIR / "images"
 THOUGHTS_ENRICHED_JSON = SOURCE_DATA_DIR / "game_thought_definitions.json"
 SKILL_DIALOGUES_JSON = SOURCE_DATA_DIR / "skill_dialogues.json"
-# The Postgres backend was removed (decision 2026-08-14): the runtime is
-# local-first (SQLite + Chroma). DATABASE_BACKEND is accepted for
-# compatibility ("auto" and "sqlite" both select SQLite); "postgres" raises.
-DATABASE_BACKEND = os.getenv("DATABASE_BACKEND", "auto").strip().lower() or "auto"
-LLM_HTTP_TIMEOUT_SECONDS = float(os.getenv("LLM_HTTP_TIMEOUT_SECONDS", "20"))
-LLM_OPERATION_TIMEOUT_SECONDS = float(
-    os.getenv("LLM_OPERATION_TIMEOUT_SECONDS", "25")
-)
-PLANNER_TIMEOUT_SECONDS = float(os.getenv("PLANNER_TIMEOUT_SECONDS", "30"))
+# DATABASE_BACKEND is read and validated live in
+# persistence.runtime_store.configured_backend() — the single reader for that
+# env var (decision: no duplicated parsing across modules).
+# Runtime timeouts are read live via inland_empire.config getters (single home).
 SUPPORTED_BACKENDS = {"auto", "sqlite"}
 
 

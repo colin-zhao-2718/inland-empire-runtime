@@ -1,13 +1,14 @@
 import logging
 from typing import Any
 
-from inland_empire.llm.client import extract_structured, generate_response
+from inland_empire.llm.structured import extract_structured
+from inland_empire.llm.transport import generate_response
 from inland_empire.prompts.onboarding import (
     ONBOARDING_EXTRACTION_PROMPT,
     ONBOARDING_SYSTEM_PROMPT,
 )
 
-logger = logging.getLogger("InlandEmpire.Onboarding")
+logger = logging.getLogger(__name__)
 
 
 def _format_history(history: list[dict[str, str]]) -> str:

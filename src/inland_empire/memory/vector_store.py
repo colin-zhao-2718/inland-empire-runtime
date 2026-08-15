@@ -6,6 +6,7 @@ from typing import Any
 
 import chromadb
 
+from inland_empire.errors import VECTOR_OPERATION_FAILED
 from inland_empire.observability.trace_logging import log_trace, vector_trace_logger
 from inland_empire.settings import CHROMA_PATH
 from inland_empire.utils.thought_identity import (
@@ -13,7 +14,7 @@ from inland_empire.utils.thought_identity import (
     build_thought_semantic_text,
 )
 
-logger = logging.getLogger("InlandEmpire.Memory.Vector")
+logger = logging.getLogger(__name__)
 DEFAULT_CHROMA_DIR = CHROMA_PATH
 
 
@@ -392,8 +393,15 @@ class ChromaMemoryStore:
                 metadatas=[metadata],
             )
             return
-        except Exception:
-            pass
+        except Exception as exc:
+            # Chroma rejects empty metadata on upsert; update() below tolerates
+            # it. The fallback is deliberate — log the degradation, don't hide it.
+            logger.debug(
+                "vector upsert fell back to update code=%s entry_id=%s error=%s",
+                VECTOR_OPERATION_FAILED,
+                entry_id,
+                exc,
+            )
 
         existing = collection.get(ids=[entry_id])
         if existing and existing.get("ids"):

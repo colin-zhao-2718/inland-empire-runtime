@@ -4,7 +4,7 @@ import sqlite3
 
 from inland_empire.settings import DB_PATH as DEFAULT_DB_PATH
 
-logger = logging.getLogger("InlandEmpire.Database")
+logger = logging.getLogger(__name__)
 
 DB_PATH = str(DEFAULT_DB_PATH)
 os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)

@@ -1,15 +1,17 @@
 import logging
 import re
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from inland_empire.llm.client import extract_structured
+from inland_empire.errors import MEMORY_PIPELINE_FAILED
+from inland_empire.llm.structured import extract_structured
 from inland_empire.persistence import runtime_store as database
 from inland_empire.prompts.fact_memory import FACT_MEMORY_EXTRACTION_PROMPT
 
-logger = logging.getLogger("InlandEmpire.Logic.FactMemory")
+logger = logging.getLogger(__name__)
 
 NORMAL_SUMMARY_TRIGGER_USER_TURNS = 3
 IDLE_FLUSH_THRESHOLD_HOURS = 24
@@ -226,50 +228,88 @@ def extract_memory_candidates(
         return []
 
 
-def run_post_persist_memory_pipeline(user_id: str, user_message_id: int) -> None:
-    now = datetime.now(timezone.utc)
-    checkpoint_state = database.upsert_memory_checkpoint_for_user_turn(
-        user_id=user_id,
-        user_message_id=user_message_id,
-        now=now,
-    )
+@dataclass(frozen=True)
+class MemoryPipelineOutcome:
+    """Orthogonal result of the best-effort post-persist memory pipeline.
 
-    pending_user_turns = int(checkpoint_state["pending_user_turns"])
-    previous_last_user_message_at = checkpoint_state["previous_last_user_message_at"]
-    last_summarized_message_id = checkpoint_state["last_summarized_message_id"]
+    The pipeline must never break turn persistence, so failure is reported as
+    data (this outcome), not as an exception.
+    """
 
-    mode: str | None = None
-    if pending_user_turns >= NORMAL_SUMMARY_TRIGGER_USER_TURNS:
-        mode = "normal_summarize"
-    elif previous_last_user_message_at:
-        previous_dt = datetime.fromisoformat(str(previous_last_user_message_at))
-        if previous_dt.tzinfo is None:
-            previous_dt = previous_dt.replace(tzinfo=timezone.utc)
-        if now - previous_dt >= timedelta(hours=IDLE_FLUSH_THRESHOLD_HOURS):
-            mode = "idle_flush"
+    ok: bool
+    error_code: str | None = None
+    error_type: str | None = None
 
-    if mode is None:
-        return
 
-    unsummarized_messages = database.list_unsummarized_user_messages(
-        user_id=user_id,
-        last_summarized_message_id=last_summarized_message_id,
-    )
-    if not unsummarized_messages:
-        return
+def run_post_persist_memory_pipeline(
+    user_id: str, user_message_id: int
+) -> MemoryPipelineOutcome:
+    """Best-effort memory extraction after a persisted user turn.
 
-    candidates = _extract_memory_candidates_or_raise(unsummarized_messages, mode=mode)
-    database.merge_user_memory_candidates(
-        user_id=user_id,
-        candidates=candidates,
-        now=now,
-        mode=mode,
-    )
+    Returns a `MemoryPipelineOutcome`; degradation is logged with a stable
+    machine code (`MEMORY_PIPELINE_FAILED`) and never raises to the caller.
+    """
+    try:
+        now = datetime.now(timezone.utc)
+        checkpoint_state = database.upsert_memory_checkpoint_for_user_turn(
+            user_id=user_id,
+            user_message_id=user_message_id,
+            now=now,
+        )
 
-    last_message_id = max(int(message["id"]) for message in unsummarized_messages)
-    database.mark_memory_window_summarized(
-        user_id=user_id,
-        last_summarized_message_id=last_message_id,
-        now=now,
-        mode=mode,
-    )
+        pending_user_turns = int(checkpoint_state["pending_user_turns"])
+        previous_last_user_message_at = checkpoint_state["previous_last_user_message_at"]
+        last_summarized_message_id = checkpoint_state["last_summarized_message_id"]
+
+        mode: str | None = None
+        if pending_user_turns >= NORMAL_SUMMARY_TRIGGER_USER_TURNS:
+            mode = "normal_summarize"
+        elif previous_last_user_message_at:
+            previous_dt = datetime.fromisoformat(str(previous_last_user_message_at))
+            if previous_dt.tzinfo is None:
+                previous_dt = previous_dt.replace(tzinfo=timezone.utc)
+            if now - previous_dt >= timedelta(hours=IDLE_FLUSH_THRESHOLD_HOURS):
+                mode = "idle_flush"
+
+        if mode is None:
+            return MemoryPipelineOutcome(ok=True)
+
+        unsummarized_messages = database.list_unsummarized_user_messages(
+            user_id=user_id,
+            last_summarized_message_id=last_summarized_message_id,
+        )
+        if not unsummarized_messages:
+            return MemoryPipelineOutcome(ok=True)
+
+        candidates = _extract_memory_candidates_or_raise(
+            unsummarized_messages, mode=mode
+        )
+        database.merge_user_memory_candidates(
+            user_id=user_id,
+            candidates=candidates,
+            now=now,
+            mode=mode,
+        )
+
+        last_message_id = max(int(message["id"]) for message in unsummarized_messages)
+        database.mark_memory_window_summarized(
+            user_id=user_id,
+            last_summarized_message_id=last_message_id,
+            now=now,
+            mode=mode,
+        )
+        return MemoryPipelineOutcome(ok=True)
+    except Exception as exc:
+        logger.warning(
+            "memory pipeline degraded code=%s user_id=%s message_id=%s error=%s",
+            MEMORY_PIPELINE_FAILED,
+            user_id,
+            user_message_id,
+            exc,
+            exc_info=True,
+        )
+        return MemoryPipelineOutcome(
+            ok=False,
+            error_code=MEMORY_PIPELINE_FAILED,
+            error_type=type(exc).__name__,
+        )

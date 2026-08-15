@@ -37,7 +37,7 @@ from inland_empire.core.psyche_model import UserPsyche
 from inland_empire.core.state import AgentState
 from inland_empire.tools import RetrieveMemoryTool, ToolRegistry, WebSearchTool
 
-logger = logging.getLogger("InlandEmpire.Graph")
+logger = logging.getLogger(__name__)
 
 
 def build_graph(

@@ -1,11 +1,11 @@
 import json
 
-from inland_empire.agent import ObservationResult
-from inland_empire.cli import (
+from inland_empire.adapters.http_common import (
     _content_with_image_description,
-    _print_result,
     _vision_payload,
 )
+from inland_empire.agent import ObservationResult
+from inland_empire.cli import _print_result
 from inland_empire.runtime.effects import EffectIntent
 
 
@@ -24,7 +24,7 @@ def test_content_with_image_description_noops_without_description():
 
 def test_vision_payload_uses_openai_compatible_shape(monkeypatch):
     monkeypatch.setattr(
-        "inland_empire.cli.llm_provider.provider_protocol",
+        "inland_empire.adapters.http_common.llm_provider.provider_protocol",
         lambda: "openai",
     )
 
@@ -32,7 +32,6 @@ def test_vision_payload_uses_openai_compatible_shape(monkeypatch):
         model="vision-model",
         prompt="描述图片",
         image_data="data:image/png;base64,abc123",
-        raw_b64="abc123",
         max_tokens=400,
     )
 

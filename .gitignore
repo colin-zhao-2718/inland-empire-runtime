@@ -60,5 +60,8 @@ data/database/**
 # Local screenshots / browser artifacts
 output/
 
+# Local agent design audits
+.impeccable/
+
 # npx cache (sandbox workaround: npm can't write ~/.npm here)
 .npm-cache/

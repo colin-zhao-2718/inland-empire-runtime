@@ -4,7 +4,7 @@ import chromadb
 
 from inland_empire.logic.generate_thought_images import run_definition_driven_generation
 from inland_empire.logic.thought_reference_seed import REFERENCE_COLLECTION_NAME
-from inland_empire.persistence import sqlite_store as database
+from inland_empire.persistence import runtime_store as database
 from tests.path_helpers import build_content_test_paths
 
 

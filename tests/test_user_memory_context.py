@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import pytest
 
-from inland_empire.persistence import sqlite_store as database
+from inland_empire.persistence import runtime_store as database
 
 
 def _load_context_module():

@@ -24,11 +24,21 @@ class TurnIntent(BaseModel):
 
 
 class InitialAgentState(BaseModel):
+    """Single source of truth for plain graph-state fields.
+
+    `core/state.py` derives the LangGraph `AgentState` TypedDict from this
+    model's `model_fields` (plus its own graph-only accumulator channels), so
+    the two schemas cannot drift. Fields listed in `CONSTRUCTOR_ONLY_FIELDS`
+    are validated here but never enter the graph state.
+    """
+
     turn_id: str = ""
     message: str
     chat_history: list[ChatHistoryEntry] = Field(default_factory=list)
     user_id: str
     pending_internalization_events: list[dict[str, Any]] = Field(default_factory=list)
+    # Constructor-only fields (below, `persona`) are validated at construction
+    # but never enter the LangGraph state — see CONSTRUCTOR_ONLY_FIELDS.
     history: list[Any] = Field(default_factory=list)
     agent_mode: str = "idle"
     env_context: dict[str, Any] = Field(default_factory=dict)
@@ -91,6 +101,11 @@ class InitialAgentState(BaseModel):
     investigation_response: str = ""
 
 
+# Pydantic fields that are validated at construction but never enter the
+# LangGraph state. `core/state.py` skips these when deriving AgentState.
+CONSTRUCTOR_ONLY_FIELDS: frozenset[str] = frozenset({"history", "persona"})
+
+
 def build_initial_agent_state(
     *,
     message: str,
@@ -135,7 +150,9 @@ def validate_carry_forward_schema_parity() -> list[str]:
 
     Empty list means parity; non-empty lists the exact fields that would be
     silently dropped by LangGraph or never seeded by InitialAgentState
-    (docs/product_direction.md §7.5).
+    (docs/product_direction.md §7.5). AgentState is derived from
+    InitialAgentState, so this is a redundant runtime guard against deleting a
+    carry field from the pydantic single source.
     """
     from inland_empire.core.state import CARRY_FORWARD_FIELDS, AgentState
 

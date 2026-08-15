@@ -17,7 +17,7 @@ from inland_empire.logic.research_resonance import (
     match_research_resonance,
     resonance_hit_count,
 )
-from inland_empire.persistence import sqlite_store as database
+from inland_empire.persistence import runtime_store as database
 from inland_empire.runtime.agent_runtime import AgentRuntime
 from tests.path_helpers import build_runtime_test_paths
 

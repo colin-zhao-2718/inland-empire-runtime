@@ -10,6 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
+from inland_empire.types import UserId, as_thought_id
+
 
 @dataclass
 class EffectIntent:
@@ -36,7 +38,7 @@ class EffectApplier(Protocol):
 class RuntimeStoreEffectApplier:
     """Apply graph effects to the selected runtime store with replay protection."""
 
-    def __init__(self, user_id: str):
+    def __init__(self, user_id: UserId):
         self.user_id = user_id
 
     def apply(self, effects: list[EffectIntent]) -> dict[str, Any]:
@@ -60,7 +62,7 @@ class RuntimeStoreEffectApplier:
 
             if effect.kind == "record_thought_activation":
                 result: Any = database.increment_user_thought_activation(
-                    effect.payload["user_thought_id"],
+                    as_thought_id(str(effect.payload["user_thought_id"])),
                     self.user_id,
                     idempotency_key=effect.idempotency_key,
                 )
@@ -71,7 +73,7 @@ class RuntimeStoreEffectApplier:
                 # save policy.
                 result = database.advance_thought_research(
                     self.user_id,
-                    effect.payload["user_thought_id"],
+                    as_thought_id(str(effect.payload["user_thought_id"])),
                     idempotency_key=effect.idempotency_key,
                 )
                 if result is None:
@@ -87,6 +89,6 @@ class RuntimeStoreEffectApplier:
         return results
 
 
-def build_idempotency_key(user_id: str, turn_id: str, effect_kind: str) -> str:
+def build_idempotency_key(user_id: UserId, turn_id: str, effect_kind: str) -> str:
     """Build a stable idempotency key for a turn-scoped effect."""
     return f"{user_id}:{turn_id}:{effect_kind}"

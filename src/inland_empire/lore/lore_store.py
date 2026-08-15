@@ -12,12 +12,14 @@ from typing import Any
 
 import chromadb
 
-from inland_empire.llm.client import get_chroma_embedding_function
-from inland_empire.llm.local_embedding import embedding_fingerprint
+from inland_empire.llm.local_embedding import (
+    embedding_fingerprint,
+    get_local_embedding_function,
+)
 from inland_empire.observability.trace_logging import log_trace, vector_trace_logger
 from inland_empire.settings import CHROMA_PATH
 
-logger = logging.getLogger("InlandEmpire.Lore")
+logger = logging.getLogger(__name__)
 
 
 class LoreStore:
@@ -38,7 +40,7 @@ class LoreStore:
         # Try to use the configured embeddings provider, fallback to Chroma default.
         self.embedding_function = None
         try:
-            self.embedding_function = get_chroma_embedding_function()
+            self.embedding_function = get_local_embedding_function()
         except Exception as e:
             logger.warning(
                 f"Failed to init configured embeddings: {e}. Using Chroma default."

@@ -4,7 +4,7 @@ from typing import Any
 
 from .connection import get_db
 
-logger = logging.getLogger("InlandEmpire.Database")
+logger = logging.getLogger(__name__)
 
 
 def get_runtime_metadata(key: str) -> str | None:

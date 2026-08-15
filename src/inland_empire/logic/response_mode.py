@@ -1,10 +1,14 @@
-import os
 import re
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from inland_empire.llm.client import extract_structured
+from inland_empire.config import dynamic_response_mode_enabled
+from inland_empire.llm.structured import extract_structured
+from inland_empire.logic.skills_router import (
+    background_anchor_skills,
+    background_chorus_skills,
+)
 from inland_empire.prompts.analysis import ANALYZE_RESPONSE_MODE_PROMPT
 
 QUESTION_HINTS = ("?", "？", "吗", "呢", "是否")
@@ -167,11 +171,7 @@ def analyze_response_mode(message: str) -> ResponseAnalysis:
     # contracts. Keep the deterministic path as the production default; an LLM
     # classifier can still be enabled for experiments without adding a blocking
     # network hop to every turn.
-    if os.getenv("LLM_DYNAMIC_RESPONSE_MODE", "0").strip().lower() not in {
-        "1",
-        "true",
-        "yes",
-    }:
+    if not dynamic_response_mode_enabled():
         return _analyze_response_mode_heuristic(message)
     llm_analysis = _analyze_response_mode_with_llm(message)
     if llm_analysis is not None:
@@ -259,8 +259,8 @@ def _analyze_response_mode_with_llm(message: str) -> ResponseAnalysis | None:
     )
     time_sensitivity = "high" if result.get("time_sensitivity") == "high" else "low"
 
-    preferred_skills = _preferred_anchor_skills(background_types)
-    preferred_chorus_skills = _preferred_chorus_skills(background_types)
+    preferred_skills = background_anchor_skills(background_types)
+    preferred_chorus_skills = background_chorus_skills(background_types)
 
     return ResponseAnalysis(
         response_mode=response_mode,
@@ -299,8 +299,8 @@ def _analyze_response_mode_heuristic(message: str) -> ResponseAnalysis:
     direct_answer_required = needs_background or has_question_form
     disable_lore_context = needs_background
 
-    preferred_skills = _preferred_anchor_skills(background_types)
-    preferred_chorus_skills = _preferred_chorus_skills(background_types)
+    preferred_skills = background_anchor_skills(background_types)
+    preferred_chorus_skills = background_chorus_skills(background_types)
 
     return ResponseAnalysis(
         response_mode=response_mode,
@@ -327,26 +327,6 @@ def _infer_background_types(signals: list[str], text: str, lowered: str) -> list
         background_types.append("geography")
 
     return _dedupe(background_types)
-
-
-def _preferred_anchor_skills(background_types: list[str]) -> list[str]:
-    if "weather" in background_types or "environment" in background_types:
-        return ["Encyclopedia", "Shivers"]
-    if "travel" in background_types or "risk" in background_types:
-        return ["Encyclopedia", "Logic"]
-    if "history" in background_types:
-        return ["Encyclopedia"]
-    return ["Encyclopedia", "Logic"]
-
-
-def _preferred_chorus_skills(background_types: list[str]) -> list[str]:
-    if "travel" in background_types or "risk" in background_types:
-        return ["Half Light", "Inland Empire", "Endurance", "Volition"]
-    if "weather" in background_types or "environment" in background_types:
-        return ["Inland Empire", "Composure"]
-    if "history" in background_types:
-        return ["Conceptualization", "Rhetoric"]
-    return ["Volition", "Inland Empire"]
 
 
 def _looks_practical(text: str) -> bool:

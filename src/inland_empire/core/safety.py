@@ -6,10 +6,10 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from inland_empire.llm.client import extract_structured
+from inland_empire.llm.structured import extract_structured
 from inland_empire.prompts.common import PromptSpec
 
-logger = logging.getLogger("InlandEmpire.Core.Safety")
+logger = logging.getLogger(__name__)
 
 Severity = Literal["none", "distress", "high_risk", "critical"]
 StyleMode = Literal["normal", "softened", "restricted", "crisis"]

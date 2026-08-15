@@ -3,11 +3,11 @@ import logging
 import uuid
 
 from inland_empire.core.psyche_model import Thought, ThoughtState, UserPsyche
-from inland_empire.llm.client import aextract_structured, extract_structured
+from inland_empire.llm.structured import aextract_structured, extract_structured
 from inland_empire.prompts.thoughts import THOUGHT_ENRICHMENT_PROMPT
 from inland_empire.utils.thought_identity import stable_thought_id
 
-logger = logging.getLogger("InlandEmpire.Logic.Cabinet")
+logger = logging.getLogger(__name__)
 
 
 class ThoughtSynthesizer:
@@ -166,7 +166,9 @@ class ThoughtCabinet:
                     return []
 
                 # 异步生成配图（可选）
-                from inland_empire.llm.client import generate_thought_image
+                from inland_empire.logic.generate_thought_images import (
+                    generate_thought_image,
+                )
 
                 image_path = f"data/images/thought_{new_thought.id}.png"
                 await asyncio.to_thread(

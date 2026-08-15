@@ -318,7 +318,7 @@ async def test_planner_timeout_returns_a_fallback_state(monkeypatch):
         await asyncio.sleep(1)
 
     monkeypatch.setattr(
-        "inland_empire.core.nodes.planning.PLANNER_TIMEOUT_SECONDS", 0.01
+        "inland_empire.core.nodes.planning.planner_timeout_seconds", lambda: 0.01
     )
     monkeypatch.setattr(
         "inland_empire.core.nodes.planning.agenerate_structured", never_returns

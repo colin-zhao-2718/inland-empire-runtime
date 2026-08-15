@@ -24,7 +24,7 @@ from inland_empire.logic.thought_reference_seed import (
     collection_embedding_metadata,
 )
 from inland_empire.lore.lore_store import LoreStore
-from inland_empire.persistence import sqlite_store as database
+from inland_empire.persistence import runtime_store as database
 from inland_empire.settings import DATA_DIR, ensure_backend_on_path
 
 ensure_backend_on_path()

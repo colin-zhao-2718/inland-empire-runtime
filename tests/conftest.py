@@ -34,7 +34,7 @@ def _init_sqlite_schema():
     Local checkouts may already have an initialized data/database file, but a
     fresh clone has none; init_db() is idempotent (CREATE TABLE IF NOT EXISTS).
     """
-    from inland_empire.persistence import sqlite_store as database
+    from inland_empire.persistence import runtime_store as database
 
     database.init_db()
     yield
@@ -42,7 +42,7 @@ def _init_sqlite_schema():
 
 @pytest.fixture
 def mock_db():
-    """模拟数据库操作"""
+    """Mock database operations for tests that do not touch the real store."""
     with (
         patch("inland_empire.persistence.runtime_store.get_user_profile") as mock_get,
         patch("inland_empire.persistence.runtime_store.update_user_profile") as mock_update,

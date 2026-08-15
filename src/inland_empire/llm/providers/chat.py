@@ -10,6 +10,10 @@ model names. Two wire protocols are supported:
 
 Configuration precedence: environment variables first, then an optional JSON
 config file (``llm_providers/byom.json``, or ``LLM_PROVIDER_CONFIG``).
+
+The API key can be supplied inline in the JSON (``api_key``) or by reference
+(``api_key_env`` — the name of an env var holding the key). Prefer the
+``api_key_env`` reference form so secrets never live in tracked JSON.
 """
 
 from __future__ import annotations
@@ -23,6 +27,9 @@ from urllib.parse import urlsplit, urlunsplit
 
 from dotenv import load_dotenv
 
+from inland_empire.config import (
+    search_trusted_domains as _config_search_trusted_domains,
+)
 from inland_empire.settings import ENV_PATH, PROJECT_ROOT
 
 load_dotenv(dotenv_path=ENV_PATH)
@@ -157,6 +164,9 @@ def _env_json(name: str) -> Any:
 
 
 def _env_bool(name: str) -> bool | None:
+    # Deliberately NOT inland_empire.config._env_bool: that helper takes a
+    # default and raises ConfigError, whereas provider reasoning flags need
+    # tri-state (None when unset) and ValueError on bad input.
     raw = os.getenv(name, "").strip().lower()
     if not raw:
         return None
@@ -168,6 +178,8 @@ def _env_bool(name: str) -> bool | None:
 
 
 def _coerce_bool(value: Any, field_name: str) -> bool:
+    # Operates on provider-JSON values (not env), so it stays local; the env
+    # bool coercion lives in inland_empire.config._env_bool.
     if isinstance(value, bool):
         return value
     if isinstance(value, str):
@@ -180,6 +192,7 @@ def _coerce_bool(value: Any, field_name: str) -> bool:
 
 
 def _coerce_provider_bool(value: Any, field_name: str) -> bool:
+    # Same reasoning as _coerce_bool: JSON-value coercion, not env coercion.
     if isinstance(value, bool):
         return value
     if isinstance(value, str):
@@ -192,6 +205,9 @@ def _coerce_provider_bool(value: Any, field_name: str) -> bool:
 
 
 def _env_int(name: str) -> int | None:
+    # Deliberately NOT inland_empire.config._env_int: that helper takes a
+    # default and raises ConfigError; provider reasoning max_tokens needs
+    # tri-state (None when unset) and ValueError on bad input.
     raw = os.getenv(name, "").strip()
     if not raw:
         return None
@@ -348,9 +364,19 @@ def embeddings_url() -> str:
 
 
 def api_key() -> str:
+    """Resolve the provider API key.
+
+    Precedence: ``LLM_API_KEY`` env, then inline ``api_key``/``key`` in the
+    provider JSON, then a secrets-by-reference ``api_key_env`` JSON key (the
+    name of an env var holding the key; an unset referenced var resolves to an
+    empty string, matching the missing-key behavior), then OpenRouter's key
+    env vars, then an empty string for local endpoints.
+    """
     key = _env_first("LLM_API_KEY")
     if not key:
         key = _config_first("api_key", "key")
+    if not key:
+        key = _api_key_from_env_reference()
     if not key and provider_name() == "openrouter":
         key = _env_first("OPEN_ROUTER_API_KEY", "OPENROUTER_API_KEY")
     if not key:
@@ -362,9 +388,17 @@ def api_key() -> str:
         except ValueError:
             pass
         raise ValueError(
-            "Missing LLM API key. Set LLM_API_KEY (or api_key in the provider JSON)."
+            "Missing LLM API key. Set LLM_API_KEY (or api_key / api_key_env "
+            "in the provider JSON)."
         )
     return key
+
+
+def _api_key_from_env_reference() -> str:
+    env_name = _config_first("api_key_env")
+    if not env_name:
+        return ""
+    return _env_first(env_name)
 
 
 def _is_local_url(url: str) -> bool:
@@ -530,7 +564,6 @@ def workflow_path() -> Path | None:
 
 
 def search_trusted_domains() -> list[str]:
-    extra = os.getenv("SEARCH_TRUSTED_DOMAINS", "").strip()
-    if not extra:
-        return []
-    return [d.strip().lower() for d in extra.split(",") if d.strip()]
+    # Single home for this env var is inland_empire.config; keep this public
+    # alias so chat.py's call surface stays unchanged.
+    return _config_search_trusted_domains()

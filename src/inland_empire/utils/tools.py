@@ -3,7 +3,7 @@ import math
 
 from langchain_core.tools import tool
 
-logger = logging.getLogger("InlandEmpire.Tools")
+logger = logging.getLogger(__name__)
 
 
 @tool

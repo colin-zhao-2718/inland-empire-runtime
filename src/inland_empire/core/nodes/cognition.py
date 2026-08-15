@@ -1,17 +1,25 @@
 import asyncio
 import json
 import logging
-import os
 import re
 from typing import Any
 
 from pydantic import BaseModel, Field
 
+from inland_empire.config import dynamic_lore_rag_enabled
 from inland_empire.core.dice import DiceRoll
 from inland_empire.core.psyche_model import UserPsyche
+from inland_empire.core.response_language import (
+    response_language,
+    response_language_instruction,
+)
 from inland_empire.core.state import AgentState, InternalMonologue
-from inland_empire.llm.client import agenerate_structured, agenerate_with_tools
-from inland_empire.logic.skills_router import route_skills
+from inland_empire.llm.structured import agenerate_structured, agenerate_with_tools
+from inland_empire.logic.skills_router import (
+    background_anchor_skills,
+    background_chorus_skills,
+    route_skills,
+)
 from inland_empire.lore.lore_store import LoreStore
 from inland_empire.persona.skills_library import get_skill_definition
 from inland_empire.prompts.cognition import (
@@ -26,7 +34,7 @@ from inland_empire.prompts.cognition import (
 from inland_empire.utils.tools import logical_calculator
 from inland_empire.utils.weather import get_weather_and_time
 
-logger = logging.getLogger("InlandEmpire.Nodes.Cognition")
+logger = logging.getLogger(__name__)
 
 DISTRESS_BLOCKED_SKILLS = {
     "Authority",
@@ -55,13 +63,17 @@ class AnchorSkillOutput(BaseModel):
         description="支撑判断的原因列表，最多 3 条。",
     )
     uncertainty: str = Field(description="仍然存在的不确定性。没有则留空。")
-    voice_line: str = Field(description="以该技能口吻说出的、可直接发到中文评论区的中等长度评论；贴住原帖内容，固定 3 句，每句至少 20 个汉字。")
+    voice_line: str = Field(
+        description="以该技能口吻说出的、可直接发到中文评论区的中等长度评论；贴住原帖内容，固定 3 句，每句至少 20 个汉字。"
+    )
     intent: str = Field(description="这一段话背后的隐藏动机。")
 
 
 class ChorusSkillOutput(BaseModel):
     confidence: float = Field(description="0.0-1.0。对当前情绪表达的主观置信度。")
-    voice_line: str = Field(description="以该技能口吻说出的、可直接发到中文评论区的中等长度评论；贴住原帖内容，固定 3 句，每句至少 20 个汉字。")
+    voice_line: str = Field(
+        description="以该技能口吻说出的、可直接发到中文评论区的中等长度评论；贴住原帖内容，固定 3 句，每句至少 20 个汉字。"
+    )
     intent: str = Field(description="这一段话背后的隐藏动机。")
     emotional_function: str = Field(
         description="该声音承担的情绪功能，例如恐惧、诱惑、场景化、挑战。"
@@ -77,8 +89,55 @@ class FreeformSkillOutput(BaseModel):
         description="支撑判断的原因列表。没有则返回空数组。",
     )
     uncertainty: str = Field(description="仍然存在的不确定性。没有则留空。")
-    voice_line: str = Field(description="以该技能口吻说出的、可直接发到中文评论区的中等长度评论；贴住原帖内容，固定 3 句，每句至少 20 个汉字。")
+    voice_line: str = Field(
+        description="以该技能口吻说出的、可直接发到中文评论区的中等长度评论；贴住原帖内容，固定 3 句，每句至少 20 个汉字。"
+    )
     intent: str = Field(description="这一段话背后的隐藏动机。")
+
+
+class EnglishAnchorSkillOutput(BaseModel):
+    confidence: float = Field(description="Subjective confidence from 0.0 to 1.0.")
+    world_claim: str = Field(description="A supported claim about the world, or empty.")
+    judgment: str = Field(description="A clear judgment, or empty.")
+    reasons: list[str] = Field(
+        default_factory=list, description="Up to three supporting reasons."
+    )
+    uncertainty: str = Field(description="Remaining uncertainty, or empty.")
+    voice_line: str = Field(
+        description="Exactly three medium-length English sentences in this skill's voice, grounded in the user's specific input."
+    )
+    intent: str = Field(
+        description="The hidden motive behind this response, in English."
+    )
+
+
+class EnglishChorusSkillOutput(BaseModel):
+    confidence: float = Field(description="Subjective confidence from 0.0 to 1.0.")
+    voice_line: str = Field(
+        description="Exactly three medium-length English sentences in this skill's voice, grounded in the user's specific input."
+    )
+    intent: str = Field(
+        description="The hidden motive behind this response, in English."
+    )
+    emotional_function: str = Field(
+        description="The emotional function of this voice, in English."
+    )
+
+
+class EnglishFreeformSkillOutput(BaseModel):
+    confidence: float = Field(description="Subjective confidence from 0.0 to 1.0.")
+    world_claim: str = Field(description="A supported claim about the world, or empty.")
+    judgment: str = Field(description="A clear judgment, or empty.")
+    reasons: list[str] = Field(
+        default_factory=list, description="Supporting reasons, or an empty list."
+    )
+    uncertainty: str = Field(description="Remaining uncertainty, or empty.")
+    voice_line: str = Field(
+        description="Exactly three medium-length English sentences in this skill's voice, grounded in the user's specific input."
+    )
+    intent: str = Field(
+        description="The hidden motive behind this response, in English."
+    )
 
 
 async def route_skills_node(state: AgentState, *, user_psyche: UserPsyche) -> dict:
@@ -160,7 +219,9 @@ async def _simulate_skill(
         "observations": observations,
         "response_mode": state.get("response_mode"),
         "direct_answer_required": state.get("direct_answer_required"),
-        "disable_lore_context": True if not grounded_mode else state.get("disable_lore_context"),
+        "disable_lore_context": True
+        if not grounded_mode
+        else state.get("disable_lore_context"),
         "background_context": state.get("background_context", {}),
         "memory_context": format_compact_memory_context(
             state.get("user_memory_context")
@@ -332,9 +393,14 @@ async def _simulate_grounded_skill(
         memory_context_block=context.get("memory_context", ""),
         environment_json=environment_json,
         internalization_block=context.get("internalization_block", ""),
-    )
+    ) + response_language_instruction(state)
 
-    schema = AnchorSkillOutput if role == "anchor" else ChorusSkillOutput
+    if response_language(state) == "en":
+        schema = (
+            EnglishAnchorSkillOutput if role == "anchor" else EnglishChorusSkillOutput
+        )
+    else:
+        schema = AnchorSkillOutput if role == "anchor" else ChorusSkillOutput
     chat_history = [
         msg for msg in state.get("chat_history", []) if msg.get("role") == "user"
     ]
@@ -358,7 +424,7 @@ async def _simulate_grounded_skill(
             result = await agenerate_structured(
                 retry_prompt,
                 state["message"],
-                AnchorSkillOutput,
+                schema,
                 context,
                 chat_history,
                 use_fast_first=True,
@@ -388,11 +454,7 @@ async def _simulate_freeform_skill(
     skill_def = get_skill_definition(skill_name)
     check_status = "成功" if roll.success else "失败"
     original_lore = ""
-    if os.getenv("ENABLE_DYNAMIC_LORE_RAG", "0").strip().lower() in {
-        "1",
-        "true",
-        "yes",
-    }:
+    if dynamic_lore_rag_enabled():
         try:
             lore_store = LoreStore()
             rag_matches = lore_store.query(
@@ -418,14 +480,23 @@ async def _simulate_freeform_skill(
         skill_system_prompt=skill_def.system_prompt,
         memory_context_block=context.get("memory_context", ""),
         internalization_block=context.get("internalization_block", ""),
+    ) + response_language_instruction(state)
+    freeform_schema = (
+        EnglishFreeformSkillOutput
+        if response_language(state) == "en"
+        else FreeformSkillOutput
     )
 
-    if roll.success and skill_name == "Logic" and _should_use_logic_tools(state["message"]):
+    if (
+        roll.success
+        and skill_name == "Logic"
+        and _should_use_logic_tools(state["message"])
+    ):
         result = await agenerate_with_tools(
             combined_prompt,
             state["message"],
             [logical_calculator],
-            FreeformSkillOutput,
+            freeform_schema,
             context,
             state.get("chat_history"),
             use_fast_first=True,
@@ -440,11 +511,11 @@ async def _simulate_freeform_skill(
                 context.get("memory_context", ""),
                 original_lore,
                 internalization_block=context.get("internalization_block", ""),
-            )
+            ) + response_language_instruction(state)
         result = await agenerate_structured(
             system_prompt,
             state["message"],
-            FreeformSkillOutput,
+            freeform_schema,
             context,
             state.get("chat_history"),
             use_fast_first=True,
@@ -543,13 +614,17 @@ def _needs_freeform_model_retry(result: dict | None) -> bool:
     voice_line = str(payload.get("voice_line") or "").strip()
     judgment = str(payload.get("judgment") or "").strip()
     world_claim = str(payload.get("world_claim") or "").strip()
-    reasons = [str(item).strip() for item in payload.get("reasons", []) if str(item).strip()]
+    reasons = [
+        str(item).strip() for item in payload.get("reasons", []) if str(item).strip()
+    ]
     return not any((voice_line, judgment, world_claim, reasons))
 
 
 def _is_social_comment_request(state: AgentState) -> bool:
     env_context = state.get("env_context") or {}
-    platform = str(env_context.get("platform") or env_context.get("source") or "").lower()
+    platform = str(
+        env_context.get("platform") or env_context.get("source") or ""
+    ).lower()
     return platform in {"xiaoheihe", "reddit", "twitter", "x", "weibo", "bilibili"}
 
 
@@ -561,7 +636,9 @@ def _needs_freeform_length_retry(result: dict | None) -> bool:
     return len(signal_chars) < 55
 
 
-def _build_freeform_length_retry_prompt(system_prompt: str, previous_voice_line: str) -> str:
+def _build_freeform_length_retry_prompt(
+    system_prompt: str, previous_voice_line: str
+) -> str:
     return (
         f"{system_prompt}\n\n"
         f"上一版 voice_line 太短：{previous_voice_line}\n"
@@ -576,12 +653,7 @@ def _select_anchor_skills(state: AgentState) -> list[str]:
     background_types = state.get("background_types", [])
     anchors = list(state.get("recommended_anchor_skills", []))
     if not anchors:
-        if "weather" in background_types or "environment" in background_types:
-            anchors = ["Encyclopedia", "Shivers"]
-        elif "travel" in background_types or "risk" in background_types:
-            anchors = ["Encyclopedia", "Logic"]
-        else:
-            anchors = ["Encyclopedia"]
+        anchors = background_anchor_skills(background_types)
     return _dedupe(anchors)[:2]
 
 
@@ -589,14 +661,7 @@ def _select_chorus_skills(state: AgentState) -> list[str]:
     background_types = state.get("background_types", [])
     chorus = list(state.get("suggested_chorus_skills", []))
     if not chorus:
-        if "travel" in background_types or "risk" in background_types:
-            chorus = ["Half Light", "Inland Empire", "Endurance"]
-        elif "weather" in background_types or "environment" in background_types:
-            chorus = ["Inland Empire", "Composure"]
-        elif "history" in background_types:
-            chorus = ["Conceptualization", "Rhetoric"]
-        else:
-            chorus = ["Volition", "Inland Empire"]
+        chorus = background_chorus_skills(background_types)
     return _dedupe(chorus)[:3]
 
 

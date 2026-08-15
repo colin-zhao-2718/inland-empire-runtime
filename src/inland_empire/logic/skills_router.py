@@ -1,15 +1,47 @@
 import logging
-import os
 
+from inland_empire.config import dynamic_skill_routing_enabled
 from inland_empire.core.psyche_model import UserPsyche
-from inland_empire.llm.client import extract_structured
+from inland_empire.llm.structured import extract_structured
 from inland_empire.persona.skills_library import SKILLS
 from inland_empire.prompts.cognition import (
     SKILLS_ROUTER_PROMPT,
     format_compact_memory_context,
 )
 
-logger = logging.getLogger("InlandEmpire.Logic.Router")
+logger = logging.getLogger(__name__)
+
+DEFAULT_POLYPHONY = ["Logic", "Volition", "Inland Empire"]
+
+
+def background_anchor_skills(background_types: list[str]) -> list[str]:
+    """Canonical preferred anchor skills for a background-type signal set.
+
+    Single owner of the background → preferred-skill mapping; consumed by the
+    cognition node's fallback and the response-mode analysis.
+    """
+    if "weather" in background_types or "environment" in background_types:
+        return ["Encyclopedia", "Shivers"]
+    if "travel" in background_types or "risk" in background_types:
+        return ["Encyclopedia", "Logic"]
+    if "history" in background_types:
+        return ["Encyclopedia"]
+    return ["Encyclopedia"]
+
+
+def background_chorus_skills(background_types: list[str]) -> list[str]:
+    """Canonical preferred chorus skills for a background-type signal set.
+
+    The travel/risk entry lists four skills; consumers apply their own caps
+    (the cognition node keeps at most three).
+    """
+    if "travel" in background_types or "risk" in background_types:
+        return ["Half Light", "Inland Empire", "Endurance", "Volition"]
+    if "weather" in background_types or "environment" in background_types:
+        return ["Inland Empire", "Composure"]
+    if "history" in background_types:
+        return ["Conceptualization", "Rhetoric"]
+    return ["Volition", "Inland Empire"]
 
 
 async def route_skills(
@@ -18,11 +50,7 @@ async def route_skills(
     chat_history: list[dict] | None = None,
     user_memory_context: dict | None = None,
 ) -> list[str]:
-    if os.getenv("LLM_DYNAMIC_SKILL_ROUTING", "0").strip().lower() not in {
-        "1",
-        "true",
-        "yes",
-    }:
+    if not dynamic_skill_routing_enabled():
         return _deterministic_skill_route(user_message)
     skills_text = ""
     for s in SKILLS:
@@ -49,7 +77,7 @@ async def route_skills(
     )
 
     # Default polyphonic set for when LLM routing under-performs
-    default_polyphony = ["Logic", "Volition", "Inland Empire"]
+    default_polyphony = DEFAULT_POLYPHONY
 
     try:
         result = extract_structured("", prompt)

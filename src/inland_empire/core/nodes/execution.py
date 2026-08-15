@@ -17,7 +17,7 @@ from inland_empire.core.state import AgentState
 from inland_empire.tools.base import Evidence, ExecutionBudget, ToolResult
 from inland_empire.tools.registry import ToolRegistry
 
-logger = logging.getLogger("InlandEmpire.Nodes.Execution")
+logger = logging.getLogger(__name__)
 
 
 async def execute_plan_node(

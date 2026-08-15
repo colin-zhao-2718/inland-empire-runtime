@@ -16,7 +16,7 @@ from inland_empire.observability.trace_logging import log_trace, vector_trace_lo
 from inland_empire.persistence import runtime_store as database
 from inland_empire.runtime.effects import EffectIntent, build_idempotency_key
 
-logger = logging.getLogger("InlandEmpire.Nodes.ResearchResonance")
+logger = logging.getLogger(__name__)
 
 
 def research_resonance_node(state: AgentState) -> dict:

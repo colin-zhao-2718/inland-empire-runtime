@@ -1,10 +1,16 @@
 """Runtime persistence boundary.
 
 The Postgres backend was removed (decision 2026-08-14, see
-docs/product_direction.md): the runtime is local-first. `DATABASE_BACKEND` is
-accepted for compatibility — "auto" and "sqlite" both select the SQLite
-facade (`persistence.sqlite_store`); "postgres" raises. Vector layer is always
-Chroma.
+docs/product_direction.md §10): the runtime is local-first. `DATABASE_BACKEND`
+is accepted for compatibility — "auto" and "sqlite" both select SQLite;
+"postgres" raises. The vector layer is always Chroma.
+
+This module explicitly re-exports the SQLite barrel (`persistence.sqlite`) so
+the interface is visible to type checkers, grep, and IDE navigation. There is
+no dynamic `__getattr__` forwarding and no facade layer: the implementation
+lives directly under `persistence/sqlite/`. A guardrail test
+(`tests/test_persistence_boundary.py`) fails if the barrel grows a name this
+module forgets to re-export.
 """
 
 from __future__ import annotations
@@ -12,26 +18,117 @@ from __future__ import annotations
 import logging
 import os
 from types import ModuleType
-from typing import Any
 
 from inland_empire.settings import (
     SUPPORTED_BACKENDS,
     RuntimeStoreConfigurationError,
 )
 
-from . import sqlite_store
+from .sqlite import (
+    DB_PATH,
+    acknowledge_internalization_events,
+    advance_thought_research,
+    clear_chat_history,
+    create_user,
+    create_user_thought,
+    derive_is_activatable,
+    find_game_seeded_thought_definition,
+    get_chat_history,
+    get_db,
+    get_message_by_id,
+    get_previous_user_message,
+    get_runtime_metadata,
+    get_runtime_metadata_json,
+    get_runtime_thought_payload,
+    get_thought_definition,
+    get_user_by_username,
+    get_user_profile,
+    increment_skill_usage,
+    increment_user_thought_activation,
+    list_current_entry_memories,
+    list_current_slot_memories,
+    list_eligible_user_thought_ids,
+    list_pending_internalization_events,
+    list_researching_user_thought_ids,
+    list_slot_memories,
+    list_unsummarized_user_messages,
+    list_user_runtime_thought_payloads,
+    list_user_skill_stats,
+    mark_memory_window_summarized,
+    merge_user_memory_candidates,
+    merge_user_memory_slot_candidates,
+    remove_thought,
+    rollback_messages,
+    save_message,
+    set_db_path,
+    set_runtime_metadata,
+    set_runtime_metadata_json,
+    sync_user_thought_runtime_payloads,
+    update_last_login,
+    update_message_content,
+    update_user_profile,
+    update_user_thoughts,
+    upsert_memory_checkpoint_for_user_turn,
+    upsert_thought_definition,
+    upsert_user_skill_stats,
+)
 
-logger = logging.getLogger("InlandEmpire.RuntimeStore")
+logger = logging.getLogger(__name__)
 
-
-# Re-export for backward compatibility.
 __all__ = [
+    "DB_PATH",
     "RuntimeStoreConfigurationError",
     "SUPPORTED_BACKENDS",
+    "acknowledge_internalization_events",
     "active_backend",
+    "advance_thought_research",
+    "clear_chat_history",
     "configured_backend",
+    "create_user",
+    "create_user_thought",
+    "derive_is_activatable",
+    "find_game_seeded_thought_definition",
+    "get_chat_history",
+    "get_db",
+    "get_message_by_id",
+    "get_previous_user_message",
+    "get_runtime_metadata",
+    "get_runtime_metadata_json",
+    "get_runtime_thought_payload",
+    "get_store",
+    "get_thought_definition",
+    "get_user_by_username",
+    "get_user_profile",
+    "increment_skill_usage",
+    "increment_user_thought_activation",
     "init_db",
+    "list_current_entry_memories",
+    "list_current_slot_memories",
+    "list_eligible_user_thought_ids",
+    "list_pending_internalization_events",
+    "list_researching_user_thought_ids",
+    "list_slot_memories",
+    "list_unsummarized_user_messages",
+    "list_user_runtime_thought_payloads",
+    "list_user_skill_stats",
+    "mark_memory_window_summarized",
+    "merge_user_memory_candidates",
+    "merge_user_memory_slot_candidates",
+    "remove_thought",
+    "rollback_messages",
     "runtime_backend_name",
+    "save_message",
+    "set_db_path",
+    "set_runtime_metadata",
+    "set_runtime_metadata_json",
+    "sync_user_thought_runtime_payloads",
+    "update_last_login",
+    "update_message_content",
+    "update_user_profile",
+    "update_user_thoughts",
+    "upsert_memory_checkpoint_for_user_turn",
+    "upsert_thought_definition",
+    "upsert_user_skill_stats",
     "vector_backend_name",
 ]
 
@@ -62,7 +159,9 @@ def get_store() -> ModuleType:
     # validate the configured backend on every store access so misconfiguration
     # (e.g. the removed "postgres" value) fails loudly
     configured_backend()
-    return sqlite_store
+    from . import sqlite
+
+    return sqlite
 
 
 def runtime_backend_name() -> str:
@@ -73,9 +172,7 @@ def vector_backend_name() -> str:
     return "chroma"
 
 
-def __getattr__(name: str) -> Any:
-    return getattr(get_store(), name)
-
-
 def init_db() -> None:
+    # routed through get_store() so misconfiguration fails loudly, matching the
+    # behavior of every other runtime call
     return get_store().init_db()

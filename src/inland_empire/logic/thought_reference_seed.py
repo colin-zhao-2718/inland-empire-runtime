@@ -1,9 +1,14 @@
 import json
+import logging
 from pathlib import Path
 from typing import Any
 
 import chromadb
 
+from inland_empire.errors import (
+    REFERENCE_CORPUS_DELETE_FAILED,
+    VECTOR_OPERATION_FAILED,
+)
 from inland_empire.llm.local_embedding import embedding_fingerprint
 from inland_empire.persistence import runtime_store as database
 from inland_empire.utils.thought_identity import (
@@ -13,6 +18,8 @@ from inland_empire.utils.thought_identity import (
     stable_thought_id,
     thought_image_filename,
 )
+
+logger = logging.getLogger(__name__)
 
 REFERENCE_COLLECTION_NAME = "thought_reference_corpus"
 EMBEDDING_FINGERPRINT_METADATA_KEY = "embedding_fingerprint_json"
@@ -167,7 +174,16 @@ def rebuild_reference_corpus(
             REFERENCE_COLLECTION_NAME,
             embedding_function=embedding_function,
         )
-    except Exception:
+    except ValueError:
+        # Chroma raises ValueError for a missing collection — a normal
+        # pre-bootstrap state.
+        existing_collection = None
+    except Exception as exc:
+        logger.warning(
+            "reference corpus probe degraded code=%s error=%s",
+            VECTOR_OPERATION_FAILED,
+            exc,
+        )
         existing_collection = None
 
     if existing_collection and not force:
@@ -186,8 +202,15 @@ def rebuild_reference_corpus(
 
     try:
         client.delete_collection(REFERENCE_COLLECTION_NAME)
-    except Exception:
+    except ValueError:
+        # deleting an already-missing collection is a no-op outcome
         pass
+    except Exception as exc:
+        logger.warning(
+            "reference corpus delete degraded code=%s error=%s",
+            REFERENCE_CORPUS_DELETE_FAILED,
+            exc,
+        )
 
     collection = client.create_collection(
         name=REFERENCE_COLLECTION_NAME,

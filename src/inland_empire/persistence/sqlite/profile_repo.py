@@ -20,7 +20,7 @@ from .user_thought_repo import (
     sync_user_thought_runtime_payloads,
 )
 
-logger = logging.getLogger("InlandEmpire.Database")
+logger = logging.getLogger(__name__)
 
 
 def get_user_profile(user_id: str) -> UserProfile | None:

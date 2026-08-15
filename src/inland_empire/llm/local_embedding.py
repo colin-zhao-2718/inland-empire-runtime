@@ -5,7 +5,7 @@ import requests
 
 from inland_empire.llm.providers import chat as llm_provider
 
-logger = logging.getLogger("InlandEmpire.LLM.Embeddings")
+logger = logging.getLogger(__name__)
 
 
 def embedding_fingerprint() -> dict[str, str]:

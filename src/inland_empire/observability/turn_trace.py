@@ -2,13 +2,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from inland_empire.llm.local_embedding import embedding_fingerprint
-from inland_empire.llm.providers import chat as llm_provider
-from inland_empire.persistence.runtime_store import (
-    runtime_backend_name,
-    vector_backend_name,
-)
-
 
 def format_turn_trace(trace: dict[str, Any]) -> str:
     """Render a compact, payload-free trace for CLI demos and debugging."""
@@ -74,7 +67,12 @@ def _one_line(value: Any, *, limit: int) -> str:
     return text if len(text) <= limit else f"{text[: limit - 1]}…"
 
 
-def build_turn_trace_base() -> dict[str, Any]:
+def build_turn_trace_base(
+    *,
+    provider: dict[str, Any] | None = None,
+    embedding: dict[str, Any] | None = None,
+    storage: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     return {
         "mode": "expressive",
         "plan": None,
@@ -88,18 +86,9 @@ def build_turn_trace_base() -> dict[str, Any]:
         },
         "effects": [],
         "fallback_reason": None,
-        "provider": {
-            "name": llm_provider.provider_name(),
-            "label": llm_provider.provider_label(),
-            "fast_chat_model": llm_provider.fast_chat_model(),
-            "heavy_chat_model": llm_provider.heavy_chat_model(),
-            "embedding_model": llm_provider.embedding_model(),
-        },
-        "embedding": embedding_fingerprint(),
-        "storage": {
-            "runtime_backend": runtime_backend_name(),
-            "vector_backend": vector_backend_name(),
-        },
+        "provider": provider or {},
+        "embedding": embedding or {},
+        "storage": storage or {},
         "thought_activation": {},
         "memory": {},
         "skills": {},

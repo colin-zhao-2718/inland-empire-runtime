@@ -12,9 +12,9 @@ from datetime import datetime
 from typing import Any
 
 from inland_empire.core.state import AgentState
-from inland_empire.llm.client import agenerate_response
+from inland_empire.llm.transport import agenerate_response
 
-logger = logging.getLogger("InlandEmpire.Nodes.Evidence")
+logger = logging.getLogger(__name__)
 
 
 # -- Evidence evaluation ---------------------------------------------------

@@ -5,7 +5,7 @@ import chromadb
 from inland_empire.llm.local_embedding import embedding_fingerprint
 from inland_empire.logic.reseed_thought_triggers import run_reseed
 from inland_empire.logic.thought_reference_seed import REFERENCE_COLLECTION_NAME
-from inland_empire.persistence import sqlite_store as database
+from inland_empire.persistence import runtime_store as database
 from inland_empire.runtime.readiness import check_runtime_readiness
 from inland_empire.utils.thought_identity import (
     build_thought_semantic_text,

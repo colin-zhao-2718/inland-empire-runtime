@@ -26,6 +26,8 @@ from langgraph.graph.state import CompiledStateGraph
 from inland_empire.core.graph import build_graph
 from inland_empire.core.psyche_model import UserPsyche, user_skill_stats_to_dict
 from inland_empire.core.state import CARRY_FORWARD_FIELDS
+from inland_empire.llm.local_embedding import embedding_fingerprint
+from inland_empire.llm.providers import chat as llm_provider
 from inland_empire.logic.response_mode import analyze_response_mode
 from inland_empire.logic.thought_cabinet import ThoughtCabinet
 from inland_empire.observability.trace_logging import get_request_id
@@ -33,10 +35,14 @@ from inland_empire.observability.turn_trace import (
     build_turn_trace_base,
     merge_turn_trace,
 )
+from inland_empire.persistence.runtime_store import (
+    runtime_backend_name,
+    vector_backend_name,
+)
 from inland_empire.runtime.effects import EffectIntent
 from inland_empire.schemas.state import build_initial_agent_state
 
-logger = logging.getLogger("InlandEmpire.Agent")
+logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -178,7 +184,20 @@ class AgentSession:
         request_id = get_request_id()
         turn_id = request_id if request_id and request_id != "-" else uuid4().hex
         initial_state["turn_id"] = turn_id
-        initial_state["turn_trace"] = build_turn_trace_base()
+        initial_state["turn_trace"] = build_turn_trace_base(
+            provider={
+                "name": llm_provider.provider_name(),
+                "label": llm_provider.provider_label(),
+                "fast_chat_model": llm_provider.fast_chat_model(),
+                "heavy_chat_model": llm_provider.heavy_chat_model(),
+                "embedding_model": llm_provider.embedding_model(),
+            },
+            embedding=embedding_fingerprint(),
+            storage={
+                "runtime_backend": runtime_backend_name(),
+                "vector_backend": vector_backend_name(),
+            },
+        )
         initial_state["turn_trace"]["turn_id"] = turn_id
         initial_state["turn_trace"]["memory"] = {
             "profile_slot_count": len(memory_context.get("profile_slots") or []),

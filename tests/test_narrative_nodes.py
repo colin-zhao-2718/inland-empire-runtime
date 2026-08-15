@@ -10,7 +10,7 @@ from inland_empire.core.nodes.narrative import (
 from inland_empire.core.nodes.thought_activation import thought_activation_node
 from inland_empire.core.psyche_model import Thought, ThoughtState, UserPsyche
 from inland_empire.logic.thought_cabinet import ThoughtCabinet
-from inland_empire.persistence import sqlite_store as database
+from inland_empire.persistence import runtime_store as database
 from inland_empire.prompts.narrative import build_freeform_synthesis_prompt
 from tests.path_helpers import build_runtime_test_paths
 

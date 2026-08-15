@@ -2,7 +2,7 @@ from pathlib import Path
 
 import chromadb
 
-from inland_empire.persistence import sqlite_store as database
+from inland_empire.persistence import runtime_store as database
 from scripts.audit_runtime_truth import (
     _group_legacy_dependencies,
     _scan_legacy_thought_trigger_dependencies,

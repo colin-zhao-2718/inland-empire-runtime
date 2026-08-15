@@ -29,7 +29,7 @@ from inland_empire.managers.agent_manager import SessionNotFoundError
 from inland_empire.persistence import runtime_store as database
 from inland_empire.runtime.effects import RuntimeStoreEffectApplier
 
-logger = logging.getLogger("InlandEmpire.AgentRuntime")
+logger = logging.getLogger(__name__)
 
 SavePolicy = Literal["ephemeral", "save"]
 
@@ -208,17 +208,19 @@ class AgentRuntime:
         RuntimeStoreEffectApplier(canonical_id).apply(result.effects)
 
         if user_msg_id:
-            try:
-                from inland_empire.logic.fact_memory import (
-                    run_post_persist_memory_pipeline,
-                )
+            from inland_empire.logic.fact_memory import (
+                run_post_persist_memory_pipeline,
+            )
 
-                run_post_persist_memory_pipeline(canonical_id, user_msg_id)
-            except Exception:
-                logger.exception(
-                    "Memory pipeline failed for user_id=%s message_id=%s",
+            outcome = run_post_persist_memory_pipeline(canonical_id, user_msg_id)
+            if not outcome.ok:
+                logger.warning(
+                    "Memory pipeline degraded for user_id=%s message_id=%s "
+                    "code=%s error_type=%s",
                     canonical_id,
                     user_msg_id,
+                    outcome.error_code,
+                    outcome.error_type,
                 )
 
         # Acknowledge surfaced events only after the whole turn is durable AND

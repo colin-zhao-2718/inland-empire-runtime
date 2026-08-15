@@ -1,8 +1,9 @@
 import logging
 
 from inland_empire.core.psyche_model import UserPsyche
+from inland_empire.core.response_language import response_language_instruction
 from inland_empire.core.state import AgentState
-from inland_empire.llm.client import agenerate_response
+from inland_empire.llm.transport import agenerate_response
 from inland_empire.logic.thought_cabinet import ThoughtCabinet
 from inland_empire.prompts.narrative import (
     build_freeform_synthesis_prompt,
@@ -12,7 +13,7 @@ from inland_empire.prompts.narrative import (
     format_compact_memory_context,
 )
 
-logger = logging.getLogger("InlandEmpire.Nodes.Narrative")
+logger = logging.getLogger(__name__)
 
 
 def thought_cabinet_node(
@@ -83,7 +84,9 @@ async def synthesis_node(state: AgentState, *, user_psyche: UserPsyche) -> dict:
         return {"response": "（你的大脑中一片寂静。）"}
 
     if state.get("needs_background"):
-        prompt = _grounded_synthesis_prompt(state, skill_outputs)
+        prompt = _grounded_synthesis_prompt(
+            state, skill_outputs
+        ) + response_language_instruction(state)
         response = await agenerate_response(
             prompt,
             state["message"],
@@ -104,7 +107,8 @@ async def synthesis_node(state: AgentState, *, user_psyche: UserPsyche) -> dict:
                 "Grounded synthesis looked assistant-formatted. Rewriting into staged prose."
             )
             response = await agenerate_response(
-                _grounded_rewrite_prompt(state, response),
+                _grounded_rewrite_prompt(state, response)
+                + response_language_instruction(state),
                 state["message"],
                 context={
                     "response_mode": "grounded",
@@ -126,14 +130,18 @@ async def synthesis_node(state: AgentState, *, user_psyche: UserPsyche) -> dict:
                 if item["skill_name"] != "Subconscious"
             ]
         )
-        prompt = build_freeform_synthesis_prompt(
-            monologues_str,
-            format_compact_memory_context(state.get("user_memory_context")),
-            direct_answer_required=bool(state.get("direct_answer_required")),
-            internalization_block=format_compact_internalization_events(
-                state.get("pending_internalization_events")
-            ),
-        ) + _safety_appendix(state)
+        prompt = (
+            build_freeform_synthesis_prompt(
+                monologues_str,
+                format_compact_memory_context(state.get("user_memory_context")),
+                direct_answer_required=bool(state.get("direct_answer_required")),
+                internalization_block=format_compact_internalization_events(
+                    state.get("pending_internalization_events")
+                ),
+            )
+            + _safety_appendix(state)
+            + response_language_instruction(state)
+        )
         response = await agenerate_response(
             prompt,
             state["message"],
@@ -145,7 +153,9 @@ async def synthesis_node(state: AgentState, *, user_psyche: UserPsyche) -> dict:
             use_fast_first=True,
         )
         if not response or "[ 信号丢失 ]" in response:
-            logger.warning("Freeform synthesis unavailable; using bounded local synthesis.")
+            logger.warning(
+                "Freeform synthesis unavailable; using bounded local synthesis."
+            )
             response = "\n\n".join(
                 str(item.get("content") or item.get("voice_line") or "").strip()
                 for item in skill_outputs[:2]

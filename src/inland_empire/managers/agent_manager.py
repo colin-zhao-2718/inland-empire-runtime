@@ -21,7 +21,7 @@ from inland_empire.logic.thought_cabinet import ThoughtCabinet
 from inland_empire.memory.vector_store import create_memory_store
 from inland_empire.persistence import runtime_store as database
 
-logger = logging.getLogger("InlandEmpire.AgentManager")
+logger = logging.getLogger(__name__)
 
 
 class SessionNotFoundError(Exception):

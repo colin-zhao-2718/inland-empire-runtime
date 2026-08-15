@@ -38,15 +38,3 @@ class BaseLLMClient(ABC):
         max_tokens: int,
     ) -> AsyncIterator[str]:
         raise NotImplementedError
-
-    @abstractmethod
-    def generate_image_once(
-        self,
-        *,
-        model: str,
-        prompt: str,
-        n: int,
-        size: str,
-        response_format: str,
-    ) -> dict[str, Any]:
-        raise NotImplementedError

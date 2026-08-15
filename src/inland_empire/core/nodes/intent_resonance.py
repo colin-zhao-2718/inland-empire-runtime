@@ -3,10 +3,10 @@ import logging
 from pydantic import BaseModel, Field
 
 from inland_empire.core.state import AgentState
-from inland_empire.llm.client import aextract_structured
+from inland_empire.llm.structured import aextract_structured
 from inland_empire.prompts.intent_resonance import build_intent_resonance_prompt
 
-logger = logging.getLogger("InlandEmpire.Nodes.IntentResonance")
+logger = logging.getLogger(__name__)
 
 
 class ResonanceResult(BaseModel):

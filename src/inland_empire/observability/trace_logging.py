@@ -1,8 +1,9 @@
 import json
 import logging
-import os
 from contextvars import ContextVar, Token
 from typing import Any
+
+from inland_empire.config import llm_trace_max_chars, trace_max_chars
 
 TRACE_LLM_LOGGER = "InlandEmpire.Trace.LLM"
 TRACE_TOOL_LOGGER = "InlandEmpire.Trace.Tool"
@@ -28,13 +29,8 @@ def reset_request_id(token: Token) -> None:
 
 def _trace_max_len(logger: logging.Logger | None = None) -> int:
     if logger and logger.name == TRACE_LLM_LOGGER:
-        raw = os.getenv("IE_LLM_TRACE_MAX_CHARS", "0")
-    else:
-        raw = os.getenv("IE_TRACE_MAX_CHARS", "1200")
-    try:
-        return int(raw)
-    except ValueError:
-        return 1200
+        return llm_trace_max_chars()
+    return trace_max_chars()
 
 
 def truncate_text(value: Any, max_len: int = 1200) -> Any:

@@ -27,8 +27,8 @@ if str(SRC_DIR) not in sys.path:
 
 from inland_empire.agent import AgentSession  # noqa: E402
 from inland_empire.core.psyche_model import BaseAttributes, UserPsyche  # noqa: E402
-from inland_empire.llm import client as llm_client  # noqa: E402
-from inland_empire.llm.client import aextract_structured  # noqa: E402
+from inland_empire.llm import transport as llm_client  # noqa: E402
+from inland_empire.llm.structured import aextract_structured  # noqa: E402
 from inland_empire.logic.thought_cabinet import ThoughtCabinet  # noqa: E402
 from inland_empire.persistence import runtime_store as database  # noqa: E402
 from inland_empire.tools import RetrieveMemoryTool, ToolRegistry  # noqa: E402

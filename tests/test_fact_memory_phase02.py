@@ -2,8 +2,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 
+from inland_empire.errors import MEMORY_PIPELINE_FAILED
 from inland_empire.logic.fact_memory import run_post_persist_memory_pipeline
-from inland_empire.persistence import sqlite_store as database
+from inland_empire.persistence import runtime_store as database
 
 
 def _create_user() -> str:
@@ -334,17 +335,16 @@ def test_extraction_failure_does_not_advance_checkpoint_or_idle_flush_marker(mon
 
     monkeypatch.setattr("inland_empire.logic.fact_memory.extract_structured", _boom)
 
-    try:
-        run_post_persist_memory_pipeline(
-            user_id=user_id, user_message_id=third_user_message_id
-        )
-        raised = False
-    except RuntimeError:
-        raised = True
+    # The pipeline reports failure as an orthogonal outcome — it never raises
+    # to the turn-persistence caller (errors.MEMORY_PIPELINE_FAILED contract).
+    outcome = run_post_persist_memory_pipeline(
+        user_id=user_id, user_message_id=third_user_message_id
+    )
+    assert outcome.ok is False
+    assert outcome.error_code == MEMORY_PIPELINE_FAILED
 
     checkpoint_after_failure = _checkpoint_state(user_id)
 
-    assert raised is True
     assert checkpoint_after_failure["last_summarized_message_id"] == checkpoint_before_failure[
         "last_summarized_message_id"
     ]

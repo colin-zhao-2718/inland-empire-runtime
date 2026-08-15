@@ -3,7 +3,7 @@ import logging
 
 import httpx
 
-logger = logging.getLogger("InlandEmpire.Weather")
+logger = logging.getLogger(__name__)
 
 
 async def get_weather_and_time(location: str = ""):

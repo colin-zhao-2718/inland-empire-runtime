@@ -10,18 +10,17 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import os
 from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from inland_empire.config import dynamic_planning_enabled, planner_timeout_seconds
 from inland_empire.core.state import AgentState
-from inland_empire.llm.client import agenerate_structured
-from inland_empire.settings import PLANNER_TIMEOUT_SECONDS
+from inland_empire.llm.structured import agenerate_structured
 from inland_empire.tools.registry import ToolRegistry
 
-logger = logging.getLogger("InlandEmpire.Nodes.Planning")
+logger = logging.getLogger(__name__)
 
 
 # -- Models ---------------------------------------------------------------
@@ -85,11 +84,7 @@ async def plan_investigation_node(
     if not current_date:
         current_date = datetime.now().astimezone().date().isoformat()
 
-    if os.getenv("LLM_DYNAMIC_PLANNING", "0").strip().lower() not in {
-        "1",
-        "true",
-        "yes",
-    }:
+    if not dynamic_planning_enabled():
         ambiguous = any(
             token in message.lower()
             for token in (
@@ -168,6 +163,7 @@ async def plan_investigation_node(
         context=context,
     )
 
+    timeout = planner_timeout_seconds()
     try:
         plan = await asyncio.wait_for(
             agenerate_structured(
@@ -183,10 +179,10 @@ async def plan_investigation_node(
                 temperature=0.2,
                 max_tokens=1024,
             ),
-            timeout=PLANNER_TIMEOUT_SECONDS,
+            timeout=timeout,
         )
     except TimeoutError:
-        logger.warning("Planner timed out after %.1fs", PLANNER_TIMEOUT_SECONDS)
+        logger.warning("Planner timed out after %.1fs", timeout)
         return {
             "investigation_plan": None,
             "plan_error": "planner_timeout",

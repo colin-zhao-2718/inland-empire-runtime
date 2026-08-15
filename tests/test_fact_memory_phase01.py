@@ -6,7 +6,7 @@ from inland_empire.logic.fact_memory import (
     extract_explicit_slot_memory_candidates,
     run_post_persist_memory_pipeline,
 )
-from inland_empire.persistence import sqlite_store as database
+from inland_empire.persistence import runtime_store as database
 
 
 def _create_user() -> str:
