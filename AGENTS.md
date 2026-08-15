@@ -32,7 +32,7 @@ results.
   psyche snapshot for the caller to persist.
 - `src/inland_empire/managers/agent_manager.py` — `AgentManager`.  Cached session lifecycle.
   Bootstraps personas from storage, repairs thought narratives from definitions,
-  syncs vector trigger indices.  Replaces the old web `SessionManager`.
+  syncs vector trigger indices.
 
 ## Thought / Vector Rules
 
@@ -94,4 +94,4 @@ find src/inland_empire scripts tests -name '*.py' -print | xargs .venv/bin/pytho
 - Preserve local dev support for Ollama + SQLite + Chroma.
 - For production work, prefer adding clean boundaries over hard-coding a deployment host.
 - The `AgentSession.observe()` contract is the stable API boundary — adapters
-  (CLI, MCP, web) consume it, they don't bypass it.
+  (CLI, MCP, and future thin adapters) consume it, they don't bypass it.

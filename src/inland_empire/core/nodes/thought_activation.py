@@ -1,5 +1,4 @@
 import logging
-import os
 
 from inland_empire.core.psyche_model import Thought, UserPsyche
 from inland_empire.core.state import AgentState
@@ -10,7 +9,6 @@ from inland_empire.runtime.effects import EffectIntent, build_idempotency_key
 
 logger = logging.getLogger("InlandEmpire.Nodes.ThoughtActivation")
 THOUGHT_TRIGGER_SCORE_THRESHOLD = 0.3
-LEGACY_THOUGHT_TRIGGER_DUAL_READ_ENV = "ENABLE_LEGACY_THOUGHT_TRIGGER_DUAL_READ"
 
 
 def thought_activation_node(
@@ -52,14 +50,6 @@ def thought_activation_node(
         user_id,
         eligible_user_thought_ids,
     )
-    _maybe_log_debug_legacy_dual_read_diff(
-        user_id=user_id,
-        message=message,
-        eligible_user_thought_ids=eligible_user_thought_ids,
-        new_result=result,
-        memory_store=memory_store,
-    )
-
     if not result or result["score"] < THOUGHT_TRIGGER_SCORE_THRESHOLD:
         trace_payload["thought_activation"]["selected"] = None
         trace_payload["thought_activation"]["result_score"] = (
@@ -176,76 +166,4 @@ def _same_runtime_thought(existing: Thought, payload: dict) -> bool:
             existing.id == payload.get("user_thought_id"),
             existing.name == payload.get("name"),
         ]
-    )
-
-
-def _log_dual_read_diff(
-    *,
-    user_id: str,
-    message: str,
-    eligible_user_thought_ids: list[str],
-    new_result: dict | None,
-    legacy_result: dict | None,
-) -> None:
-    mismatch_reason = None
-    if new_result and legacy_result and new_result["id"] != legacy_result["id"]:
-        mismatch_reason = "different_top_hit"
-    elif new_result and not legacy_result:
-        mismatch_reason = "legacy_miss"
-    elif legacy_result and not new_result:
-        mismatch_reason = "new_miss_or_threshold"
-
-    log_trace(
-        vector_trace_logger,
-        "thought_activation_dual_read_diff",
-        {
-            "user_id": user_id,
-            "message": message,
-            "eligible_user_thought_ids": eligible_user_thought_ids,
-            "new_hit_id": new_result["id"] if new_result else None,
-            "new_score": new_result["score"] if new_result else None,
-            "new_source_type": (
-                new_result.get("metadata", {}).get("source_type")
-                if new_result
-                else None
-            ),
-            "old_hit_id": legacy_result["id"] if legacy_result else None,
-            "old_score": legacy_result["score"] if legacy_result else None,
-            "old_source_type": (
-                legacy_result.get("metadata", {}).get("source_type")
-                if legacy_result
-                else None
-            ),
-            "mismatch_reason": mismatch_reason,
-        },
-    )
-
-
-def _legacy_dual_read_debug_enabled() -> bool:
-    return str(os.getenv(LEGACY_THOUGHT_TRIGGER_DUAL_READ_ENV, "")).strip().lower() in {
-        "1",
-        "true",
-        "yes",
-        "on",
-    }
-
-
-def _maybe_log_debug_legacy_dual_read_diff(
-    *,
-    user_id: str,
-    message: str,
-    eligible_user_thought_ids: list[str],
-    new_result: dict | None,
-    memory_store: ChromaMemoryStore,
-) -> None:
-    if not _legacy_dual_read_debug_enabled():
-        return
-
-    legacy_result = memory_store.query_thought_triggers(message, user_id)
-    _log_dual_read_diff(
-        user_id=user_id,
-        message=message,
-        eligible_user_thought_ids=eligible_user_thought_ids,
-        new_result=new_result,
-        legacy_result=legacy_result,
     )

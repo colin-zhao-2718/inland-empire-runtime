@@ -389,19 +389,15 @@ def test_thought_activation_node_uses_sqlite_truth_and_hydrates_runtime_payload(
                 "score": 0.93,
             }
 
-        def query_thought_triggers(self, *_args, **_kwargs):
-            raise AssertionError("legacy dual-read should be debug-only")
-
-    with patch("inland_empire.core.nodes.thought_activation.log_trace") as mock_log_trace:
-        result = thought_activation_node(
-            {
-                "message": "æˆ‘åœ¨é›¨é‡Œåˆå¼€å§‹æ€€ç–‘è‡ªå·±",
-                "user_id": user_id,
-                "turn_id": "turn-sqlite-truth",
-            },
-            user_psyche=psyche,
-            memory_store=StubMemoryStore(),
-        )
+    result = thought_activation_node(
+        {
+            "message": "æˆ‘åœ¨é›¨é‡Œåˆå¼€å§‹æ€€ç–‘è‡ªå·±",
+            "user_id": user_id,
+            "turn_id": "turn-sqlite-truth",
+        },
+        user_psyche=psyche,
+        memory_store=StubMemoryStore(),
+    )
 
     assert result["internal_monologues"][0]["skill_name"] == "Subconscious"
     assert result["thought_activation_event"] == {
@@ -423,13 +419,6 @@ def test_thought_activation_node_uses_sqlite_truth_and_hydrates_runtime_payload(
     assert effects[0].kind == "record_thought_activation"
     assert effects[0].payload["user_thought_id"] == user_thought_id
     assert effects[0].phase == "post_turn"
-
-    dual_read_events = [
-        call.args[2]
-        for call in mock_log_trace.call_args_list
-        if len(call.args) >= 3 and call.args[1] == "thought_activation_dual_read_diff"
-    ]
-    assert dual_read_events == []
 
 
 def test_thought_activation_node_emits_event_without_duplication_when_inventory_already_hydrated(
@@ -470,9 +459,6 @@ def test_thought_activation_node_emits_event_without_duplication_when_inventory_
                 "score": 0.89,
             }
 
-        def query_thought_triggers(self, *_args, **_kwargs):
-            raise AssertionError("legacy dual-read should be debug-only")
-
     result = thought_activation_node(
         {
             "message": "the rain brought that doubt back again",
@@ -496,67 +482,6 @@ def test_thought_activation_node_emits_event_without_duplication_when_inventory_
     }
     assert len(result["internal_monologues"]) == 1
     assert len(psyche.thoughts) == 1
-
-
-def test_thought_activation_node_dual_read_runs_only_with_debug_flag(
-    isolated_sqlite_db, monkeypatch
-):
-    user_id = isolated_sqlite_db.create_user("debug_dual_read_user", "hash")
-    user_thought_id = _seed_runtime_thought(
-        isolated_sqlite_db,
-        user_id=user_id,
-        thought_definition_id="def_debug_dual_read",
-        name="è°ƒè¯•ä¸­çš„æ€€ç–‘",
-        state="internalized",
-    )
-    psyche = UserPsyche(user_id=user_id, thoughts=[])
-    monkeypatch.setenv("ENABLE_LEGACY_THOUGHT_TRIGGER_DUAL_READ", "1")
-
-    class StubMemoryStore:
-        def __init__(self):
-            self.legacy_calls = 0
-
-        def query_user_thought_triggers(
-            self, _message, _user_id, candidate_ids, n_results=1
-        ):
-            assert candidate_ids == [user_thought_id]
-            return {
-                "id": user_thought_id,
-                "document": "runtime",
-                "metadata": {"source_type": "user_generated"},
-                "score": 0.91,
-            }
-
-        def query_thought_triggers(self, *_args, **_kwargs):
-            self.legacy_calls += 1
-            return {
-                "id": "legacy_global_hit",
-                "document": "legacy",
-                "metadata": {"source_type": "game_seeded"},
-                "score": 0.88,
-            }
-
-    memory_store = StubMemoryStore()
-    with patch("inland_empire.core.nodes.thought_activation.log_trace") as mock_log_trace:
-        thought_activation_node(
-            {
-                "message": "æˆ‘åœ¨é›¨é‡Œåˆå¼€å§‹æ€€ç–‘è‡ªå·±",
-                "user_id": user_id,
-                "turn_id": "turn-debug-dual-read",
-            },
-            user_psyche=psyche,
-            memory_store=memory_store,
-        )
-
-    assert memory_store.legacy_calls == 1
-    dual_read_payloads = [
-        call.args[2]
-        for call in mock_log_trace.call_args_list
-        if len(call.args) >= 3 and call.args[1] == "thought_activation_dual_read_diff"
-    ]
-    assert dual_read_payloads
-    assert dual_read_payloads[0]["new_hit_id"] == user_thought_id
-    assert dual_read_payloads[0]["old_hit_id"] == "legacy_global_hit"
 
 
 def test_thought_activation_node_does_not_activate_other_users_thought(isolated_sqlite_db):

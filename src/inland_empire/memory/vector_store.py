@@ -1,6 +1,5 @@
 import logging
 import math
-import os
 import uuid
 from datetime import datetime
 from typing import Any
@@ -15,12 +14,7 @@ from inland_empire.utils.thought_identity import (
 )
 
 logger = logging.getLogger("InlandEmpire.Memory.Vector")
-LEGACY_THOUGHT_TRIGGER_DUAL_READ_ENV = "ENABLE_LEGACY_THOUGHT_TRIGGER_DUAL_READ"
 DEFAULT_CHROMA_DIR = CHROMA_PATH
-
-
-def _truthy_env(name: str) -> bool:
-    return str(os.getenv(name, "")).strip().lower() in {"1", "true", "yes", "on"}
 
 
 def create_memory_store() -> Any:
@@ -36,10 +30,6 @@ class ChromaMemoryStore:
             persist_dir = str(DEFAULT_CHROMA_DIR)
         self.client = chromadb.PersistentClient(path=persist_dir)
         self.user_thought_embedding_available = True
-        self.enable_legacy_thought_trigger_debug = _truthy_env(
-            LEGACY_THOUGHT_TRIGGER_DUAL_READ_ENV
-        )
-        self.thought_triggers = None
 
         self.embed_fn = None
         try:
@@ -73,88 +63,10 @@ class ChromaMemoryStore:
             )
 
         logger.info(
-            "ChromaDB initialized. Memories: %s, User triggers: %s, Legacy dual-read enabled: %s",
+            "ChromaDB initialized. Memories: %s, User triggers: %s",
             self.collection.count(),
             self.user_thought_triggers.count(),
-            self.enable_legacy_thought_trigger_debug,
         )
-
-    def query_thought_triggers(
-        self, message: str, user_id: str, n_results: int = 1
-    ) -> dict | None:
-        """
-        探测语义契合的思维。包含原著思维与属于当前用户的动态思维。
-        """
-        if not self.enable_legacy_thought_trigger_debug:
-            log_trace(
-                vector_trace_logger,
-                "legacy_thought_trigger_query_skipped",
-                {
-                    "collection": "thought_triggers",
-                    "user_id": user_id,
-                    "message": message,
-                    "reason": "debug_disabled",
-                },
-            )
-            return None
-
-        collection = self._get_legacy_thought_triggers(create=False)
-        if collection is None:
-            log_trace(
-                vector_trace_logger,
-                "legacy_thought_trigger_query_skipped",
-                {
-                    "collection": "thought_triggers",
-                    "user_id": user_id,
-                    "message": message,
-                    "reason": "collection_unavailable",
-                },
-            )
-            return None
-
-        where_clause = {
-            "$or": [{"is_dynamic": {"$ne": "true"}}, {"user_id": {"$eq": user_id}}]
-        }
-
-        try:
-            results = collection.query(
-                n_results=n_results,
-                where=where_clause,
-                **self._query_kwargs(message),
-            )
-        except Exception as exc:
-            logger.warning("Legacy thought trigger query failed: %s", exc)
-            log_trace(
-                vector_trace_logger,
-                "legacy_thought_trigger_query_failed",
-                {
-                    "collection": "thought_triggers",
-                    "user_id": user_id,
-                    "message": message,
-                    "n_results": n_results,
-                    "where_clause": where_clause,
-                    "error": str(exc),
-                },
-            )
-            return None
-        log_trace(
-            vector_trace_logger,
-            "legacy_thought_trigger_query",
-            {
-                "collection": "thought_triggers",
-                "user_id": user_id,
-                "message": message,
-                "n_results": n_results,
-                "where_clause": where_clause,
-                "used_embeddings": bool(self.embed_fn),
-                "ids": results.get("ids", [[]])[0] if results else [],
-                "documents": results.get("documents", [[]])[0] if results else [],
-                "metadatas": results.get("metadatas", [[]])[0] if results else [],
-                "distances": results.get("distances", [[]])[0] if results else [],
-            },
-        )
-
-        return self._first_result(results)
 
     def query_user_thought_triggers(
         self,
@@ -334,41 +246,6 @@ class ChromaMemoryStore:
         ranked.sort(key=lambda item: item["score"], reverse=True)
         return ranked[0] if ranked else None
 
-    def add_dynamic_thought(self, user_id: str, thought_obj: Any):
-        """
-        将新生成的动态思维持久化到向量库。
-        """
-        import json
-        from enum import Enum
-
-        raw_meta = thought_obj.model_dump()
-        clean_meta = {}
-        for k, v in raw_meta.items():
-            if isinstance(v, (dict, list)):
-                clean_meta[k] = json.dumps(v, ensure_ascii=False)
-            elif v is None:
-                clean_meta[k] = ""
-            else:
-                clean_meta[k] = str(v.value) if isinstance(v, Enum) else v
-
-        clean_meta["user_id"] = user_id
-        clean_meta["is_dynamic"] = "true"
-
-        legacy_collection = self._get_legacy_thought_triggers(create=True)
-        if legacy_collection is None:
-            logger.warning(
-                "Legacy thought trigger collection unavailable; skipping compatibility sync for dynamic thought: %s",
-                thought_obj.name,
-            )
-            return
-
-        legacy_collection.add(
-            ids=[thought_obj.id],
-            documents=[thought_obj.problem],
-            metadatas=[clean_meta],
-        )
-        logger.info(f"Dynamic thought stored in vector DB: {thought_obj.name}")
-
     def add_memory(
         self,
         user_id: str,
@@ -476,27 +353,6 @@ class ChromaMemoryStore:
 
     def count(self) -> int:
         return self.collection.count()
-
-    def _get_legacy_thought_triggers(self, *, create: bool) -> Any | None:
-        if self.thought_triggers is not None:
-            return self.thought_triggers
-
-        try:
-            if create:
-                self.thought_triggers = self.client.get_or_create_collection(
-                    name="thought_triggers",
-                    embedding_function=self.embed_fn,
-                    metadata={"hnsw:space": "cosine"},
-                )
-            else:
-                self.thought_triggers = self.client.get_collection(
-                    name="thought_triggers"
-                )
-        except Exception as exc:
-            logger.warning("Legacy thought_triggers collection init warning: %s", exc)
-            return None
-
-        return self.thought_triggers
 
     def _query_kwargs(self, message: str) -> dict[str, list[Any]]:
         if self.embed_fn:

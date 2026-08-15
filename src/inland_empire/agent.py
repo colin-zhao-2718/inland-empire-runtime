@@ -8,8 +8,8 @@ resonance → routing → skill execution → thought cabinet →
 compose → synthesis) on external content and returns a structured
 ``ObservationResult``.
 
-The agent does zero I/O inside ``observe()``. Callers (web adapter,
-CLI adapter, future MCP adapter) are responsible for loading chat
+The agent does zero I/O inside ``observe()``. Callers (CLI adapter,
+future MCP adapter) are responsible for loading chat
 history, memory context, and last-turn intents from storage, and for
 deciding what to persist afterward.
 """

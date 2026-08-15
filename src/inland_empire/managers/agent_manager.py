@@ -2,11 +2,7 @@
 Agent Manager — cached session lifecycle.
 
 Builds ``AgentSession`` instances from storage, caches them in memory,
-and provides the same bootstrap-repair-index-sync sequence that
-``SessionManager`` performs today.
-
-When the web layer is removed (Step 5), this becomes the sole session
-lifecycle manager. Until then it coexists with ``SessionManager``.
+and provides the bootstrap-repair-index-sync sequence for the runtime.
 """
 
 from __future__ import annotations
@@ -165,9 +161,7 @@ class AgentManager:
     # ------------------------------------------------------------------
     # Thought narrative repair
     #
-    # Mirrors SessionManager._ensure_thought_narrative_consistency and
-    # its helpers.  When SessionManager is removed these become the
-    # canonical implementation.
+    # Canonical thought narrative repair/consistency (no legacy web layer).
     # ------------------------------------------------------------------
 
     def _ensure_thought_narrative_consistency(

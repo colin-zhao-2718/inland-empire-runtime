@@ -16,7 +16,6 @@ CHROMA_PATH = DATABASE_DIR / "chroma"
 IMAGES_DIR = SOURCE_DATA_DIR / "images"
 THOUGHTS_ENRICHED_JSON = SOURCE_DATA_DIR / "game_thought_definitions.json"
 SKILL_DIALOGUES_JSON = SOURCE_DATA_DIR / "skill_dialogues.json"
-USER_GRAPH_JSON = SOURCE_DATA_DIR / "user_graph.json"
 # The Postgres backend was removed (decision 2026-08-14): the runtime is
 # local-first (SQLite + Chroma). DATABASE_BACKEND is accepted for
 # compatibility ("auto" and "sqlite" both select SQLite); "postgres" raises.
