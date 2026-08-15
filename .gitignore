@@ -56,3 +56,6 @@ data/database/**
 # The 18 regression cases are part of the public evaluation harness and do not
 # embed third-party dialogue; distribute them with the repo.
 !data/evals/demo_cases.json
+
+# Local screenshots / browser artifacts
+output/

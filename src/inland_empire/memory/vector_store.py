@@ -51,9 +51,14 @@ class ChromaMemoryStore:
             self.collection = self.client.get_collection(name="inland_empire_memories")
 
         # 2. 用户可激活思维索引（P0：只服务于运行时激活排序）
+        # embedding_function is required here: the query path embeds with the
+        # CONFIGURED provider, so documents must be embedded with the same
+        # function — otherwise Chroma falls back to its default 384-dim ONNX
+        # embedder and every query mismatches dimensions.
         try:
             self.user_thought_triggers = self.client.get_or_create_collection(
                 name="user_thought_triggers",
+                embedding_function=self.embed_fn,
                 metadata={"hnsw:space": "cosine"},
             )
         except Exception as e:
