@@ -31,6 +31,7 @@ load_dotenv(ENV_PATH)
 
 from inland_empire.agent import ObservationResult  # noqa: E402
 from inland_empire.core.psyche_model import BaseAttributes  # noqa: E402
+from inland_empire.demo.reference_demo import run_reference_demo  # noqa: E402
 from inland_empire.llm.providers import chat as llm_provider  # noqa: E402
 from inland_empire.managers.agent_manager import (  # noqa: E402
     SessionNotFoundError,
@@ -756,6 +757,9 @@ def main() -> None:
     obs.add_argument("--source", help="Source platform (twitter, reddit, etc.)")
     obs.add_argument("--author", help="Source author handle")
 
+    # -- demo (offline reference experience) --------------------------------
+    sub.add_parser("demo", help="Run the offline demo persona reference experience")
+
     # -- serve (Chrome extension endpoint) ---------------------------------
     sub.add_parser("serve", help="Start local HTTP server for browser extension")
 
@@ -783,6 +787,8 @@ def main() -> None:
 
     if args.command == "observe":
         asyncio.run(cmd_observe(args))
+    elif args.command == "demo":
+        sys.exit(run_reference_demo())
     elif args.command == "serve":
         cmd_serve(args)
     elif args.command == "status":

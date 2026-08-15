@@ -44,19 +44,32 @@ runtime truth eligibility -> vector ranking within candidates -> runtime truth h
 
 ## Offline Demo (provider-free)
 
-Run the bounded Agent paths and the 18-case deterministic evaluation without
-network access, API keys, or model downloads:
+Two layers, both fully offline (no network access, API keys, or model
+downloads):
 
-```bash
-.venv/bin/python scripts/run_demo.py
-.venv/bin/python scripts/run_evals.py
-.venv/bin/pytest tests -q
-```
+1. **Reference experience — `ie demo`.** Seeds a demo persona that has
+   "lived for a year" (a discovered thought, an ~80% researched thought, an
+   already-internalized thought, a memory history, and real skill usage
+   stats), then runs a scripted three-day tour: a journal entry resonates
+   with the researching thought (+1 progress), it internalizes on day two,
+   and the cross-day event is surfaced and acknowledged on day three.
 
-The three demo scenes prove that expressive input avoids unnecessary planning,
-investigative input uses a validated Hybrid ReWOO plan and parallel read tools,
-and tool timeout produces a bounded recovery decision rather than an infinite
-loop.
+   ```bash
+   ie demo
+   ```
+
+2. **Bounded Agent paths + deterministic eval.**
+
+   ```bash
+   .venv/bin/python scripts/run_demo.py
+   .venv/bin/python scripts/run_evals.py
+   .venv/bin/pytest tests -q
+   ```
+
+The three bounded scenes prove that expressive input avoids unnecessary
+planning, investigative input uses a validated Hybrid ReWOO plan and parallel
+read tools, and tool timeout produces a bounded recovery decision rather than
+an infinite loop.
 
 ## Quick Start
 
