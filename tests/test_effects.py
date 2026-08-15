@@ -160,28 +160,35 @@ async def test_observe_collects_thought_activation_effect_without_database_write
     assert result.effects[0].phase == "post_turn"
 
 
-def test_effect_applier_deduplicates_idempotency_keys_across_instances():
+def test_effect_applier_passes_idempotency_key_and_skips_metadata_write():
+    """The applier hands the idempotency key to the repo function; the applied-
+    effect marker is written by the repo inside the effect's own transaction
+    (crash between effect and marker can no longer double-apply)."""
     effect = EffectIntent(
         kind="record_thought_activation",
         payload={"user_thought_id": "uth-1"},
         idempotency_key="user-1:turn-1:record_thought_activation",
     )
-    metadata: dict[str, str] = {}
 
     with (
         patch(
             "inland_empire.persistence.runtime_store.get_runtime_metadata",
-            side_effect=lambda key: metadata.get(key),
+            return_value=None,
         ),
         patch(
-            "inland_empire.persistence.runtime_store.set_runtime_metadata",
-            side_effect=lambda key, value: metadata.__setitem__(key, value),
-        ),
+            "inland_empire.persistence.runtime_store.set_runtime_metadata"
+        ) as set_metadata,
         patch(
-            "inland_empire.persistence.runtime_store.increment_user_thought_activation"
+            "inland_empire.persistence.runtime_store.increment_user_thought_activation",
+            return_value={"status": "applied"},
         ) as increment,
     ):
-        RuntimeStoreEffectApplier("user-1").apply([effect])
-        RuntimeStoreEffectApplier("user-1").apply([effect])
+        results = RuntimeStoreEffectApplier("user-1").apply([effect])
 
-    increment.assert_called_once_with("uth-1", "user-1")
+    increment.assert_called_once_with(
+        "uth-1",
+        "user-1",
+        idempotency_key="user-1:turn-1:record_thought_activation",
+    )
+    set_metadata.assert_not_called()
+    assert results["record_thought_activation"]["status"] == "applied"

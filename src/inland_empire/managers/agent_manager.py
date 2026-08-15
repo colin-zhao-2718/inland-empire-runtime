@@ -15,7 +15,12 @@ import logging
 from typing import Any
 
 from inland_empire.agent import AgentSession
-from inland_empire.core.psyche_model import Thought, UserProfile, UserPsyche
+from inland_empire.core.psyche_model import (
+    BaseAttributes,
+    Thought,
+    UserProfile,
+    UserPsyche,
+)
 from inland_empire.logic.thought_cabinet import ThoughtCabinet
 from inland_empire.memory.vector_store import create_memory_store
 from inland_empire.persistence import runtime_store as database
@@ -90,6 +95,24 @@ class AgentManager:
         """
         canonical = self._aliases.pop(persona_id, persona_id)
         self._sessions.pop(canonical, None)
+
+    def build_ephemeral_session(self, persona_id: str) -> AgentSession:
+        """Build a transient one-shot session with no storage backing.
+
+        Used by the runtime for uninitialized personas on ephemeral turns
+        (nothing durable or cached is touched).
+        """
+        user_psyche = UserPsyche(
+            user_id=persona_id,
+            base_attributes=BaseAttributes(),
+            thoughts=[],
+        )
+        return AgentSession(
+            persona_id=persona_id,
+            user_psyche=user_psyche,
+            memory_store=self._memory_store,
+            thought_cabinet=self._thought_cabinet,
+        )
 
     # ------------------------------------------------------------------
     # Bootstrap

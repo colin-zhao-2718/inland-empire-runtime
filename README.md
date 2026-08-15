@@ -2,20 +2,24 @@
 
 > "There is a window in your mind. A dirty one. You're looking through it."
 
-**Inland Empire** is a Disco Elysium-inspired stateful Agent Runtime — a
-LangGraph pipeline that perceives content through 24 skill voices, activates
-thoughts from a cabinet, recalls memories, grounds factual claims with web
-search, and synthesises polyphonic responses. It supports two response modes:
-expressive (cognitive graph) and investigative (Hybrid ReWOO planner with tool
-execution). A deterministic governance layer enforces safety, budget, and tool
-allowlists. Persistence side effects are separated from cognitive decisions via
-an EffectIntent protocol. Consumable as a CLI, a Python library, or a browser
-adapter.
+**Inland Empire** is an open-source narrative journal engine: your experiences
+awaken different inner voices, and thoughts grow and internalize over days and
+weeks.
 
-The long-term shape is not "another chat website".  The runtime is meant to be
-an embeddable narrative cognition engine.  Web, CLI, Codex-style agents,
-OpenClaw, Discord, and other clients should stay thin adapters over the stable
-`AgentSession.observe()` API.
+Give it a post, a comment, or a diary entry — 24 skill voices respond in a
+polyphonic chorus, and thoughts you own can be activated by what you write and
+resonate with your life over time. It is *performance, not analysis*: the
+voices react, judge, and whisper; they never diagnose you.
+
+Under the hood it is a stateful cognitive runtime: a LangGraph pipeline with a
+deterministic safety/governance layer, two response modes (expressive and
+investigative), memory recall, and optional web grounding for factual claims.
+Persistence side effects are separated from cognitive decisions via an
+`EffectIntent` protocol. `AgentSession.observe()` is the stable cognitive
+engine API; adapters normally call the `AgentRuntime.observe()` orchestration
+boundary (context hydration + save-gated effect application). See
+[docs/product_direction.md](docs/product_direction.md) for the full product
+direction.
 
 ## Current Shape
 
@@ -27,8 +31,7 @@ OpenClaw, Discord, and other clients should stay thin adapters over the stable
   - *Expressive*: safety → thought activation → reality gate → resonance → skill routing → execution → thought cabinet → synthesis
   - *Investigative*: plan → validate → execute (with tool registry) → evaluate evidence → grounded solve → synthesis
 - **Tool Registry**: `ToolRegistry` with provider-configurable `search_web` (OpenRouter server-side web search by default) and `retrieve_memory`; budgeted, traceable execution harness
-- **Storage**: `DATABASE_BACKEND=auto` — Postgres + pgvector when configured,
-  SQLite + Chroma for local fallback
+- **Storage**: local-first — SQLite + Chroma (`DATABASE_BACKEND=auto` / `=sqlite`; the hosted Postgres backend was removed)
 - **Provider routing**: bring-your-own-model — OpenAI-compatible or Anthropic
   protocols, configured via env vars or a provider JSON file
 - **Stable live search**: OpenRouter server-side web search with Exa as the default engine (`OPENROUTER_WEB_ENGINE` can override it)
@@ -94,15 +97,9 @@ text-only observation.
 ## Runtime Modes
 
 ```text
-DATABASE_BACKEND=auto
-  -> Postgres + pgvector if DATABASE_URL / POSTGRES_URL is healthy
-  -> SQLite + Chroma if hosted storage is unavailable
-
-DATABASE_BACKEND=sqlite
-  -> force local SQLite + Chroma
-
-DATABASE_BACKEND=postgres
-  -> require Postgres + pgvector and fail fast if unavailable
+DATABASE_BACKEND=auto    -> local SQLite + Chroma (default)
+DATABASE_BACKEND=sqlite -> force local SQLite + Chroma
+DATABASE_BACKEND=postgres -> rejected: the hosted Postgres backend was removed
 ```
 
 ## Configuration
@@ -183,13 +180,6 @@ Bootstrap runtime data explicitly (never automatic — costs money):
 .venv/bin/python scripts/bootstrap_data.py --force-thought-rebuild
 ```
 
-Postgres commands (require `DATABASE_URL`):
-
-```bash
-DATABASE_URL=... .venv/bin/python scripts/audit_postgres_runtime.py
-DATABASE_URL=... .venv/bin/python scripts/bootstrap_postgres_data.py --embed
-```
-
 ## Observability
 
 `ie serve` and `ie observe` configure date-stamped local logs under
@@ -242,11 +232,10 @@ src/inland_empire/
       evidence.py     # evidence evaluation + grounded solver
   logic/              # thought cabinet, fact memory, skills router, response mode
   llm/                # provider routing, client, embeddings
-  memory/             # pgvector / Chroma vector stores
+  memory/             # Chroma vector store
   managers/           # AgentManager (cached session lifecycle)
   observability/      # logging, turn traces
-  persistence/        # runtime_store boundary, SQLite + Postgres repos
-    postgres/         # hosted Postgres + pgvector schema & runtime
+  persistence/        # runtime_store boundary, SQLite repos
     sqlite/           # local SQLite repositories
   persona/            # skill definitions library
   prompts/            # prompt templates for all nodes
@@ -258,8 +247,8 @@ src/inland_empire/
     web_search.py     # WebSearchTool (OpenRouter; DuckDuckGo compatibility mode)
     memory.py         # RetrieveMemoryTool (user memory)
 llm_providers/        # per-provider JSON configs
-scripts/              # bootstrap, audit, parity commands
-tests/                # pytest suite (192 tests)
+scripts/              # bootstrap & audit commands
+tests/                # pytest suite
 data/
   source_data/        # tracked canonical seed assets (game thoughts, skill dialogues)
   database/           # ignored local runtime state
@@ -278,7 +267,8 @@ find src/inland_empire scripts tests -name '*.py' -print | xargs .venv/bin/pytho
 ## Documentation
 
 - [AGENTS.md](AGENTS.md) — project rules for coding agents
+- [docs/product_direction.md](docs/product_direction.md) — product positioning & direction decisions
 - [docs/runtime_architecture.md](docs/runtime_architecture.md) — cognitive pipeline details
-- [docs/postgres_foundation.md](docs/postgres_foundation.md) — hosted storage boundary
+- [docs/system_flowchart.md](docs/system_flowchart.md) — complete runtime flow diagram
 
 > "Everything is going to be fine. For a while."

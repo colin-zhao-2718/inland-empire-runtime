@@ -20,7 +20,6 @@ import logging
 import os
 import sys
 import uuid
-from datetime import datetime, timezone
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -30,21 +29,13 @@ from inland_empire.settings import ENV_PATH, ensure_backend_on_path
 ensure_backend_on_path()
 load_dotenv(ENV_PATH)
 
-from inland_empire.agent import AgentSession, ObservationResult  # noqa: E402
-from inland_empire.core.psyche_model import (  # noqa: E402
-    BaseAttributes,
-    UserPsyche,
-)
+from inland_empire.agent import ObservationResult  # noqa: E402
+from inland_empire.core.psyche_model import BaseAttributes  # noqa: E402
 from inland_empire.llm.providers import chat as llm_provider  # noqa: E402
-from inland_empire.logic.thought_cabinet import ThoughtCabinet  # noqa: E402
-from inland_empire.logic.user_memory_context import (
-    build_user_memory_context,  # noqa: E402
-)
 from inland_empire.managers.agent_manager import (  # noqa: E402
     SessionNotFoundError,
     agent_manager,
 )
-from inland_empire.memory.vector_store import create_memory_store  # noqa: E402
 from inland_empire.observability.logging_config import setup_logging  # noqa: E402
 from inland_empire.observability.trace_logging import (  # noqa: E402
     llm_trace_logger,
@@ -54,7 +45,7 @@ from inland_empire.observability.trace_logging import (  # noqa: E402
 )
 from inland_empire.observability.turn_trace import format_turn_trace  # noqa: E402
 from inland_empire.persistence import runtime_store as database  # noqa: E402
-from inland_empire.runtime.effects import RuntimeStoreEffectApplier  # noqa: E402
+from inland_empire.runtime.agent_runtime import AgentRuntime  # noqa: E402
 from inland_empire.utils.formatters import skill_display_name  # noqa: E402
 
 logger = logging.getLogger("InlandEmpire.CLI")
@@ -333,21 +324,6 @@ def _content_with_image_description(content: str, image_description: str) -> str
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _build_ephemeral_session(persona_id: str = "cli-default") -> AgentSession:
-    """Build a transient AgentSession with no storage backing."""
-    psyche = UserPsyche(
-        user_id=persona_id,
-        base_attributes=BaseAttributes(),
-        thoughts=[],
-    )
-    return AgentSession(
-        persona_id=persona_id,
-        user_psyche=psyche,
-        memory_store=create_memory_store(),
-        thought_cabinet=ThoughtCabinet(interval=3),
-    )
-
-
 def _print_result(
     result: ObservationResult,
     *,
@@ -462,72 +438,6 @@ def _print_full(result: ObservationResult) -> None:
         print(f"  🌊 Thought activated: {ta.get('name', '?')} (score={ta.get('score', 0):.3f})")
 
 
-def _extract_last_intents(history_raw: list[dict] | None) -> list[dict]:
-    """Extract skill intents from the most recent assistant message in raw history.
-
-    Expects rows in DESC order (most recent first), as returned by
-    ``database.get_chat_history(..., order="DESC")``.
-    """
-    if not history_raw:
-        return []
-    # First row is the most recent.  If it's the assistant, extract intents.
-    for row in history_raw:
-        if row.get("role") == "assistant":
-            monologues = row.get("internal_monologues", [])
-            return [
-                {"skill": m["skill_name"], "intent": m["intent"]}
-                for m in monologues
-                if "intent" in m
-            ]
-    return []
-
-
-def _persist_observation(persona_id: str, result: ObservationResult) -> None:
-    """Save an observation and its side effects to storage, including
-    graph-emitted EffectIntents.
-    """
-    snapshot = result.user_psyche_snapshot
-
-    # -- Phase 1: Apply graph-emitted effects ---------------------------
-    RuntimeStoreEffectApplier(persona_id).apply(result.effects)
-
-    # -- Phase 2: Persist messages --------------------------------------
-    user_msg_id = database.save_message(
-        persona_id,
-        "user",
-        result.content,
-        env_context={"source": "cli"},
-    )
-    database.save_message(
-        persona_id,
-        "assistant",
-        result.response,
-        result.monologues,
-        env_context={"source": "cli"},
-    )
-
-    # -- Phase 3: Persist thoughts and skill usage ----------------------
-    database.update_user_thoughts(persona_id, snapshot.get("thoughts", []))
-    database.increment_skill_usage(
-        persona_id,
-        active_skills=result.active_skills,
-        resonated_skill=result.resonated_skill,
-    )
-
-    # -- Phase 4: Run memory pipeline with captured user message id -----
-    if user_msg_id:
-        try:
-            from inland_empire.logic.fact_memory import (
-                run_post_persist_memory_pipeline,
-            )
-
-            run_post_persist_memory_pipeline(persona_id, user_msg_id)
-        except ImportError:
-            logger.warning("Memory pipeline not available; skipping fact extraction")
-        except Exception:
-            logger.exception("Memory pipeline failed for user_msg_id=%s", user_msg_id)
-
-
 # ---------------------------------------------------------------------------
 # Subcommands
 # ---------------------------------------------------------------------------
@@ -559,47 +469,26 @@ async def _cmd_observe_inner(args: argparse.Namespace) -> None:
 
     persona_name = os.getenv("IE_PERSONA_ID", "cli-default")
 
-    if args.save:
-        try:
-            agent = agent_manager.get_session(persona_name)
-        except SessionNotFoundError:
-            print(f"Error: persona '{persona_name}' not found. Run 'ie init' first.", file=sys.stderr)
-            sys.exit(1)
+    source = None
+    if getattr(args, "source", None):
+        source = {"platform": args.source, "author": getattr(args, "author", None)}
 
-        # Use the canonical persona_id from the session (resolved UUID).
-        canonical_id = agent.persona_id
-
-        history_raw = database.get_chat_history(canonical_id, limit=8, order="DESC")
-        chat_history = [
-            {"role": h["role"], "content": h["content"]}
-            for h in reversed(history_raw)
-        ]
-        last_turn_intents = _extract_last_intents(history_raw)
-        memory_context = build_user_memory_context(
-            canonical_id, now=datetime.now(timezone.utc), mode="chat"
+    # All context hydration, full save, event surfacing/acknowledgment, and
+    # cache invalidation live in AgentRuntime (docs/product_direction.md §7.3).
+    runtime = AgentRuntime()
+    try:
+        result = await runtime.observe(
+            persona_name,
+            content,
+            save_policy="save" if args.save else "ephemeral",
+            source=source,
         )
-    else:
-        # Default: try the persisted persona; only fall back to ephemeral
-        # if the persona has never been initialized.
-        try:
-            agent = agent_manager.get_session(persona_name)
-        except SessionNotFoundError:
-            agent = _build_ephemeral_session(persona_name)
-        canonical_id = agent.persona_id
-        chat_history = None
-        memory_context = None
-        last_turn_intents = None
-
-    result = await agent.observe(
-        content,
-        chat_history=chat_history,
-        user_memory_context=memory_context,
-        last_turn_intents=last_turn_intents,
-        source={"platform": getattr(args, "source", None), "author": getattr(args, "author", None)} if getattr(args, "source", None) else None,
-    )
-
-    if args.save:
-        _persist_observation(canonical_id, result)
+    except SessionNotFoundError:
+        print(
+            f"Error: persona '{persona_name}' not found. Run 'ie init' first.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
 
     _print_result(result, json_output=args.json, raw=args.raw, show_trace=args.trace)
 
@@ -616,9 +505,10 @@ def cmd_serve(args: argparse.Namespace) -> None:
     from http.server import BaseHTTPRequestHandler, HTTPServer
 
     log_path = setup_logging(os.getenv("IE_LOG_DIR", "data/logs"))
+    persona_name = os.getenv("IE_PERSONA_ID", "cli-default")
+    runtime = AgentRuntime()
 
     async def observe_extension_request(
-        agent: AgentSession,
         content: str,
         image_url: str,
         platform: str,
@@ -627,11 +517,12 @@ def cmd_serve(args: argparse.Namespace) -> None:
         try:
             image_description = await image_url_to_text(image_url) if image_url else ""
             observed_content = _content_with_image_description(content, image_description)
-            result = await agent.observe(
+            # ephemeral: the extension is display-only — no writes, no event
+            # consumption; context is still hydrated (reads are always allowed)
+            result = await runtime.observe(
+                persona_name,
                 observed_content,
-                chat_history=None,
-                user_memory_context=None,
-                last_turn_intents=None,
+                save_policy="ephemeral",
                 source={"platform": platform},
             )
             return result, image_description
@@ -651,15 +542,9 @@ def cmd_serve(args: argparse.Namespace) -> None:
             if not image_url and isinstance(image_urls, list) and image_urls:
                 image_url = str(image_urls[0] or "")
 
-            persona_name = os.getenv("IE_PERSONA_ID", "cli-default")
-            try:
-                agent = agent_manager.get_session(persona_name)
-            except SessionNotFoundError:
-                agent = _build_ephemeral_session(persona_name)
-
             platform = body.get("platform", "xiaoheihe")
             result, image_description = asyncio.run(
-                observe_extension_request(agent, content, image_url, platform)
+                observe_extension_request(content, image_url, platform)
             )
 
             self.send_response(200)

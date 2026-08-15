@@ -30,6 +30,7 @@ from inland_empire.core.nodes.planning import (
     validate_plan_node,
 )
 from inland_empire.core.nodes.reality import background_fetch_node, reality_gate_node
+from inland_empire.core.nodes.research_resonance import research_resonance_node
 from inland_empire.core.nodes.safety import crisis_response_node, safety_check_node
 from inland_empire.core.nodes.thought_activation import thought_activation_node
 from inland_empire.core.psyche_model import UserPsyche
@@ -63,6 +64,7 @@ def build_graph(
             memory_store=memory_store,
         ),
     )
+    workflow.add_node("research_resonance", research_resonance_node)
     workflow.add_node("reality_gate", reality_gate_node)
     workflow.add_node("background_fetch", background_fetch_node)
     workflow.add_node(
@@ -108,7 +110,8 @@ def build_graph(
         },
     )
     workflow.add_edge("crisis_response", END)
-    workflow.add_edge("thought_activation", "reality_gate")
+    workflow.add_edge("thought_activation", "research_resonance")
+    workflow.add_edge("research_resonance", "reality_gate")
     workflow.add_conditional_edges(
         "reality_gate",
         _route_after_reality_gate,

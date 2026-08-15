@@ -27,7 +27,15 @@ def save_message(
 def get_chat_history(user_id: str, limit: int = 50, order: str = "ASC") -> list[dict]:
     conn = get_db()
     cursor = conn.cursor()
-    sql = f"SELECT id, role, content, internal_monologues, env_context FROM chat_messages WHERE user_id = ? ORDER BY created_at {order} LIMIT ?"
+    # Order by created_at then id: created_at is second-precision, and several
+    # messages often share a timestamp (user+assistant pairs written in one
+    # turn). Without the id tie-break, ORDER BY created_at DESC LIMIT n can
+    # select the WRONG n rows (e.g. the oldest ones) when timestamps tie.
+    sql = (
+        "SELECT id, role, content, internal_monologues, env_context "
+        "FROM chat_messages WHERE user_id = ? "
+        f"ORDER BY created_at {order}, id {order} LIMIT ?"
+    )
     cursor.execute(sql, (user_id, limit))
     rows = cursor.fetchall()
     conn.close()

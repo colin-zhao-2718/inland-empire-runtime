@@ -17,8 +17,14 @@ logger = logging.getLogger("InlandEmpire.Nodes.Narrative")
 def thought_cabinet_node(
     state: AgentState, *, user_psyche: UserPsyche, thought_cabinet: ThoughtCabinet
 ) -> dict:
-    monologues = thought_cabinet.update_progress(user_psyche)
-    return {"internal_monologues": monologues}
+    """Turn bookkeeping only (docs/product_direction.md §7.1b).
+
+    progress/state are owned exclusively by the atomic
+    `advance_thought_research` effect; the cabinet never mutates the
+    in-memory psyche. Internalization is surfaced next turn from the pending
+    event, not from an in-turn state change.
+    """
+    return {}
 
 
 def compose_plan_node(state: AgentState) -> dict:

@@ -59,14 +59,29 @@ class RuntimeStoreEffectApplier:
                 continue
 
             if effect.kind == "record_thought_activation":
-                database.increment_user_thought_activation(
-                    effect.payload["user_thought_id"], self.user_id
+                result: Any = database.increment_user_thought_activation(
+                    effect.payload["user_thought_id"],
+                    self.user_id,
+                    idempotency_key=effect.idempotency_key,
                 )
-                result: Any = {"status": "applied"}
+            elif effect.kind == "advance_thought_research":
+                # Atomic: progress + (internalization + pending event) + the
+                # applied-effect marker, all in one transaction. Never applied
+                # on ephemeral turns — the applier only runs under an explicit
+                # save policy.
+                result = database.advance_thought_research(
+                    self.user_id,
+                    effect.payload["user_thought_id"],
+                    idempotency_key=effect.idempotency_key,
+                )
+                if result is None:
+                    result = {"status": "noop"}
             else:
                 raise ValueError(f"Unsupported effect kind: {effect.kind}")
 
-            database.set_runtime_metadata(metadata_key, "applied")
+            # The applied-effect marker is written by the repo function inside
+            # the SAME transaction as the effect itself, so a crash between the
+            # two can never cause a replay to apply twice.
             results[effect.kind] = result
             completed_kinds.add(effect.kind)
         return results

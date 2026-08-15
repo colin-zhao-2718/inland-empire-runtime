@@ -1,0 +1,85 @@
+flowchart TD
+    %% ============ ADAPTERS ============
+    subgraph AD["Adapters — thin layers"]
+        CLI["CLI<br/>ie observe / ie save / ie status / ie init"]
+        HTTP["HTTP<br/>ie serve (browser extension)"]
+    end
+
+    %% ============ RUNTIME ORCHESTRATION (planned) ============
+    subgraph RT["AgentRuntime.observe(persona_id, content, save_policy)"]
+        GS["AgentManager.get_session()<br/>bootstrap · narrative repair · trigger index sync"]
+        HY["hydrate per-turn context<br/>chat history · memory · pending events"]
+    end
+
+    %% ============ ENGINE ============
+    subgraph EN["AgentSession.observe() — effect-producing engine boundary<br/>reads runtime state · no direct durable persistence writes"]
+        RM["analyze_response_mode<br/>deterministic heuristic default · LLM optional"]
+        G["LangGraph StateGraph"]
+        SAFE["safety_check<br/>rule floor · crisis detection"]
+        CRISIS["crisis_response"]
+        THACT["thought_activation<br/>runtime truth: internalized-only candidates<br/>vector ranking → hydrate · skips strict factual"]
+        RG["reality_gate<br/>factuality × time-sensitivity"]
+        RESO["research_resonance<br/>researching thoughts · deterministic trigger match<br/>drives progress via effect"]
+        BF["background_fetch<br/>web grounding (optional)"]
+        RES["intent_resonance"]
+        ROUTE["skill routing<br/>anchor + chorus"]
+        EXEC["execute_skills<br/>parallel voices + dice rolls"]
+        CAB["thought_cabinet<br/>turn bookkeeping · no in-memory mutation"]
+        COMP["compose_plan"]
+        SYNTH["synthesis"]
+        PLAN["plan_investigation<br/>Hybrid ReWOO"]
+        VAL["validate_plan"]
+        EXECPLAN["execute_plan<br/>tool registry · budget"]
+        EVAL["evaluate_evidence"]
+        SOLVE["solve_with_evidence"]
+        FB["investigation_fallback"]
+    end
+
+    OR["ObservationResult<br/>monologues · response · psyche snapshot<br/>effects · turn_trace"]
+    APP["EffectApplier — save-gated<br/>record_thought_activation<br/>advance_thought_research (atomic: progress<br/>+ internalization + pending event)<br/>messages · memories · metadata"]
+    subgraph DB["Storage — SQLite + Chroma (local-first)"]
+        TBL["user_thoughts · thought_definitions · user_thought_triggers<br/>memories · checkpoints · runtime_metadata"]
+        SQL["SQLite + Chroma"]
+    end
+    LOOP["Long-horizon loop<br/>internalization event → voices react next turn<br/>memory consolidation · return hook"]
+
+    CLI --> GS
+    HTTP --> GS
+    GS --> HY
+    HY --> RM
+    RM --> G
+    G --> SAFE
+    SAFE -->|crisis| CRISIS
+    CRISIS --> OR
+    SAFE -->|ok| THACT
+    THACT --> RG
+    RG -->|expressive| RESO
+    RESO --> BF
+    BF --> RES
+    RES --> ROUTE
+    ROUTE --> EXEC
+    EXEC --> CAB
+    CAB --> COMP
+    COMP --> SYNTH
+    SYNTH --> OR
+    RG -->|investigative| PLAN
+    PLAN --> VAL
+    VAL -->|valid| EXECPLAN
+    VAL -->|failed| FB
+    EXECPLAN --> EVAL
+    EVAL -->|solve| SOLVE
+    EVAL -->|replan| PLAN
+    EVAL -->|fallback| FB
+    SOLVE --> COMP
+    FB --> COMP
+    OR --> APP
+    APP -->|save_policy · atomic| TBL
+    TBL --> SQL
+    SQL -.->|context reads| HY
+    DB -.->|eligible thought ids| THACT
+    RESO -.->|advance_thought_research effect| OR
+    TBL -.->|pending internalization events| LOOP
+    LOOP -.->|next turn: pending events → hydrate| HY
+
+    classDef planned fill:#fff7e6,stroke:#e6a23c,stroke-width:1.5px,stroke-dasharray:5 3;
+    class RT,RESO,APP,LOOP planned;

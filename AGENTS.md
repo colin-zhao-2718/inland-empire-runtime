@@ -10,24 +10,26 @@ results.
 
 - Runtime call sites should import through
   `src/inland_empire/persistence/runtime_store.py`.
-- `DATABASE_BACKEND=auto` is the default: prefer Postgres + pgvector when
-  `DATABASE_URL` or `POSTGRES_URL` is configured and reachable, otherwise fall
-  back to local SQLite + Chroma.
+- Local-first: `DATABASE_BACKEND=auto` / `=sqlite` select SQLite + Chroma. The
+  hosted Postgres backend was removed (decision 2026-08-14); `=postgres`
+  raises. Do not re-add a hosted backend as a default.
 - SQLite implementation is split under `src/inland_empire/persistence/sqlite/`;
   the old `src/inland_empire/persistence/sqlite_store.py` facade remains for
   compatibility.
-- Chroma is the local fallback vector layer under `data/database/chroma/`.
+- Chroma is the vector layer under `data/database/chroma/`.
 - Runtime data under `data/database/` is local, generated, and not tracked.
 - Source seed data under `data/source_data/` is tracked and canonical input.
-- Postgres + pgvector foundation exists, but migrations, bootstrap, and embedding
-  rebuilds must stay explicit and must not run on app startup.
+- Bootstrap and embedding rebuilds must stay explicit and must not run on app
+  startup.
 
 ## Agent Interface
 
 - `src/inland_empire/agent.py` — `AgentSession` + `ObservationResult`.  The cognitive engine.
   `observe()` takes content + optional context (chat history, memory context,
-  last-turn intents, source metadata).  It does zero I/O.  Returns structured
-  result with a psyche snapshot for the caller to persist.
+  last-turn intents, source metadata).  It never executes durable persistence
+  writes itself (LLM/web I/O happen inside; writes are emitted as
+  `EffectIntent`s for the adapter to apply).  Returns structured result with a
+  psyche snapshot for the caller to persist.
 - `src/inland_empire/managers/agent_manager.py` — `AgentManager`.  Cached session lifecycle.
   Bootstraps personas from storage, repairs thought narratives from definitions,
   syncs vector trigger indices.  Replaces the old web `SessionManager`.
@@ -36,6 +38,12 @@ results.
 
 - Thought activation must keep this boundary:
   `runtime truth eligibility -> vector ranking within candidates -> runtime truth hydrate`.
+- Research resonance (thought progress) keeps its own boundary:
+  `runtime truth list researching ids -> deterministic trigger match -> runtime truth hydrate`
+  and advances ONLY through the atomic `advance_thought_research` effect.
+- Thought `progress`/`state` have a single writer: the atomic effect. Snapshots
+  (`update_user_thoughts` / `sync_user_thought_runtime_payloads`) may insert new
+  rows but must never overwrite existing `progress`/`state`/`is_activatable`.
 - `thought_definitions` is canonical for game-seeded thought content.
 - `user_thought_triggers` is a routing index for currently owned, activatable thoughts.
 - `thought_reference_corpus` is a game-seeded reference corpus used for bootstrap,

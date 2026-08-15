@@ -106,7 +106,6 @@ def check_runtime_readiness(
             "configured_backend": runtime_store.configured_backend(),
             "runtime_backend": runtime_store.runtime_backend_name(),
             "vector_backend": runtime_store.vector_backend_name(),
-            "postgres_unavailable_reason": runtime_store.postgres_unavailable_reason(),
         },
         "data_dir": str(data_dir),
         "chroma_path": str(chroma_path),

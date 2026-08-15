@@ -315,6 +315,27 @@ def init_db():
 
     cursor.execute(
         """
+        CREATE TABLE IF NOT EXISTS thought_internalization_events (
+            event_id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            user_thought_id TEXT NOT NULL,
+            thought_name TEXT NOT NULL DEFAULT '',
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            acknowledged_at DATETIME,
+            FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+            FOREIGN KEY (user_thought_id) REFERENCES user_thoughts (user_thought_id) ON DELETE CASCADE
+        )
+        """
+    )
+    cursor.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_thought_internalization_events_pending
+        ON thought_internalization_events(user_id, acknowledged_at)
+        """
+    )
+
+    cursor.execute(
+        """
         CREATE INDEX IF NOT EXISTS idx_user_memories_user_status
         ON user_memories(user_id, status)
         """

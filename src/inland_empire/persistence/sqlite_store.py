@@ -6,6 +6,8 @@ is split into focused repository modules under `src/inland_empire/persistence/sq
 
 from .sqlite import (
     DB_PATH,
+    acknowledge_internalization_events,
+    advance_thought_research,
     clear_chat_history,
     create_user,
     create_user_thought,
@@ -27,6 +29,8 @@ from .sqlite import (
     list_current_entry_memories,
     list_current_slot_memories,
     list_eligible_user_thought_ids,
+    list_pending_internalization_events,
+    list_researching_user_thought_ids,
     list_slot_memories,
     list_unsummarized_user_messages,
     list_user_runtime_thought_payloads,
@@ -53,6 +57,8 @@ from .sqlite import (
 
 __all__ = [
     "DB_PATH",
+    "acknowledge_internalization_events",
+    "advance_thought_research",
     "clear_chat_history",
     "create_user",
     "create_user_thought",
@@ -75,6 +81,8 @@ __all__ = [
     "list_current_entry_memories",
     "list_slot_memories",
     "list_eligible_user_thought_ids",
+    "list_pending_internalization_events",
+    "list_researching_user_thought_ids",
     "list_user_skill_stats",
     "list_unsummarized_user_messages",
     "list_user_runtime_thought_payloads",

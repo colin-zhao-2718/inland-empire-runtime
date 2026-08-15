@@ -30,6 +30,16 @@ def get_user_profile(user_id: str) -> UserProfile | None:
     row = cursor.fetchone()
 
     if not row:
+        # Only auto-create the profile for a user that actually exists in
+        # `users`. SQLite runs without FK enforcement by default, so an
+        # unconditional INSERT would fabricate a phantom profile for an
+        # unknown persona and defeat SessionNotFoundError.
+        user_exists = cursor.execute(
+            "SELECT 1 FROM users WHERE id = ?", (user_id,)
+        ).fetchone()
+        if user_exists is None:
+            conn.close()
+            return None
         logger.warning(f"⚠️ 用户 {user_id} 缺失 Profile，正在尝试自动补全...")
         try:
             cursor.execute("INSERT INTO user_profiles (user_id) VALUES (?)", (user_id,))

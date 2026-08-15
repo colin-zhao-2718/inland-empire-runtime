@@ -187,22 +187,51 @@ def list_user_runtime_thought_payloads(user_id: str) -> list[dict[str, Any]]:
     return payloads
 
 
-def increment_user_thought_activation(user_thought_id: str, user_id: str) -> None:
+def increment_user_thought_activation(
+    user_thought_id: str,
+    user_id: str,
+    idempotency_key: str | None = None,
+) -> dict[str, str]:
+    """Increment activation count, deduplicated when *idempotency_key* is given.
+
+    The applied-effect marker is claimed FIRST (INSERT OR IGNORE) inside the
+    same transaction as the increment: only the transaction that wins the
+    claim may apply, and a rollback rolls the claim back too — so concurrent
+    replays can never apply twice (docs/product_direction.md §7.1c).
+    """
     now = datetime.now(timezone.utc).isoformat()
+    metadata_key = f"applied_effect:{idempotency_key}" if idempotency_key else None
     conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute(
-        """
-        UPDATE user_thoughts
-        SET activated_count = activated_count + 1,
-            last_activated_at = ?,
-            updated_at = ?
-        WHERE user_thought_id = ? AND user_id = ?
-        """,
-        (now, now, user_thought_id, user_id),
-    )
-    conn.commit()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        if metadata_key:
+            cursor = conn.execute(
+                """
+                INSERT OR IGNORE INTO runtime_metadata (key, value) VALUES (?, ?)
+                """,
+                (metadata_key, "applied"),
+            )
+            if cursor.rowcount == 0:
+                conn.rollback()
+                conn.close()
+                return {"status": "already_applied"}
+        conn.execute(
+            """
+            UPDATE user_thoughts
+            SET activated_count = activated_count + 1,
+                last_activated_at = ?,
+                updated_at = ?
+            WHERE user_thought_id = ? AND user_id = ?
+            """,
+            (now, now, user_thought_id, user_id),
+        )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        conn.close()
+        raise
     conn.close()
+    return {"status": "applied"}
 
 
 def set_user_thought_state(
@@ -321,6 +350,10 @@ def sync_user_thought_runtime_payloads(
         state = _normalize_state(thought.get("state", "discovered"))
         progress = int(thought.get("progress", 0) or 0)
         is_activatable = 1 if derive_is_activatable(state) else 0
+        # Single-writer rule (see docs/product_direction.md §7.1b): snapshots may
+        # INSERT new rows, but an existing row's progress/state/is_activatable are
+        # owned exclusively by the atomic advance_thought_research effect. The
+        # ON CONFLICT update therefore never overwrites those fields.
         cursor.execute(
             """
             INSERT INTO user_thoughts (
@@ -335,10 +368,6 @@ def sync_user_thought_runtime_payloads(
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(user_thought_id) DO UPDATE SET
                 thought_definition_id = excluded.thought_definition_id,
-                state = excluded.state,
-                progress = excluded.progress,
-                is_activatable = excluded.is_activatable,
-                progress_updated_at = excluded.progress_updated_at,
                 updated_at = excluded.updated_at
             """,
             (
@@ -369,5 +398,177 @@ def sync_user_thought_runtime_payloads(
         else:
             cursor.execute("DELETE FROM user_thoughts WHERE user_id = ?", (user_id,))
 
+    conn.commit()
+    conn.close()
+
+
+# ---------------------------------------------------------------------------
+# Research resonance (tracer bullet) — docs/product_direction.md §7.1
+#
+# progress/state/is_activatable are written ONLY through advance_thought_research
+# (single writer). The pending internalization event is created in the same
+# transaction, so progress can never advance without its transition event.
+# ---------------------------------------------------------------------------
+
+
+def list_researching_user_thought_ids(user_id: str) -> list[str]:
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute(
+        """
+        SELECT user_thought_id
+        FROM user_thoughts
+        WHERE user_id = ? AND state = 'researching' AND is_activatable = 0
+        ORDER BY updated_at DESC
+        """,
+        (user_id,),
+    )
+    rows = cursor.fetchall()
+    conn.close()
+    return [row["user_thought_id"] for row in rows]
+
+
+def advance_thought_research(
+    user_id: str,
+    user_thought_id: str,
+    amount: int = 1,
+    idempotency_key: str | None = None,
+) -> dict[str, Any] | None:
+    """Atomically advance one researching thought.
+
+    One transaction: read current progress -> +amount -> if threshold reached,
+    switch state to internalized and create the pending internalization event.
+    The applied-effect marker (when *idempotency_key* is given) is claimed
+    FIRST (INSERT OR IGNORE) inside the same transaction: only the transaction
+    that wins the claim may advance, and a rollback rolls the claim back too —
+    so concurrent replays can never advance twice.
+
+    Returns the resulting state, or None when the thought does not exist or is
+    not researching (a no-op, not an error).
+    """
+    amount = max(1, int(amount or 1))
+    now = datetime.now(timezone.utc).isoformat()
+    metadata_key = f"applied_effect:{idempotency_key}" if idempotency_key else None
+    conn = get_db()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        if metadata_key:
+            cursor = conn.execute(
+                """
+                INSERT OR IGNORE INTO runtime_metadata (key, value) VALUES (?, ?)
+                """,
+                (metadata_key, "applied"),
+            )
+            if cursor.rowcount == 0:
+                conn.rollback()
+                conn.close()
+                return {"status": "already_applied"}
+        row = conn.execute(
+            """
+            SELECT ut.state, ut.progress, td.required_progress, td.name
+            FROM user_thoughts ut
+            JOIN thought_definitions td
+                ON td.thought_definition_id = ut.thought_definition_id
+            WHERE ut.user_thought_id = ? AND ut.user_id = ?
+            """,
+            (user_thought_id, user_id),
+        ).fetchone()
+        if row is None or _normalize_state(row["state"]) != "researching":
+            conn.rollback()
+            conn.close()
+            return None
+
+        new_progress = int(row["progress"] or 0) + amount
+        required_progress = int(row["required_progress"] or 10)
+        internalized = new_progress >= required_progress
+
+        event_id: str | None = None
+        if internalized:
+            new_state = "internalized"
+            is_activatable = 1
+            event_id = f"evt_{uuid4()}"
+            conn.execute(
+                """
+                INSERT INTO thought_internalization_events (
+                    event_id, user_id, user_thought_id, thought_name, created_at
+                ) VALUES (?, ?, ?, ?, ?)
+                """,
+                (event_id, user_id, user_thought_id, str(row["name"] or ""), now),
+            )
+        else:
+            new_state = "researching"
+            is_activatable = 0
+
+        conn.execute(
+            """
+            UPDATE user_thoughts
+            SET progress = ?,
+                state = ?,
+                is_activatable = ?,
+                progress_updated_at = ?,
+                updated_at = ?
+            WHERE user_thought_id = ? AND user_id = ?
+            """,
+            (
+                new_progress,
+                new_state,
+                is_activatable,
+                now,
+                now,
+                user_thought_id,
+                user_id,
+            ),
+        )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        conn.close()
+        raise
+    conn.close()
+    return {
+        "user_thought_id": user_thought_id,
+        "progress": new_progress,
+        "state": new_state,
+        "internalized": internalized,
+        "required_progress": required_progress,
+        "event_id": event_id,
+        "status": "applied",
+    }
+
+
+def list_pending_internalization_events(user_id: str) -> list[dict[str, Any]]:
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute(
+        """
+        SELECT event_id, user_thought_id, thought_name, created_at
+        FROM thought_internalization_events
+        WHERE user_id = ? AND acknowledged_at IS NULL
+        ORDER BY created_at ASC
+        """,
+        (user_id,),
+    )
+    rows = cursor.fetchall()
+    conn.close()
+    return [dict(row) for row in rows]
+
+
+def acknowledge_internalization_events(
+    user_id: str, event_ids: list[str]
+) -> None:
+    if not event_ids:
+        return
+    now = datetime.now(timezone.utc).isoformat()
+    placeholders = ", ".join("?" for _ in event_ids)
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute(
+        f"""
+        UPDATE thought_internalization_events
+        SET acknowledged_at = ?
+        WHERE user_id = ? AND event_id IN ({placeholders})
+        """,
+        (now, user_id, *event_ids),
+    )
     conn.commit()
     conn.close()

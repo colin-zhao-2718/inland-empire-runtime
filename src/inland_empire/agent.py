@@ -71,6 +71,15 @@ class ObservationResult:
     user_psyche_snapshot: dict[str, Any] = field(default_factory=dict)
     effects: list[EffectIntent] = field(default_factory=list)
 
+    # Pending internalization events hydrated at turn start
+    # (docs/product_direction.md §7.2). Surfaced here so adapters can display
+    # them; they are acknowledged only when the turn is persisted.
+    internalization_events: list[dict[str, Any]] = field(default_factory=list)
+
+    # Turn-scoped research resonance event (which researching thought matched
+    # and its progress before the advance).
+    thought_research_resonance_event: dict[str, Any] | None = None
+
 
 # ---------------------------------------------------------------------------
 # AgentSession
@@ -93,7 +102,7 @@ class AgentSession:
         self,
         persona_id: str,
         user_psyche: UserPsyche,
-        memory_store: Any,  # ChromaMemoryStore | PgVectorMemoryStore
+        memory_store: Any,  # ChromaMemoryStore
         thought_cabinet: ThoughtCabinet,
         tool_registry: Any | None = None,
     ):
@@ -184,6 +193,7 @@ class AgentSession:
         # even when later nodes don't echo them.
         _carry_forward_fields = {
             "thought_activation_event",
+            "thought_research_resonance_event",
             "background_context",
             "needs_background",
             "background_types",
@@ -259,6 +269,9 @@ class AgentSession:
             content=content,
             safety=safety,
             thought_activation=accumulated_fields.get("thought_activation_event"),
+            thought_research_resonance_event=accumulated_fields.get(
+                "thought_research_resonance_event"
+            ),
             response_mode=str(accumulated_fields.get("response_mode") or "dramatic"),
             needs_background=bool(accumulated_fields.get("needs_background")),
             background_context=dict(accumulated_fields.get("background_context") or {}),

@@ -56,7 +56,12 @@ class AgentState(TypedDict):
     active_skills: list[str]
     skill_outputs: Annotated[list, operator.add]
     internal_monologues: Annotated[list, operator.add]
+    # EffectIntents emitted by nodes; accumulated so every node's effects reach
+    # ObservationResult (declared here — undeclared keys are dropped by the
+    # StateGraph schema, which silently broke effect delivery before).
+    effect_intents: Annotated[list, operator.add]
     thought_activation_event: dict[str, Any] | None
+    thought_research_resonance_event: dict[str, Any] | None
     compose_plan: dict[str, Any]
     response: str
     detected_entities: list[str]

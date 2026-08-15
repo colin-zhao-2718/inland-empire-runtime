@@ -4,11 +4,12 @@ This document describes the current code, not the future production target.
 
 ## Runtime Truth
 
-Call sites import `persistence.runtime_store`, which selects the configured
-runtime backend. `DATABASE_BACKEND=auto` is the default: it uses Postgres when
-`DATABASE_URL` or `POSTGRES_URL` is configured and reachable, otherwise it falls
-back to the existing local `persistence.sqlite_store` compatibility facade over
-focused repositories under `src/inland_empire/persistence/sqlite/`.
+Call sites import `persistence.runtime_store`, which is local-first: the SQLite
+facade (`persistence.sqlite_store`) over focused repositories under
+`src/inland_empire/persistence/sqlite/`. The Postgres backend was removed
+(decision 2026-08-14, see [product_direction.md](product_direction.md));
+`DATABASE_BACKEND=auto` and `=sqlite` both select SQLite, and `=postgres`
+raises. The vector layer is always Chroma.
 
 Core runtime tables include:
 
@@ -29,8 +30,7 @@ loading may repair incomplete runtime thoughts from this table before building
 
 ## Vector Collections
 
-Vector retrieval follows the same runtime selection. Hosted mode uses pgvector;
-local fallback uses Chroma.
+The vector layer is Chroma (local-first).
 
 - `user_thought_triggers`
   - Routing index for the current user's owned, activatable thoughts.
@@ -68,6 +68,45 @@ this turn". It emits a turn-scoped event and persists activation bookkeeping.
 
 Strict factual/background mode skips thought activation for that turn.
 
+## Research Resonance (tracer bullet)
+
+Separate from runtime activation, and with its own runtime-truth boundary:
+
+```text
+runtime truth list_researching_user_thought_ids (state = researching)
+  -> deterministic trigger-semantics match within candidates
+  -> runtime truth get_runtime_thought_payload
+  -> threshold hit = fixed +1 -> advance_thought_research effect
+```
+
+- Only the single best-matching researching thought advances per turn
+  (most distinct trigger hits; ties resolve to recency order).
+- `advance_thought_research` is an atomic effect: progress update +
+  internalization + pending event creation happen in one transaction
+  (`thought_internalization_events` table). There is no separate
+  internalization effect.
+- The applied-effect idempotency marker (`runtime_metadata.applied_effect:*`)
+  is **claimed first** inside the SAME transaction as the effect: only the
+  transaction that wins the claim may apply, and a rollback rolls the claim
+  back too (`INSERT OR IGNORE` + rowcount under `BEGIN IMMEDIATE`). The
+  applier no longer writes markers separately.
+- Single writer: snapshots (`update_user_thoughts`/`sync_user_thought_runtime_payloads`)
+  may insert new rows but never overwrite an existing row's
+  `progress`/`state`/`is_activatable`.
+- Pending events are hydrated at the next `observe()` turn (surfaced on
+  `ObservationResult.internalization_events`) and acknowledged only when that
+  turn is persisted; ephemeral turns display but never consume them. The
+  `AgentRuntime` save path persists the full turn (messages, psyche snapshot,
+  skill usage, memory pipeline) before acknowledging surfaced events.
+- `AgentRuntime.observe()` hydrates context on EVERY turn (chat history,
+  memory context, last-turn intents, pending events) — reading is independent
+  of the save policy; only writes and event consumption are save-gated.
+- The turn-scoped resonance event is declared in `AgentState` and surfaced on
+  `ObservationResult.thought_research_resonance_event`.
+- The graph state declares `effect_intents` as an accumulated channel —
+  undeclared keys are dropped by the StateGraph schema, which silently broke
+  effect delivery before this channel existed.
+
 ## Provider Fingerprints
 
 Embedding fingerprint is recorded in:
@@ -91,42 +130,7 @@ Chroma
 Ollama or configured provider JSON
 ```
 
-Production target:
-
-```text
-Hosted FastAPI
-Postgres
-pgvector
-platform OpenRouter trial quota
-user-provided provider config after quota
-```
-
-The first Postgres foundation artifact lives in
-`src/inland_empire/persistence/postgres/001_neon_foundation.sql`, with notes in
-`docs/postgres_foundation.md`. It is not wired into startup as a migration, and
-it does not rebuild runtime data automatically.
-
-Postgres/pgvector runtime readiness is explicit:
-
-- `scripts/bootstrap_postgres_data.py`
-- `scripts/audit_postgres_runtime.py`
-- `scripts/compare_storage_parity.py`
-
-These commands require `DATABASE_URL` or `POSTGRES_URL` and do not run on app
-startup.
-
-Runtime selection priority:
-
-```text
-DATABASE_BACKEND=auto
-  -> Postgres + pgvector when configured and reachable
-  -> SQLite + Chroma when hosted storage is unavailable
-  -> needs_bootstrap readiness when local runtime data is missing/stale
-```
-
-Local rebuild remains explicit because bootstrap can call embedding providers
-and cost money.
-
-The storage/provider foundation is present, but this repo should not be
-described as a ready public service until hosted deployment, quota/rate limits,
-auth, data deletion, and cost guardrails are in place.
+There is no hosted production target: the runtime is local-first by design
+(Postgres backend removed). A future hosted/multi-user deployment would be a
+new decision, not a migration of this codebase. Local rebuild remains explicit
+because bootstrap can call embedding providers and cost money.

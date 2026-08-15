@@ -1,4 +1,4 @@
-﻿from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -60,7 +60,7 @@ def _seed_runtime_thought(
     )
 
 
-def test_thought_cabinet_node_advances_researching_thoughts():
+def test_thought_cabinet_node_does_not_mutate_progress():
     psyche = UserPsyche(
         user_id="test_user",
         thoughts=[
@@ -78,9 +78,12 @@ def test_thought_cabinet_node_advances_researching_thoughts():
         {}, user_psyche=psyche, thought_cabinet=ThoughtCabinet()
     )
 
-    assert psyche.thoughts[0].state == ThoughtState.INTERNALIZED
-    assert result["internal_monologues"][0]["skill_name"] == "Thought Cabinet"
-    assert "æ²¥é’å“²å­¦" in result["internal_monologues"][0]["content"]
+    # Single-writer rule (docs/product_direction.md §7.1b): the cabinet never
+    # mutates the in-memory psyche; progress/state are owned exclusively by
+    # the atomic advance_thought_research effect.
+    assert psyche.thoughts[0].state == ThoughtState.RESEARCHING
+    assert psyche.thoughts[0].progress == 1
+    assert result == {}
 
 
 @pytest.mark.asyncio
