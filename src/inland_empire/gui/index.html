@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inland Empire — 内陆帝国</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --panel: #12151d;
+    --panel-2: #171b26;
+    --line: #232a3a;
+    --ink: #d8d3c6;
+    --dim: #7d8497;
+    --gold: #c8a24a;
+    --teal: #4f8f8f;
+    --pass: #5d9b6f;
+    --fail: #a85d5d;
+    --serif: Georgia, "Noto Serif SC", "Songti SC", serif;
+    --sans: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  #app { display: flex; min-height: 100vh; }
+  /* ---------- sidebar ---------- */
+  #sidebar {
+    width: 300px; flex: 0 0 300px;
+    border-right: 1px solid var(--line);
+    background: var(--panel);
+    padding: 20px 16px;
+    display: flex; flex-direction: column; gap: 18px;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  }
+  #sidebar header { font-family: var(--serif); font-size: 20px; letter-spacing: 0.06em; }
+  #sidebar header .sub { display: block; font-size: 12px; color: var(--dim); letter-spacing: 0.2em; margin-top: 2px; }
+  .panel h2 {
+    font-size: 12px; color: var(--dim); text-transform: uppercase;
+    letter-spacing: 0.18em; margin-bottom: 10px; font-weight: 600;
+  }
+  .control { display: flex; flex-direction: column; gap: 8px; }
+  .control label { font-size: 13px; color: var(--dim); }
+  .control input[type=text] {
+    background: var(--panel-2); border: 1px solid var(--line); color: var(--ink);
+    padding: 8px 10px; border-radius: 6px; font-size: 14px; width: 100%;
+  }
+  .check { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--ink) !important; }
+  button {
+    background: var(--panel-2); border: 1px solid var(--line); color: var(--ink);
+    padding: 9px 12px; border-radius: 6px; cursor: pointer; font-size: 13px;
+    transition: border-color .15s, color .15s;
+  }
+  button:hover { border-color: var(--gold); color: var(--gold); }
+  button:disabled { opacity: .45; cursor: wait; }
+  #demoBtn { border-color: var(--teal); color: var(--teal); }
+  #demoBtn:hover { border-color: var(--gold); }
+  /* thoughts */
+  .thought {
+    padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+    margin-bottom: 10px; background: var(--panel-2);
+  }
+  .thought .name { font-family: var(--serif); font-size: 15px; }
+  .thought .state { font-size: 11px; color: var(--dim); letter-spacing: 0.1em; margin-top: 2px; }
+  .thought .bar { height: 5px; background: #0e1117; border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  .thought .bar > i { display: block; height: 100%; background: var(--teal); border-radius: 3px; transition: width .5s ease; }
+  .thought.internalized { border-color: #4a3d1f; }
+  .thought.internalized .state { color: var(--gold); }
+  .thought.internalized .bar > i { background: var(--gold); }
+  .thought.discovered { opacity: .62; }
+  .hint { font-size: 12px; color: var(--dim); }
+  /* skill stats */
+  .skill-row { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; border-bottom: 1px dashed #1c2230; }
+  .skill-row .count { color: var(--dim); }
+  /* ---------- main ---------- */
+  #main { flex: 1; max-width: 820px; margin: 0 auto; padding: 28px 24px 48px; }
+  .notice {
+    border: 1px solid #4a3d1f; background: #171207; color: var(--gold);
+    border-radius: 8px; padding: 12px 16px; margin-bottom: 18px; font-size: 14px;
+  }
+  .turn-sep { color: var(--dim); font-size: 11px; letter-spacing: .2em; text-align: center; margin: 30px 0 16px; }
+  /* synthesis */
+  #synthesisWrap { display: none; }
+  .synthesis {
+    font-family: var(--serif); font-size: 17px; line-height: 1.85;
+    border-left: 3px solid var(--gold); padding: 4px 0 4px 18px; margin-bottom: 24px;
+  }
+  /* voice cards */
+  .voice {
+    display: flex; gap: 14px; border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 12px; background: var(--panel);
+  }
+  .voice .meta { flex: 0 0 118px; }
+  .voice .skill { font-family: var(--serif); font-size: 14px; }
+  .voice .dice { font-size: 11px; color: var(--dim); margin-top: 2px; font-family: ui-monospace, monospace; }
+  .voice .badge {
+    display: inline-block; margin-top: 8px; font-size: 11px; padding: 2px 8px;
+    border-radius: 999px; border: 1px solid;
+  }
+  .voice.passed .badge { color: var(--pass); border-color: var(--pass); }
+  .voice.failed .badge { color: var(--fail); border-color: var(--fail); }
+  .voice .line { font-family: var(--serif); font-size: 15px; line-height: 1.8; flex: 1; }
+  .voice .intent { display: block; margin-top: 8px; font-size: 12px; color: var(--dim); font-family: var(--sans); }
+  /* input */
+  #observeForm { display: flex; gap: 12px; align-items: flex-end; }
+  #content {
+    flex: 1; background: var(--panel); border: 1px solid var(--line); color: var(--ink);
+    border-radius: 10px; padding: 14px 16px; font-size: 15px; font-family: var(--sans);
+    resize: vertical; min-height: 88px;
+  }
+  #content:focus { outline: none; border-color: var(--gold); }
+  #submitBtn { height: 44px; align-self: center; font-size: 14px; white-space: nowrap; }
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: #2a1414; border: 1px solid #6b2e2e; color: #e8b4b4;
+    padding: 10px 18px; border-radius: 8px; display: none; max-width: 80vw; font-size: 13px;
+  }
+  @media (max-width: 760px) {
+    #app { flex-direction: column; }
+    #sidebar { width: 100%; flex: none; position: static; height: auto; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <header>
+      🦞 INLAND EMPIRE
+      <span class="sub">内陆帝国 · 叙事日记引擎</span>
+    </header>
+    <div class="panel">
+      <h2>人格</h2>
+      <div class="control">
+        <input type="text" id="persona" placeholder="cli-default" spellcheck="false">
+        <label class="check"><input type="checkbox" id="saveToggle" checked> 保存本回合（思维与记忆随用随长）</label>
+        <button id="demoBtn" type="button">🧪 使用演示人格（活了一年的角色）</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>思维阁</h2>
+      <div id="thoughts"><p class="hint">加载中…</p></div>
+    </div>
+    <div class="panel">
+      <h2>技能统计</h2>
+      <div id="skillStats"><p class="hint">加载中…</p></div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <div id="stream"></div>
+    <form id="observeForm">
+      <textarea id="content" placeholder="写下今天的观察、情绪、事件……声音们会开始说话。"></textarea>
+      <button type="submit" id="submitBtn">交给声音们</button>
+    </form>
+  </main>
+</div>
+<div id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const STATE_LABELS = { discovered: "已发现", researching: "研究中", internalized: "已内化", forgotten: "已遗忘" };
+
+function persona() {
+  return ($("persona").value || "cli-default").trim();
+}
+function saveOn() {
+  return $("saveToggle").checked;
+}
+
+function toast(message, ms = 5000) {
+  const el = $("toast");
+  el.textContent = message;
+  el.style.display = "block";
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.display = "none"; }, ms);
+}
+
+async function refreshStatus() {
+  const resp = await fetch("/status?persona=" + encodeURIComponent(persona()));
+  const data = await resp.json();
+  const thoughtsEl = $("thoughts");
+  const skillsEl = $("skillStats");
+  if (!data.exists) {
+    thoughtsEl.innerHTML =
+      '<p class="hint">这个人格还不存在。</p>' +
+      '<p class="hint">运行 <code>ie init</code> 创建，或点击上方「使用演示人格」。</p>';
+    skillsEl.innerHTML = '<p class="hint">—</p>';
+    return;
+  }
+  if (!data.thoughts.length) {
+    thoughtsEl.innerHTML = '<p class="hint">思维阁还是空的。写点什么，与它共鸣。</p>';
+  } else {
+    thoughtsEl.innerHTML = data.thoughts.map((t) => {
+      const pct = t.required_progress
+        ? Math.min(100, Math.round((t.progress / t.required_progress) * 100))
+        : 0;
+      const cls = t.state === "internalized" ? "internalized" : (t.state === "discovered" ? "discovered" : "");
+      return (
+        '<div class="thought ' + cls + '">' +
+          '<div class="name">' + esc(t.name) + "</div>" +
+          '<div class="state">' + (STATE_LABELS[t.state] || t.state) +
+            (t.state === "researching" ? " · " + t.progress + "/" + t.required_progress : "") +
+          "</div>" +
+          '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+        "</div>"
+      );
+    }).join("");
+  }
+  const stats = data.skill_stats || {};
+  const names = Object.keys(stats).sort();
+  if (!names.length) {
+    skillsEl.innerHTML = '<p class="hint">还没有技能被激活过。</p>';
+  } else {
+    skillsEl.innerHTML = names.map((n) => {
+      const s = stats[n] || {};
+      return (
+        '<div class="skill-row"><span>' + esc(n) + "</span>" +
+        '<span class="count">激活 ' + (s.activated_count || 0) + " · 共鸣 " + (s.resonated_count || 0) + "</span></div>"
+      );
+    }).join("");
+  }
+}
+
+function esc(text) {
+  const div = document.createElement("div");
+  div.textContent = String(text == null ? "" : text);
+  return div.innerHTML;
+}
+
+function appendTurnSeparator() {
+  if ($("stream").children.length) {
+    const sep = document.createElement("div");
+    sep.className = "turn-sep";
+    sep.textContent = "— · —";
+    $("stream").appendChild(sep);
+  }
+}
+
+function renderNotice(events) {
+  if (!events || !events.length) return;
+  const div = document.createElement("div");
+  div.className = "notice";
+  div.innerHTML = "🧠 念头落定：" +
+    events.map((e) => esc(e.thought_name || "某个念头")).join("、") +
+    "。它已经长进你的神经里。";
+  $("stream").appendChild(div);
+}
+
+function renderSynthesis(text) {
+  if (!text) return;
+  const wrap = document.createElement("div");
+  wrap.className = "synthesis";
+  wrap.textContent = text;
+  $("stream").appendChild(wrap);
+}
+
+function renderVoices(monologues) {
+  for (const m of monologues) {
+    const div = document.createElement("div");
+    div.className = "voice " + (m.passed ? "passed" : "failed");
+    div.innerHTML =
+      '<div class="meta">' +
+        '<div class="skill">' + esc(m.skill_display_name || m.skill_name) + "</div>" +
+        '<div class="dice">' + esc(m.dice_roll) + "</div>" +
+        '<span class="badge">' + (m.passed ? "SUCCESS" : "FAILURE") + "</span>" +
+      "</div>" +
+      '<div class="line">' + esc(m.voice_line) +
+        (m.intent ? '<span class="intent">意图：' + esc(m.intent) + "</span>" : "") +
+      "</div>";
+    $("stream").appendChild(div);
+  }
+}
+
+async function submitTurn(event) {
+  event.preventDefault();
+  const content = $("content").value.trim();
+  if (!content) return;
+  const btn = $("submitBtn");
+  btn.disabled = true;
+  btn.textContent = "声音们正在想…";
+  try {
+    const resp = await fetch("/observe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content, persona: persona(), save: saveOn() }),
+    });
+    const data = await resp.json();
+    if (!data.ok) {
+      toast(data.error || "出错了");
+      return;
+    }
+    appendTurnSeparator();
+    renderNotice(data.internalization_events);
+    renderSynthesis(data.response);
+    renderVoices(data.monologues);
+    if (!data.monologues.length && !data.response) {
+      const p = document.createElement("p");
+      p.className = "hint";
+      p.textContent = "（这一回合声音们没有开口。也许它们想不出该说什么。）";
+      $("stream").appendChild(p);
+    }
+    $("content").value = "";
+    await refreshStatus();
+  } catch (err) {
+    toast("请求失败：" + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "交给声音们";
+  }
+}
+
+async function useDemoPersona() {
+  const btn = $("demoBtn");
+  btn.disabled = true;
+  try {
+    const resp = await fetch("/demo", { method: "POST" });
+    const data = await resp.json();
+    if (!data.ok) {
+      toast(data.error || "演示人格创建失败");
+      return;
+    }
+    $("persona").value = "demo";
+    await refreshStatus();
+    toast("演示人格已就绪：一个在海边住了一年的夜班接线员。");
+  } catch (err) {
+    toast("请求失败：" + err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+$("observeForm").addEventListener("submit", submitTurn);
+$("demoBtn").addEventListener("click", useDemoPersona);
+$("persona").addEventListener("change", refreshStatus);
+refreshStatus();
+</script>
+</body>
+</html>

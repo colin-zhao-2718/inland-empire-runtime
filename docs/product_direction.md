@@ -88,10 +88,12 @@ resolved explicitly as:
 > journal reference experience**.
 
 The reference experience is how strangers feel the long-horizon state in five
-minutes. CLI-first is an acceptable initial form for a developer audience; a
-minimal local interface is a later, optional step — not a prerequisite for the
-5-minute wow. But the "wow" must be *designed*, not assumed to come from
-`ie demo` alone.
+minutes. ✅ Implemented (2026-08-15): `ie gui` serves a local interactive
+browser interface (stdlib server + single static page over `AgentRuntime`) —
+journal input, polyphonic voice cards with dice rolls, synthesis, a live
+thought-cabinet sidebar, cross-day internalization notices, a save toggle
+(default on), and a one-click demo persona. The CLI stays for power users;
+the GUI is the demo surface.
 
 **Validation: 7-day qualitative pilot (decision 2026-08-14).** Before
 taste-based initialization (§6) and before wider promotion, run **5–10 real
@@ -390,3 +392,4 @@ life depends on the clean-room experience being good on its own.
 | 2026-08-14 | **v1 uses fixed progress** (+1 on relevance threshold hit, +0 otherwise); raw vector scores are never used for weighting until calibrated tiers exist behind real data. |
 | 2026-08-14 | **Runtime orchestration seam**: `AgentRuntime.observe(persona_id, content, save_policy)` owns per-turn context hydration and save-gated effect application; `AgentSession.observe()` remains the effect-producing engine boundary (no direct durable writes). |
 | 2026-08-14 | **Postgres backend removed**: the runtime is local-first (SQLite + Chroma). Postgres was added for a hosted web product that was dropped; a hosted/multi-user deployment would be a new decision, not a default. `DATABASE_BACKEND=postgres` is rejected; do not re-add a hosted backend as a default. |
+| 2026-08-15 | **Local interactive GUI (`ie gui`) is the reference-experience surface**: stdlib server + one static page over `AgentRuntime`; saves by default with an opt-out toggle; one-click demo persona; zero web framework / frontend build. A local single-user interface does not violate the "no chat website" anti-goal (§9) — no hosted service, no accounts. |

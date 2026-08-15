@@ -16,7 +16,7 @@ entry (`ie demo`). Line style expresses data flow, nothing else.
 flowchart TD
     %% ============ ADAPTERS ============
     subgraph AD["Adapters — thin layers"]
-        CLI["CLI<br/>ie observe / ie save / ie demo / ie status / ie init"]
+        CLI["CLI<br/>ie gui / ie observe / ie save / ie demo / ie status / ie init"]
         HTTP["HTTP<br/>ie serve (browser extension)"]
     end
 

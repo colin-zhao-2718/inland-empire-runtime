@@ -614,6 +614,33 @@ def cmd_serve(args: argparse.Namespace) -> None:
         server.shutdown()
 
 
+# ---------------------------------------------------------------------------
+# ie gui — local interactive reference experience
+# ---------------------------------------------------------------------------
+
+
+def cmd_gui(args: argparse.Namespace) -> None:
+    """Start the local interactive GUI (docs/product_direction.md §3)."""
+    import webbrowser
+
+    from inland_empire.gui.server import GUI_DEFAULT_PORT, make_gui_server
+
+    setup_logging(os.getenv("IE_LOG_DIR", "data/logs"))
+    port = int(os.getenv("IE_GUI_PORT", GUI_DEFAULT_PORT))
+    server = make_gui_server(port)
+    url = f"http://127.0.0.1:{port}/"
+    print("🦞 Inland Empire GUI")
+    print(f"   {url}")
+    print(f"   默认人格: {os.getenv('IE_PERSONA_ID', 'cli-default')}（可在侧栏切换）")
+    print("   按 Ctrl+C 停止。")
+    try:
+        webbrowser.open(url)
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nShutting down.")
+        server.shutdown()
+
+
 async def cmd_status(args: argparse.Namespace) -> None:
     persona_name = os.getenv("IE_PERSONA_ID", "cli-default")
     try:
@@ -763,6 +790,9 @@ def main() -> None:
     # -- serve (Chrome extension endpoint) ---------------------------------
     sub.add_parser("serve", help="Start local HTTP server for browser extension")
 
+    # -- gui (local interactive reference experience) ----------------------
+    sub.add_parser("gui", help="Start the local interactive GUI (opens browser)")
+
     # -- status -------------------------------------------------------------
     sub.add_parser("status", help="Show persona attributes and thoughts")
 
@@ -791,6 +821,8 @@ def main() -> None:
         sys.exit(run_reference_demo())
     elif args.command == "serve":
         cmd_serve(args)
+    elif args.command == "gui":
+        cmd_gui(args)
     elif args.command == "status":
         asyncio.run(cmd_status(args))
     elif args.command == "thoughts":

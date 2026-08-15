@@ -25,8 +25,8 @@ direction.
 
 - **Agent**: `AgentSession.observe()` — effect-driven cognitive pipeline, no persistence writes
 - **Effect System**: `EffectIntent` protocol decouples cognitive results from DB side effects; adapter applies effects under explicit save policy
-- **CLI**: `ie observe`, `ie observe --save`, `ie status`, `ie thoughts`, `ie init`
-- **Local HTTP adapter**: `ie serve` (browser extension kept out of the public repo)
+- **CLI**: `ie gui`, `ie demo`, `ie observe`, `ie observe --save`, `ie status`, `ie thoughts`, `ie init`
+- **Local HTTP adapters**: `ie gui` (interactive reference experience), `ie serve` (browser extension endpoint)
 - **Graph**: LangGraph StateGraph with conditional mode routing:
   - *Expressive*: safety → thought activation → reality gate → resonance → skill routing → execution → thought cabinet → synthesis
   - *Investigative*: plan → validate → execute (with tool registry) → evaluate evidence → grounded solve → synthesis
@@ -41,6 +41,22 @@ Thought activation preserves this boundary:
 ```text
 runtime truth eligibility -> vector ranking within candidates -> runtime truth hydrate
 ```
+
+## Interactive GUI
+
+The fastest way to *feel* the engine is the local interactive GUI — a single
+command starts a local server and opens the browser:
+
+```bash
+ie gui
+```
+
+A dark three-panel interface: write a journal entry, watch the skill voices
+roll dice and react, and see the thought cabinet evolve in the sidebar
+(progress bars, cross-day internalization notices, skill counters). Submits
+save by default (toggle in the sidebar) so the long-horizon loop runs for
+real; a "使用演示人格" button seeds the year-old demo persona in one click.
+Uses your configured LLM provider for real responses.
 
 ## Offline Demo (provider-free)
 

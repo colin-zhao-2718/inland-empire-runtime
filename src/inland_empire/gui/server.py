@@ -1,0 +1,236 @@
+"""
+Local GUI adapter — a thin layer over AgentRuntime.
+
+The reference experience (docs/product_direction.md §3): one command serves a
+single static page and three JSON endpoints, all over the existing runtime
+seam. No web framework, no frontend build — stdlib server + one HTML file.
+
+Endpoints:
+    GET  /          static GUI page
+    GET  /status    persona state (thought cabinet, skill stats)
+    POST /observe   one journal turn through AgentRuntime.observe()
+    POST /demo      seed the ownership-guarded demo persona
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib import resources
+from typing import Any
+
+from inland_empire.agent import ObservationResult
+from inland_empire.managers.agent_manager import SessionNotFoundError
+from inland_empire.persistence import runtime_store as database
+from inland_empire.runtime.agent_runtime import AgentRuntime
+from inland_empire.utils.formatters import skill_display_name
+
+logger = logging.getLogger("InlandEmpire.GUI")
+
+GUI_DEFAULT_PORT = 8766
+DEFAULT_PERSONA = "cli-default"
+
+
+def resolve_persona(requested: str) -> str:
+    return (requested or os.getenv("IE_PERSONA_ID", DEFAULT_PERSONA)).strip()
+
+
+def _load_index_html() -> bytes:
+    return resources.files("inland_empire.gui").joinpath("index.html").read_bytes()
+
+
+def build_observe_payload(result: ObservationResult) -> dict[str, Any]:
+    """Flatten an ObservationResult into the GUI's render contract."""
+    monologues: list[dict[str, Any]] = []
+    for monologue in result.monologues:
+        voice_line = (
+            monologue.get("voice_line") or monologue.get("content") or ""
+        ).strip()
+        if not voice_line:
+            continue
+        skill_name = monologue.get("skill_name") or ""
+        monologues.append(
+            {
+                "skill_name": skill_name,
+                "skill_display_name": skill_display_name(skill_name),
+                "attribute": monologue.get("attribute") or "",
+                "dice_roll": monologue.get("dice_roll") or "",
+                "passed": bool(monologue.get("passed")),
+                "voice_line": voice_line,
+                "role": monologue.get("role") or "",
+                "intent": monologue.get("intent") or "",
+            }
+        )
+    return {
+        "ok": True,
+        "response": result.response,
+        "response_mode": result.response_mode,
+        "safety_triggered": bool(result.safety.get("triggered")),
+        "monologues": monologues,
+        "thought_activation": result.thought_activation,
+        "thought_research_resonance_event": result.thought_research_resonance_event,
+        "internalization_events": result.internalization_events,
+        "psyche_snapshot": result.user_psyche_snapshot,
+    }
+
+
+def build_status_payload(persona: str) -> dict[str, Any]:
+    """Persona state for the sidebar: thought cabinet + skill stats.
+
+    Reads storage directly (no session build) so polling is cheap.
+    """
+    user_row = database.get_user_by_username(persona)
+    user_id = user_row["id"] if user_row is not None else persona
+    profile = database.get_user_profile(user_id)
+    if profile is None:
+        return {"ok": True, "exists": False, "persona": persona}
+
+    thoughts = [
+        {
+            "name": thought.name,
+            "english_name": thought.english_name,
+            "state": (
+                thought.state.value if hasattr(thought.state, "value") else str(thought.state)
+            ),
+            "progress": thought.progress,
+            "required_progress": thought.required_progress,
+        }
+        for thought in profile.thoughts
+    ]
+    stats = database.list_user_skill_stats(user_id)
+    return {
+        "ok": True,
+        "exists": True,
+        "persona": persona,
+        "persona_id": user_id,
+        "attributes": profile.base_attributes.model_dump(),
+        "thoughts": thoughts,
+        "skill_stats": stats,
+    }
+
+
+class GuiHandler(BaseHTTPRequestHandler):
+    runtime: AgentRuntime | None = None
+    index_html: bytes = b""
+
+    # -- helpers ----------------------------------------------------------
+
+    def _send_json(self, payload: dict[str, Any], status: int = 200) -> None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _send_text(self, text: str, content_type: str) -> None:
+        body = text.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _body(self) -> dict[str, Any]:
+        length = int(self.headers.get("Content-Length", 0) or 0)
+        raw = self.rfile.read(length) if length else b"{}"
+        try:
+            return json.loads(raw)
+        except json.JSONDecodeError:
+            return {}
+
+    # -- HTTP -------------------------------------------------------------
+
+    def do_GET(self) -> None:  # noqa: N802
+        if self.path in {"/", "/index.html"}:
+            self._send_text(self.index_html.decode("utf-8"), "text/html; charset=utf-8")
+            return
+        if self.path.startswith("/status"):
+            from urllib.parse import parse_qs, urlparse
+
+            query = parse_qs(urlparse(self.path).query)
+            persona = resolve_persona((query.get("persona") or [""])[0])
+            try:
+                self._send_json(build_status_payload(persona))
+            except Exception:
+                logger.exception("status failed for persona=%s", persona)
+                self._send_json({"ok": False, "error": "status failed"}, 500)
+            return
+        self._send_json({"ok": False, "error": "not found"}, 404)
+
+    def do_POST(self) -> None:  # noqa: N802
+        if self.path == "/observe":
+            self._handle_observe()
+            return
+        if self.path == "/demo":
+            self._handle_demo()
+            return
+        self._send_json({"ok": False, "error": "not found"}, 404)
+
+    # -- endpoints --------------------------------------------------------
+
+    def _handle_observe(self) -> None:
+        assert self.runtime is not None
+        body = self._body()
+        content = str(body.get("content") or "").strip()
+        if not content:
+            self._send_json({"ok": False, "error": "content 为空"}, 400)
+            return
+        persona = resolve_persona(str(body.get("persona") or ""))
+        save = bool(body.get("save", True))
+        try:
+            result = asyncio.run(
+                self.runtime.observe(
+                    persona,
+                    content,
+                    save_policy="save" if save else "ephemeral",
+                    source={"platform": "gui"},
+                )
+            )
+        except SessionNotFoundError:
+            self._send_json(
+                {
+                    "ok": False,
+                    "error": (
+                        f"人格 '{persona}' 不存在：先运行 ie init，"
+                        "或在侧栏点击「使用演示人格」。"
+                    ),
+                },
+                404,
+            )
+            return
+        except Exception as exc:
+            logger.exception("observe failed for persona=%s", persona)
+            self._send_json({"ok": False, "error": str(exc)}, 500)
+            return
+        self._send_json(build_observe_payload(result))
+
+    def _handle_demo(self) -> None:
+        from inland_empire.demo.demo_persona import (
+            DemoPersonaOwnershipError,
+            ensure_demo_persona,
+        )
+
+        try:
+            ensure_demo_persona()
+        except DemoPersonaOwnershipError as exc:
+            self._send_json({"ok": False, "error": str(exc)}, 409)
+            return
+        except Exception as exc:
+            logger.exception("demo persona seeding failed")
+            self._send_json({"ok": False, "error": str(exc)}, 500)
+            return
+        self._send_json({"ok": True, "persona": "demo"})
+
+    def log_message(self, fmt: str, *args: Any) -> None:  # noqa: A003
+        logger.info("gui: %s", fmt % args)
+
+
+def make_gui_server(port: int | None = None) -> ThreadingHTTPServer:
+    port = int(port or os.getenv("IE_GUI_PORT", GUI_DEFAULT_PORT))
+    GuiHandler.runtime = AgentRuntime()
+    GuiHandler.index_html = _load_index_html()
+    return ThreadingHTTPServer(("127.0.0.1", port), GuiHandler)

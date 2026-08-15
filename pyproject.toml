@@ -25,6 +25,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "inland_empire.lore.data" = ["*.json"]
+"inland_empire.gui" = ["*.html"]
 
 [dependency-groups]
 dev = [
