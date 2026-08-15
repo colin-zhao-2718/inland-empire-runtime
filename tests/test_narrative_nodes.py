@@ -617,3 +617,20 @@ def test_compose_plan_prefers_anchor_then_chorus():
         "Half Light",
         "Inland Empire",
     ]
+
+
+def test_freeform_synthesis_prompt_includes_internalization_block():
+    plain = build_freeform_synthesis_prompt(
+        "[Logic (Intellect)]: 先说重点。",
+        "- Prefers direct feedback",
+    )
+    assert "最近沉淀的思维" not in plain
+
+    with_event = build_freeform_synthesis_prompt(
+        "[Inland Empire (Psyche)]: 那个念头还在门后。",
+        "- Prefers direct feedback",
+        internalization_block="- 灯塔守望：刚刚从研究沉淀为内化。",
+    )
+    assert "最近沉淀的思维" in with_event
+    assert "灯塔守望" in with_event
+    assert "禁止转成对用户的心理分析" in with_event

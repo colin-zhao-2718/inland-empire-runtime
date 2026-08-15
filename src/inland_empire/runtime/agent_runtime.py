@@ -35,6 +35,10 @@ SavePolicy = Literal["ephemeral", "save"]
 
 HISTORY_LIMIT = 8
 
+# Only this many pending internalization events are surfaced into one turn;
+# the rest stay pending for later turns (docs/product_direction.md §7.2).
+INTERNALIZATION_SURFACE_LIMIT = 3
+
 
 def extract_last_intents(history_raw: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
     """Extract skill intents from the most recent assistant message in raw
@@ -126,6 +130,7 @@ class AgentRuntime:
         pending_events = database.list_pending_internalization_events(
             canonical_id
         )
+        surfaced_events = pending_events[:INTERNALIZATION_SURFACE_LIMIT]
 
         # -- engine turn --------------------------------------------------
         result = await session.observe(
@@ -133,14 +138,15 @@ class AgentRuntime:
             chat_history=chat_history,
             user_memory_context=memory_context,
             last_turn_intents=last_turn_intents,
+            internalization_events=surfaced_events,
             source=source,
         )
-        if pending_events:
-            result.internalization_events = pending_events
+        if surfaced_events:
+            result.internalization_events = surfaced_events
 
         # -- save policy ---------------------------------------------------
         if save_policy == "save":
-            self._persist_turn(canonical_id, content, result, source, pending_events)
+            self._persist_turn(canonical_id, content, result, source, surfaced_events)
             # Cache invalidation v1: the next get_session() re-hydrates from
             # storage, so effect-written progress/state are never stale.
             self._agent_manager.clear_session(persona_id)
@@ -153,7 +159,7 @@ class AgentRuntime:
         content: str,
         result: ObservationResult,
         source: dict[str, Any] | None,
-        pending_events: list[dict[str, Any]],
+        surfaced_events: list[dict[str, Any]],
     ) -> None:
         """Persist the complete turn. Mirrors the CLI's save path so adapters
         migrating from `_persist_observation` lose nothing: messages (with the
@@ -203,8 +209,8 @@ class AgentRuntime:
                 )
 
         # Acknowledge surfaced events only after the whole turn is durable.
-        if pending_events:
+        if surfaced_events:
             database.acknowledge_internalization_events(
                 canonical_id,
-                [event["event_id"] for event in pending_events],
+                [event["event_id"] for event in surfaced_events],
             )

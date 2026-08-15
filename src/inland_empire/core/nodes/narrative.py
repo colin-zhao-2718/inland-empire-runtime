@@ -8,6 +8,7 @@ from inland_empire.prompts.narrative import (
     build_freeform_synthesis_prompt,
     build_grounded_rewrite_prompt,
     build_grounded_synthesis_prompt,
+    format_compact_internalization_events,
     format_compact_memory_context,
 )
 
@@ -129,6 +130,9 @@ async def synthesis_node(state: AgentState, *, user_psyche: UserPsyche) -> dict:
             monologues_str,
             format_compact_memory_context(state.get("user_memory_context")),
             direct_answer_required=bool(state.get("direct_answer_required")),
+            internalization_block=format_compact_internalization_events(
+                state.get("pending_internalization_events")
+            ),
         ) + _safety_appendix(state)
         response = await agenerate_response(
             prompt,
@@ -221,6 +225,9 @@ def _grounded_synthesis_prompt(state: AgentState, skill_outputs: list[dict]) -> 
         memory_context_block=format_compact_memory_context(
             state.get("user_memory_context")
         ),
+        internalization_block=format_compact_internalization_events(
+            state.get("pending_internalization_events")
+        ),
     ) + _safety_appendix(state)
 
 
@@ -232,6 +239,9 @@ def _grounded_rewrite_prompt(state: AgentState, draft: str) -> str:
         background_summary=background.get("summary", ""),
         memory_context_block=format_compact_memory_context(
             state.get("user_memory_context")
+        ),
+        internalization_block=format_compact_internalization_events(
+            state.get("pending_internalization_events")
         ),
         draft=draft,
     )

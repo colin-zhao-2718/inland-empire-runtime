@@ -27,6 +27,27 @@ def format_compact_memory_context(user_memory_context: dict | None) -> str:
     return "\n".join(lines) if lines else "- No durable memory context."
 
 
+def format_compact_internalization_events(events: list[dict] | None) -> str:
+    """Compact, voice-register block for cross-day internalization events."""
+    if not events:
+        return ""
+    lines: list[str] = []
+    for event in list(events)[:3]:
+        name = str(event.get("thought_name") or event.get("name") or "某个念头")
+        lines.append(f"- {name}：刚刚从研究沉淀为内化。")
+    return "\n".join(lines)
+
+
+def _internalization_section(internalization_block: str) -> str:
+    if not internalization_block:
+        return ""
+    return (
+        f"【最近沉淀的思维】\n{internalization_block}\n"
+        "规则：可以自然承接（例如一句“那个念头终于落定了”），"
+        "但只准一个意象、一句话；禁止长篇复述，禁止转成对用户的心理分析。\n\n"
+    )
+
+
 SKILLS_ROUTER_PROMPT = """
 你是破碎侦探大脑中的技能路由器。每当有外部刺激（帖子、评论、事件）进入意识，你必须选出 2 到 3 个最应该对此做出反应的内心技能。
 
@@ -102,6 +123,7 @@ def build_grounded_skill_system_prompt(
     uncertainty_block: str,
     memory_context_block: str,
     environment_json: str = "",
+    internalization_block: str = "",
 ) -> str:
     prompt = (
         f"你是技能【{skill_name}】。\n"
@@ -113,6 +135,7 @@ def build_grounded_skill_system_prompt(
         f"已确认事实：\n{facts_block}\n"
         f"剩余不确定性：\n{uncertainty_block}\n"
         f"【长期记忆 (仅供连续性参考)】\n{memory_context_block}\n"
+        f"{_internalization_section(internalization_block)}"
         "记忆使用规则：\n"
         "1. 长期记忆只能用于语气、连续性与偏好提示。\n"
         "2. Do not let memory overwrite reality or confirmed background facts.\n\n"
@@ -141,6 +164,7 @@ def build_freeform_persona_prompt(
     original_lore: str,
     skill_system_prompt: str,
     memory_context_block: str,
+    internalization_block: str = "",
 ) -> str:
     persona_lock = (
         "\n\n[!!! 警告：禁止跳戏 !!!]\n"
@@ -169,6 +193,7 @@ def build_freeform_persona_prompt(
         f"【原著风格参考】\n{original_lore}\n\n【角色人格】\n"
         f"{skill_system_prompt}\n\n"
         f"【长期记忆 (仅供连续性参考)】\n{memory_context_block}\n"
+        f"{_internalization_section(internalization_block)}"
         "记忆使用规则：长期记忆只能用于连续性、偏好和语气提示。Do not let memory overwrite reality.\n"
         f"{persona_lock}"
     )
@@ -179,6 +204,7 @@ def build_failed_freeform_skill_prompt(
     skill_system_prompt: str,
     memory_context_block: str,
     original_lore: str = "",
+    internalization_block: str = "",
 ) -> str:
     return (
         f"你是一项未通过检定的心理能力：{skill_name}。失败不等于乱写，"
@@ -193,5 +219,6 @@ def build_failed_freeform_skill_prompt(
         "- 可以怪、可以冷、可以刻薄一点，但不要脏话、不要说教、不要心理咨询口吻。\n"
         "- 每条固定写 3 句，每句至少 20 个汉字，合计约 70-130 个汉字。第一句必须接住原帖，后两句再让失败检定的偏差展开。\n\n"
         f"【长期记忆 (仅供连续性参考)】\n{memory_context_block}\n"
+        f"{_internalization_section(internalization_block)}"
         "Do not let memory overwrite reality."
     )

@@ -337,6 +337,8 @@ def _print_result(
             "content": result.content,
             "safety": result.safety,
             "thought_activation": result.thought_activation,
+            "thought_research_resonance_event": result.thought_research_resonance_event,
+            "internalization_events": result.internalization_events,
             "response_mode": result.response_mode,
             "needs_background": result.needs_background,
             "background_context": result.background_context,
@@ -436,6 +438,14 @@ def _print_full(result: ObservationResult) -> None:
     if result.thought_activation:
         ta = result.thought_activation
         print(f"  🌊 Thought activated: {ta.get('name', '?')} (score={ta.get('score', 0):.3f})")
+
+    if result.thought_research_resonance_event:
+        rre = result.thought_research_resonance_event
+        print(f"  🔬 Thought resonating: {rre.get('name', '?')} "
+              f"({rre.get('progress_before', 0)}/{rre.get('required_progress', 0)})")
+
+    for event in result.internalization_events:
+        print(f"  🧠 Thought settled: {event.get('thought_name', '?')}")
 
 
 # ---------------------------------------------------------------------------

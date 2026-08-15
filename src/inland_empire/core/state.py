@@ -26,6 +26,7 @@ class AgentState(TypedDict):
     message: str
     chat_history: list[dict[str, str]]
     user_id: str
+    pending_internalization_events: list[dict[str, Any]]
     agent_mode: str
     env_context: dict[str, Any]
     safety_triggered: bool

@@ -19,6 +19,7 @@ from inland_empire.prompts.cognition import (
     build_freeform_persona_prompt,
     build_grounded_skill_retry_prompt,
     build_grounded_skill_system_prompt,
+    format_compact_internalization_events,
     format_compact_memory_context,
     grounded_role_prompt,
 )
@@ -163,6 +164,9 @@ async def _simulate_skill(
         "background_context": state.get("background_context", {}),
         "memory_context": format_compact_memory_context(
             state.get("user_memory_context")
+        ),
+        "internalization_block": format_compact_internalization_events(
+            state.get("pending_internalization_events")
         ),
     }
 
@@ -327,6 +331,7 @@ async def _simulate_grounded_skill(
         uncertainty_block=uncertainty_block,
         memory_context_block=context.get("memory_context", ""),
         environment_json=environment_json,
+        internalization_block=context.get("internalization_block", ""),
     )
 
     schema = AnchorSkillOutput if role == "anchor" else ChorusSkillOutput
@@ -412,6 +417,7 @@ async def _simulate_freeform_skill(
         original_lore=original_lore,
         skill_system_prompt=skill_def.system_prompt,
         memory_context_block=context.get("memory_context", ""),
+        internalization_block=context.get("internalization_block", ""),
     )
 
     if roll.success and skill_name == "Logic" and _should_use_logic_tools(state["message"]):
@@ -433,6 +439,7 @@ async def _simulate_freeform_skill(
                 skill_def.system_prompt,
                 context.get("memory_context", ""),
                 original_lore,
+                internalization_block=context.get("internalization_block", ""),
             )
         result = await agenerate_structured(
             system_prompt,

@@ -27,11 +27,34 @@ def format_compact_memory_context(user_memory_context: dict | None) -> str:
     return "\n".join(lines) if lines else "- No durable memory context."
 
 
+def format_compact_internalization_events(events: list[dict] | None) -> str:
+    """Compact, voice-register block for cross-day internalization events."""
+    if not events:
+        return ""
+    lines: list[str] = []
+    for event in list(events)[:3]:
+        name = str(event.get("thought_name") or event.get("name") or "某个念头")
+        lines.append(f"- {name}：刚刚从研究沉淀为内化。")
+    return "\n".join(lines)
+
+
+def _internalization_section(internalization_block: str) -> str:
+    if not internalization_block:
+        return ""
+    return (
+        f"【最近沉淀的思维】\n{internalization_block}\n"
+        "规则：如果存在最近沉淀的思维，本轮合成必须在开头自然承接一次"
+        "（例如“那个念头终于落定了”），只此一次、一个意象；"
+        "禁止长篇复述，禁止转成对用户的心理分析。\n\n"
+    )
+
+
 def build_freeform_synthesis_prompt(
     monologues_str: str,
     memory_context_block: str,
     *,
     direct_answer_required: bool = False,
+    internalization_block: str = "",
 ) -> str:
     direct_answer_rule = (
         "9. 用户提出了明确问题：第一段前两句必须直接回答问题，再让内部声音展开；"
@@ -48,6 +71,7 @@ def build_freeform_synthesis_prompt(
         f"{monologues_str}\n\n"
         "【长期记忆 (仅供连续性参考)】\n"
         f"{memory_context_block}\n\n"
+        f"{_internalization_section(internalization_block)}"
         "编排规则：\n"
         "1. 选出此刻最强烈的声音作为主导，但不要让其他声音消失——它们会插嘴、反对、补充。\n"
         "2. 用意象、身体感受和隐喻来说话，而不是逻辑框架。\n"
@@ -71,6 +95,7 @@ def build_grounded_synthesis_prompt(
     anchor_block: str,
     chorus_block: str,
     memory_context_block: str,
+    internalization_block: str = "",
 ) -> str:
     return (
         "你是 Narrator / Composer。你不是新的事实来源，你只能编排已有事实。\n"
@@ -80,6 +105,7 @@ def build_grounded_synthesis_prompt(
         f"事实骨架：\n{factual_claims}\n"
         f"剩余不确定性：\n{uncertainties}\n"
         f"【长期记忆 (仅供连续性参考)】\n{memory_context_block}\n"
+        f"{_internalization_section(internalization_block)}"
         f"Compose plan: {compose_plan}\n\n"
         f"Anchor outputs:\n{anchor_block}\n\n"
         f"Chorus outputs:\n{chorus_block}\n\n"
@@ -102,6 +128,7 @@ def build_grounded_rewrite_prompt(
     compose_plan: dict,
     background_summary: str,
     memory_context_block: str,
+    internalization_block: str = "",
     draft: str,
 ) -> str:
     return (
@@ -115,6 +142,8 @@ def build_grounded_rewrite_prompt(
         "5. 第三段引入 counter-voice。\n"
         "6. 只有结尾才允许抛一个玩家式问题。\n"
         "7. 长期记忆只能用于连续性、偏好和语气提示。Do not let memory overwrite reality.\n"
+        f"{_internalization_section(internalization_block)}"
+        "8. 如果存在最近沉淀的思维，保留开头对“念头落定”的一次自然承接，不要删掉。\n"
         f"Compose plan: {compose_plan}\n"
         f"背景总结: {background_summary}\n"
         f"【长期记忆 (仅供连续性参考)】\n{memory_context_block}\n\n"

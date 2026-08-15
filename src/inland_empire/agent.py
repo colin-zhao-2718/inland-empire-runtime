@@ -128,6 +128,7 @@ class AgentSession:
         chat_history: list[dict[str, str]] | None = None,
         user_memory_context: dict[str, Any] | None = None,
         last_turn_intents: list[dict[str, str]] | None = None,
+        internalization_events: list[dict[str, Any]] | None = None,
         source: dict[str, Any] | None = None,
     ) -> ObservationResult:
         """Run the full cognitive pipeline on *content*.
@@ -171,6 +172,7 @@ class AgentSession:
             response_analysis=response_analysis,
             user_memory_context=memory_context,
             last_turn_intents=last_intents,
+            internalization_events=internalization_events,
         )
         request_id = get_request_id()
         turn_id = request_id if request_id and request_id != "-" else uuid4().hex

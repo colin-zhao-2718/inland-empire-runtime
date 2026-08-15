@@ -28,6 +28,7 @@ class InitialAgentState(BaseModel):
     message: str
     chat_history: list[ChatHistoryEntry] = Field(default_factory=list)
     user_id: str
+    pending_internalization_events: list[dict[str, Any]] = Field(default_factory=list)
     history: list[Any] = Field(default_factory=list)
     agent_mode: str = "idle"
     env_context: dict[str, Any] = Field(default_factory=dict)
@@ -98,6 +99,7 @@ def build_initial_agent_state(
     response_analysis: ResponseAnalysis,
     user_memory_context: dict[str, Any] | None,
     last_turn_intents: list[dict[str, str]],
+    internalization_events: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     memory_context = dict(user_memory_context or {})
     state = InitialAgentState(
@@ -121,5 +123,6 @@ def build_initial_agent_state(
         last_turn_intents=[
             TurnIntent.model_validate(item) for item in last_turn_intents
         ],
+        pending_internalization_events=list(internalization_events or []),
     )
     return state.model_dump()

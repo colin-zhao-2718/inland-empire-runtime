@@ -621,6 +621,7 @@ async def test_ephemeral_hydrates_context_but_writes_nothing(isolated_db):
     ]
     assert isinstance(kwargs["user_memory_context"], dict)
     assert kwargs["last_turn_intents"] == [{"skill": "Logic", "intent": "分析"}]
+    assert kwargs["internalization_events"] == []
     save_message.assert_not_called()
     assert result.response == "ok"
 
@@ -687,3 +688,158 @@ async def test_save_requires_initialized_persona(
         await runtime.observe(
             "brand_new_persona", "hello", save_policy="save"
         )
+
+
+@pytest.mark.asyncio
+async def test_ephemeral_passes_pending_events_into_turn(isolated_db):
+    from unittest.mock import AsyncMock, MagicMock
+
+    from inland_empire.agent import ObservationResult
+    from inland_empire.persistence.sqlite.connection import get_db
+
+    user_id = isolated_db.create_user("hydration_persona", "hash")
+    with get_db() as conn:
+        conn.execute(
+            """
+            INSERT INTO thought_internalization_events (
+                event_id, user_id, user_thought_id, thought_name, created_at
+            ) VALUES (?, ?, ?, ?, ?)
+            """,
+            ("evt_pending", user_id, "uth_pending", "灯塔守望", "2026-08-15T00:00:00+00:00"),
+        )
+
+    fake_session = MagicMock()
+    fake_session.persona_id = user_id
+    fake_result = ObservationResult(
+        content="x",
+        safety={
+            "triggered": False,
+            "severity": "none",
+            "style_mode": "normal",
+            "confidence": 0.0,
+            "rationale": "",
+            "signals": [],
+        },
+        thought_activation=None,
+        response_mode="dramatic",
+        needs_background=False,
+        background_context={},
+        active_skills=[],
+        resonated_skill=None,
+        monologues=[],
+        response="ok",
+        detected_entities=[],
+        evolution_thought_id=None,
+        compose_plan={},
+        turn_trace={},
+    )
+    fake_session.observe = AsyncMock(return_value=fake_result)
+    fake_manager = MagicMock()
+    fake_manager.get_session.return_value = fake_session
+
+    runtime = AgentRuntime(agent_manager=fake_manager)
+    await runtime.observe(user_id, "hello", save_policy="ephemeral")
+
+    kwargs = fake_session.observe.call_args.kwargs
+    assert kwargs["internalization_events"] == [
+        {
+            "event_id": "evt_pending",
+            "user_thought_id": "uth_pending",
+            "thought_name": "灯塔守望",
+            "created_at": "2026-08-15T00:00:00+00:00",
+        }
+    ]
+    assert fake_result.internalization_events == [
+        {
+            "event_id": "evt_pending",
+            "user_thought_id": "uth_pending",
+            "thought_name": "灯塔守望",
+            "created_at": "2026-08-15T00:00:00+00:00",
+        }
+    ]
+    # ephemeral never consumes the event
+    assert isolated_db.list_pending_internalization_events(user_id) == [
+        {
+            "event_id": "evt_pending",
+            "user_thought_id": "uth_pending",
+            "thought_name": "灯塔守望",
+            "created_at": "2026-08-15T00:00:00+00:00",
+        }
+    ]
+
+
+@pytest.mark.asyncio
+async def test_only_surface_limit_events_are_surfaced_and_acked(isolated_db):
+    from unittest.mock import AsyncMock, MagicMock
+
+    from inland_empire.agent import ObservationResult
+    from inland_empire.persistence.sqlite.connection import get_db
+
+    user_id = isolated_db.create_user("hydration_persona", "hash")
+    with get_db() as conn:
+        for i in range(1, 5):
+            conn.execute(
+                """
+                INSERT INTO thought_internalization_events (
+                    event_id, user_id, user_thought_id, thought_name, created_at
+                ) VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    f"evt_{i}",
+                    user_id,
+                    f"uth_{i}",
+                    f"念头{i}",
+                    f"2026-08-15T00:00:0{i}+00:00",
+                ),
+            )
+
+    fake_session = MagicMock()
+    fake_session.persona_id = user_id
+    fake_result = ObservationResult(
+        content="x",
+        safety={
+            "triggered": False,
+            "severity": "none",
+            "style_mode": "normal",
+            "confidence": 0.0,
+            "rationale": "",
+            "signals": [],
+        },
+        thought_activation=None,
+        response_mode="dramatic",
+        needs_background=False,
+        background_context={},
+        active_skills=[],
+        resonated_skill=None,
+        monologues=[],
+        response="ok",
+        detected_entities=[],
+        evolution_thought_id=None,
+        compose_plan={},
+        turn_trace={},
+    )
+    fake_session.observe = AsyncMock(return_value=fake_result)
+    fake_manager = MagicMock()
+    fake_manager.get_session.return_value = fake_session
+
+    runtime = AgentRuntime(agent_manager=fake_manager)
+    await runtime.observe(user_id, "hello", save_policy="ephemeral")
+
+    surfaced = fake_session.observe.call_args.kwargs["internalization_events"]
+    assert [e["event_id"] for e in surfaced] == ["evt_1", "evt_2", "evt_3"]
+    assert [e["event_id"] for e in fake_result.internalization_events] == [
+        "evt_1",
+        "evt_2",
+        "evt_3",
+    ]
+    # ephemeral never consumes: all four stay pending
+    assert len(isolated_db.list_pending_internalization_events(user_id)) == 4
+
+    with patch(
+        "inland_empire.logic.fact_memory.run_post_persist_memory_pipeline"
+    ):
+        await runtime.observe(user_id, "hello", save_policy="save")
+
+    # only the surfaced batch (3 of 4) is acknowledged; the rest stay pending
+    remaining = isolated_db.list_pending_internalization_events(user_id)
+    assert [e["event_id"] for e in remaining] == ["evt_4"]
