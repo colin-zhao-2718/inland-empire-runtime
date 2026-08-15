@@ -7,6 +7,7 @@ seam. No web framework, no frontend build — stdlib server + one HTML file.
 
 Endpoints:
     GET  /          static GUI page
+    GET  /images/*  thought artwork (served from IMAGES_DIR, traversal-safe)
     GET  /status    persona state (thought cabinet, skill stats)
     POST /observe   one journal turn through AgentRuntime.observe()
     POST /demo      seed the ownership-guarded demo persona
@@ -17,15 +18,18 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import mimetypes
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
+from pathlib import Path
 from typing import Any
 
 from inland_empire.agent import ObservationResult
 from inland_empire.managers.agent_manager import SessionNotFoundError
 from inland_empire.persistence import runtime_store as database
 from inland_empire.runtime.agent_runtime import AgentRuntime
+from inland_empire.settings import IMAGES_DIR
 from inland_empire.utils.formatters import skill_display_name
 
 logger = logging.getLogger("InlandEmpire.GUI")
@@ -77,6 +81,30 @@ def build_observe_payload(result: ObservationResult) -> dict[str, Any]:
     }
 
 
+def resolve_image_path(url_path: str) -> Path | None:
+    """Resolve an /images/<filename> request inside IMAGES_DIR.
+
+    Rejects anything that is not a plain filename (no separators, no
+    traversal, must resolve to a real file inside IMAGES_DIR).
+    """
+    filename = url_path.removeprefix("/images/")
+    if (
+        not filename
+        or "/" in filename
+        or "\\" in filename
+        or ".." in filename
+        or filename != Path(filename).name
+    ):
+        return None
+    try:
+        candidate = (IMAGES_DIR / filename).resolve()
+    except OSError:
+        return None
+    if not candidate.is_relative_to(IMAGES_DIR.resolve()) or not candidate.is_file():
+        return None
+    return candidate
+
+
 def build_status_payload(persona: str) -> dict[str, Any]:
     """Persona state for the sidebar: thought cabinet + skill stats.
 
@@ -97,6 +125,7 @@ def build_status_payload(persona: str) -> dict[str, Any]:
             ),
             "progress": thought.progress,
             "required_progress": thought.required_progress,
+            "image_url": thought.image_url or "",
         }
         for thought in profile.thoughts
     ]
@@ -134,6 +163,15 @@ class GuiHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _send_image(self, path: Path) -> None:
+        content_type = mimetypes.guess_type(str(path))[0] or "application/octet-stream"
+        body = path.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def _body(self) -> dict[str, Any]:
         length = int(self.headers.get("Content-Length", 0) or 0)
         raw = self.rfile.read(length) if length else b"{}"
@@ -147,6 +185,13 @@ class GuiHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         if self.path in {"/", "/index.html"}:
             self._send_text(self.index_html.decode("utf-8"), "text/html; charset=utf-8")
+            return
+        if self.path.startswith("/images/"):
+            image_path = resolve_image_path(self.path)
+            if image_path is None:
+                self._send_json({"ok": False, "error": "not found"}, 404)
+                return
+            self._send_image(image_path)
             return
         if self.path.startswith("/status"):
             from urllib.parse import parse_qs, urlparse

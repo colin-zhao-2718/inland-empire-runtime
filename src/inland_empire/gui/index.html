@@ -66,6 +66,10 @@
   }
   .thought .name { font-family: var(--serif); font-size: 15px; }
   .thought .state { font-size: 11px; color: var(--dim); letter-spacing: 0.1em; margin-top: 2px; }
+  .thought .art {
+    display: block; width: 100%; max-height: 96px; object-fit: cover;
+    border-radius: 6px; margin-top: 8px; opacity: .85; border: 1px solid var(--line);
+  }
   .thought .bar { height: 5px; background: #0e1117; border-radius: 3px; margin-top: 8px; overflow: hidden; }
   .thought .bar > i { display: block; height: 100%; background: var(--teal); border-radius: 3px; transition: width .5s ease; }
   .thought.internalized { border-color: #4a3d1f; }
@@ -199,6 +203,9 @@ async function refreshStatus() {
         ? Math.min(100, Math.round((t.progress / t.required_progress) * 100))
         : 0;
       const cls = t.state === "internalized" ? "internalized" : (t.state === "discovered" ? "discovered" : "");
+      const art = t.image_url
+        ? '<img class="art" src="' + esc(t.image_url) + '" alt="" loading="lazy" onerror="this.remove()">'
+        : "";
       return (
         '<div class="thought ' + cls + '">' +
           '<div class="name">' + esc(t.name) + "</div>" +
@@ -206,6 +213,7 @@ async function refreshStatus() {
             (t.state === "researching" ? " · " + t.progress + "/" + t.required_progress : "") +
           "</div>" +
           '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+          art +
         "</div>"
       );
     }).join("");

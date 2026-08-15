@@ -263,3 +263,58 @@ class TestDemo:
     def test_demo_is_idempotent(self, gui_base_url):
         assert httpx.post(gui_base_url + "/demo").json()["ok"] is True
         assert httpx.post(gui_base_url + "/demo").json()["ok"] is True
+
+
+# ---------------------------------------------------------------------------
+# Thought artwork serving
+# ---------------------------------------------------------------------------
+
+
+class TestThoughtImages:
+    def test_serves_tracked_thought_image(self, gui_base_url):
+        # a real game thought image shipped in data/source_data/images
+        resp = httpx.get(gui_base_url + "/images/thought_aces_high.png")
+        assert resp.status_code == 200
+        assert resp.headers["content-type"] == "image/png"
+        assert len(resp.content) > 1000
+
+    def test_rejects_traversal(self, gui_base_url):
+        resp = httpx.get(gui_base_url + "/images/..%2F..%2F.env")
+        assert resp.status_code == 404
+        resp = httpx.get(gui_base_url + "/images/../README.md")
+        assert resp.status_code == 404
+
+    def test_status_includes_image_url(self, gui_base_url, isolated_db):
+        user_id, uth = _seed_resonating_persona(isolated_db)
+        # game-seeded definitions are seeded with the /images/... convention;
+        # our test definition has no image, so verify the field is present.
+        status = httpx.get(gui_base_url + "/status?persona=gui_persona").json()
+        assert status["thoughts"][0]["image_url"] == ""
+        # a real seeded definition carries the artwork path
+        isolated_db.upsert_thought_definition(
+            thought_definition_id="tdf_gui_art",
+            source_type="game_seeded",
+            creator_user_id=None,
+            name="有图思维",
+            english_name="Artful",
+            problem="p",
+            resolution="r",
+            research_modifiers={},
+            resolution_modifiers={},
+            event_buffs={},
+            narrative_override=None,
+            required_progress=10,
+            trigger_semantics=["图画"],
+            semantic_text_version="v_test",
+            image_prompt="",
+            image_url="/images/thought_aces_high.png",
+        )
+        isolated_db.create_user_thought(
+            user_id=user_id,
+            thought_definition_id="tdf_gui_art",
+            state="discovered",
+            progress=0,
+        )
+        status = httpx.get(gui_base_url + "/status?persona=gui_persona").json()
+        urls = {t["name"]: t["image_url"] for t in status["thoughts"]}
+        assert urls["有图思维"] == "/images/thought_aces_high.png"
