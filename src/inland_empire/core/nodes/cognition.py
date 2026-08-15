@@ -20,6 +20,7 @@ from inland_empire.logic.skills_router import (
     background_chorus_skills,
     route_skills,
 )
+from inland_empire.logic.weather import get_weather_and_time
 from inland_empire.lore.lore_store import LoreStore
 from inland_empire.persona.skills_library import get_skill_definition
 from inland_empire.prompts.cognition import (
@@ -32,7 +33,6 @@ from inland_empire.prompts.cognition import (
     grounded_role_prompt,
 )
 from inland_empire.utils.tools import logical_calculator
-from inland_empire.utils.weather import get_weather_and_time
 
 logger = logging.getLogger(__name__)
 

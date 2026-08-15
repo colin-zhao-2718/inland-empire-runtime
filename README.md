@@ -1,5 +1,7 @@
 # Inland Empire
 
+**Language / 语言**: [English](README.md) · [中文](README.zh.md)
+
 > "There is a window in your mind. A dirty one. You're looking through it."
 
 **Inland Empire** is an open-source narrative journal engine: your experiences
@@ -26,7 +28,7 @@ direction.
 - **Agent**: `AgentSession.observe()` — effect-driven cognitive pipeline, no persistence writes
 - **Effect System**: `EffectIntent` protocol decouples cognitive results from DB side effects; adapter applies effects under explicit save policy
 - **CLI**: `ie gui`, `ie demo`, `ie observe`, `ie observe --save`, `ie status`, `ie thoughts`, `ie init`
-- **Local HTTP adapters**: `ie gui` (interactive reference experience), `ie serve` (browser extension endpoint)
+- **Local HTTP adapters**: `ie gui` (interactive reference experience), `ie serve` (HTTP endpoint for the legacy browser extension — the extension itself is local-only and no longer maintained)
 - **Graph**: LangGraph StateGraph with conditional mode routing:
   - *Expressive*: safety → thought activation → reality gate → resonance → skill routing → execution → thought cabinet → synthesis
   - *Investigative*: plan → validate → execute (with tool registry) → evaluate evidence → grounded solve → synthesis
@@ -90,23 +92,22 @@ an infinite loop.
 ## Quick Start
 
 ```bash
-# One-time setup
-python -m venv .venv
-.venv/bin/pip install -e .
+# One-time setup (uv installs Python 3.12 + all deps, including dev tools)
+uv sync --group dev
 
 # Initialise a persona
-ie init --intellect 5 --psyche 4 --physique 2 --motorics 3
+uv run ie init --intellect 5 --psyche 4 --physique 2 --motorics 3
 
 # Observe content through the cognitive pipeline
-ie observe "I just got laid off from my job of 5 years"
+uv run ie observe "I just got laid off from my job of 5 years"
 
 # Pipe content from anywhere
-echo "something strange is happening in the city" | ie observe
-ie observe --json < article.txt
+echo "something strange is happening in the city" | uv run ie observe
+uv run ie observe --json < article.txt
 
 # Check persona state
-ie status
-ie thoughts
+uv run ie status
+uv run ie thoughts
 ```
 
 ### Image Context
@@ -181,7 +182,14 @@ All values are also overridable individually with `LLM_*` environment
 variables (`LLM_CHAT_URL`, `LLM_EMBEDDINGS_URL`, `LLM_FAST_CHAT_MODEL`,
 `LLM_HEAVY_CHAT_MODEL`, `LLM_EMBEDDING_MODEL`, `LLM_VISION_MODEL`,
 `LLM_IMAGE_MODEL`, `LLM_REASONING` / `LLM_FAST_REASONING_*` /
-`LLM_HEAVY_REASONING_*`).
+`LLM_HEAVY_REASONING_*`). Provider JSON can supply the API key inline
+(`api_key`) or **by reference** (`api_key_env`: the name of an env var holding
+the key) — prefer the reference form so secrets never live in tracked files.
+
+The complete environment-variable inventory (name, type, default, owner) lives
+in [docs/env_config.md](docs/env_config.md), generated from
+`src/inland_empire/config.py`'s `ENV_CATALOG` — it is the single source of
+truth, this section is only the quick path.
 
 Thought images use a local ComfyUI workflow by default; point
 `LLM_IMAGE_MODEL_BASE_URL` at your ComfyUI server and set
@@ -254,6 +262,10 @@ Vision calls used by the browser adapter are also logged as
 `vision_request`, `vision_response`, and `vision_error`.  Local image logs record
 the path and media type, not base64 image bytes.
 
+Log completeness is a **tested invariant**, not a convention:
+`tests/test_model_visible_logged.py` pins that the HTTP body actually sent to a
+provider equals the `chat_request` trace record ("model-visible ⟺ logged").
+
 Useful logging environment variables:
 
 ```text
@@ -268,53 +280,79 @@ IE_LOG_DATE=2026-06-14     # optional override for deterministic tests
 
 ```text
 src/inland_empire/
-  agent.py            # AgentSession + ObservationResult (effect-aware)
-  cli.py              # ie CLI
-  main.py             # optional direct entry point
-  core/               # LangGraph nodes, psyche model, state, dice, safety
+  agent.py            # AgentSession + ObservationResult (effect-aware cognitive engine)
+  cli.py              # ie CLI (thin adapter over adapters/ + AgentRuntime)
+  main.py             # optional direct entry point (python -m inland_empire.main)
+  config.py           # single home for env reads: typed getters + ENV_CATALOG
+  errors.py           # stable machine-routable error codes (InlandEmpireError)
+  types.py            # branded ids (UserId / ThoughtId) for seam-crossing values
+  adapters/           # HTTP adapter shared logic (observe orchestration, payload shaping, vision)
+  core/               # LangGraph graph + nodes, psyche model, dice, safety; state derived from schemas/
     nodes/
       planning.py     # ReWOO planner + plan validator
       execution.py    # deterministic execution harness
       evidence.py     # evidence evaluation + grounded solver
-  logic/              # thought cabinet, fact memory, skills router, response mode
-  llm/                # provider routing, client, embeddings
+      cognition.py    # skill chorus, safety skill policy
+      narrative.py    # voice synthesis
+  logic/              # thought cabinet, fact memory, skills router (skill-selection owner),
+                      #   response mode, grounding (pure trust reranking), weather
+  llm/
+    transport.py      # chat transport + _client singleton + facade functions
+    structured.py     # schema-shaped extraction + tool calling
+    local_embedding.py# embedding function + fingerprint
+    providers/        # chat.py (config resolver), anthropic.py (payload/normalization)
   memory/             # Chroma vector store
   managers/           # AgentManager (cached session lifecycle)
-  observability/      # logging, turn traces
-  persistence/        # runtime_store boundary, SQLite repos
-    sqlite/           # local SQLite repositories
+  observability/      # logging config, trace files, turn traces (pure renderers)
+  persistence/
+    runtime_store.py  # explicit runtime-truth boundary (re-exports the SQLite barrel)
+    sqlite/           # focused local SQLite repositories
   persona/            # skill definitions library
   prompts/            # prompt templates for all nodes
   runtime/
-    effects.py        # EffectIntent + EffectApplier protocol
-  tools/
-    base.py           # ExecutionBudget, Evidence, ToolResult, Tool protocol
-    registry.py       # ToolRegistry — allowlist enforcement
-    web_search.py     # WebSearchTool (OpenRouter; DuckDuckGo compatibility mode)
-    memory.py         # RetrieveMemoryTool (user memory)
-llm_providers/        # per-provider JSON configs
-scripts/              # bootstrap & audit commands
-tests/                # pytest suite
+    effects.py        # EffectIntent + EffectApplier (atomic advance_thought_research)
+    agent_runtime.py  # AgentRuntime orchestration seam (hydrate → observe → save-gated apply)
+    readiness.py      # /health readiness probes
+  schemas/            # pydantic single source: initial state + response analysis
+  tools/              # ToolRegistry; web_search.py (search transport + asearch_web_queries);
+                      #   memory.py (RetrieveMemoryTool)
+  lore/               # lore store + clean-room voice pack data
+  demo/               # offline demo persona + scripted reference tour
+  gui/                # stdlib HTTP GUI server + static page
+llm_providers/        # per-provider JSON configs (secrets by reference: api_key_env)
+scripts/              # bootstrap, audit, evals, verify_all.sh, assets/ (ComfyUI workflow)
+tests/                # pytest suite — incl. guardrail + invariant tests
 data/
   source_data/        # tracked canonical seed assets (game thoughts, skill dialogues)
-  database/           # ignored local runtime state
-  logs/               # ignored date-stamped runtime logs
-docs/                 # architecture & storage notes
+  database/           # ignored local runtime state (SQLite + Chroma)
+docs/                 # product direction, runtime architecture, ADRs, postmortem,
+                      #   env catalog, system flowchart
+.github/workflows/    # CI: pytest + ruff + mypy + vulture + wheel build
 ```
 
 ## Testing
 
 ```bash
+scripts/verify_all.sh                             # all local gates at once (mirrors CI)
 .venv/bin/pytest tests -q                         # full suite
 .venv/bin/pytest tests/test_agent.py -q           # agent interface tests
-find src/inland_empire scripts tests -name '*.py' -print | xargs .venv/bin/python -m py_compile
+.venv/bin/ruff check src tests                    # lint (config in pyproject.toml)
+.venv/bin/mypy                                    # incremental type check of seam modules
+.venv/bin/vulture src --min-confidence 80         # dead-code gate (zero-whitelist baseline)
 ```
+
+CI (`.github/workflows/ci.yml`) runs the same gates on every push/PR; local
+pre-commit hooks (`.pre-commit-config.yaml`) keep staged changes lint-clean.
 
 ## Documentation
 
 - [AGENTS.md](AGENTS.md) — project rules for coding agents
+- [CONTEXT.md](CONTEXT.md) — domain vocabulary & module terms (single language for humans and agents)
 - [docs/product_direction.md](docs/product_direction.md) — product positioning & direction decisions
 - [docs/runtime_architecture.md](docs/runtime_architecture.md) — cognitive pipeline details
+- [docs/env_config.md](docs/env_config.md) — environment-variable catalog (single source of truth)
+- [docs/adr/](docs/adr/) — architectural decision records
+- [docs/postmortem/](docs/postmortem/) — incident stories
 - [docs/system_flowchart.md](docs/system_flowchart.md) — complete runtime flow diagram
 
 > "Everything is going to be fine. For a while."

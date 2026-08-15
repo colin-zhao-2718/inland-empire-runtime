@@ -2,7 +2,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from inland_empire.logic.response_mode import ResponseAnalysis
+from inland_empire.schemas.response_analysis import ResponseAnalysis
 
 
 class ChatHistoryEntry(BaseModel):

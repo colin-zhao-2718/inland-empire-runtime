@@ -182,7 +182,7 @@ is intentional: mismatch is a readiness warning, not a hard runtime gate.
 Development runtime:
 
 ```text
-FastAPI
+stdlib http.server (ie gui / ie serve)
 SQLite
 Chroma
 Ollama or configured provider JSON

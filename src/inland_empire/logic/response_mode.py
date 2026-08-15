@@ -10,6 +10,7 @@ from inland_empire.logic.skills_router import (
     background_chorus_skills,
 )
 from inland_empire.prompts.analysis import ANALYZE_RESPONSE_MODE_PROMPT
+from inland_empire.schemas.response_analysis import ResponseAnalysis
 
 QUESTION_HINTS = ("?", "？", "吗", "呢", "是否")
 
@@ -135,19 +136,6 @@ class ResponseModeAnalysisResult(BaseModel):
     direct_answer_required: bool | None = None
     disable_lore_context: bool | None = None
     response_mode: Literal["grounded", "dramatic"] | None = None
-
-
-class ResponseAnalysis(BaseModel):
-    response_mode: Literal["grounded", "dramatic"]
-    direct_answer_required: bool
-    disable_lore_context: bool
-    question_signals: list[str] = Field(default_factory=list)
-    needs_background: bool
-    background_types: list[str] = Field(default_factory=list)
-    factuality_mode: Literal["strict", "none"]
-    time_sensitivity: Literal["high", "low"]
-    preferred_skills: list[str] = Field(default_factory=list)
-    preferred_chorus_skills: list[str] = Field(default_factory=list)
 
 
 def analyze_response_mode(message: str) -> ResponseAnalysis:
