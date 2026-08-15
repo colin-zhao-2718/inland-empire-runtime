@@ -58,11 +58,24 @@ def evaluate_case(case: dict[str, Any]) -> dict[str, Any]:
         and (actual_route == "investigative") == bool(tools["required"])
         and (not case.get("must_have_evidence") or actual_route == "investigative")
     )
+    style_ok = True
+    style_guardrail = case.get("style_guardrail") or {}
+    must_contain = [str(item) for item in style_guardrail.get("prompt_must_contain") or []]
+    if must_contain:
+        from inland_empire.prompts.narrative import build_freeform_synthesis_prompt
+
+        prompt = build_freeform_synthesis_prompt(
+            "[Logic (Intellect)]: 测试。",
+            "- No durable memory context.",
+        )
+        style_ok = all(needle in prompt for needle in must_contain)
+
     return {
         "case_id": case["case_id"],
         "expected": case["expected_route"],
         "actual": actual_route,
-        "passed": actual_route == case["expected_route"] and contract_ok,
+        "style_guardrail_ok": style_ok,
+        "passed": actual_route == case["expected_route"] and contract_ok and style_ok,
     }
 
 

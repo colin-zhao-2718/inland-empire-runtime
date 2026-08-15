@@ -57,7 +57,7 @@ def build_freeform_synthesis_prompt(
     internalization_block: str = "",
 ) -> str:
     direct_answer_rule = (
-        "9. 用户提出了明确问题：第一段前两句必须直接回答问题，再让内部声音展开；"
+        "10. 用户提出了明确问题：第一段前两句必须直接回答问题，再让内部声音展开；"
         "不得把分析对象误写成用户本人或现实中的即时危险。\n"
         if direct_answer_required
         else ""
@@ -81,6 +81,8 @@ def build_freeform_synthesis_prompt(
         "6. 永远不要代表主角做出决定，将选择权留给玩家。\n"
         "7. 禁止提及任何关于 AI、助手或任务的话术。\n"
         "8. 长期记忆只能用于连续性和个性化，不得覆盖当前现实。\n"
+        "9. 尖锐但绝不羞辱：可以锋利、怪诞、带刺、失败偏执，但禁止羞辱用户人格，"
+        "禁止使用贬损性称呼（例如“卑微”“盲从者”“废物”），禁止把用户本人写成笑话。\n"
         f"{direct_answer_rule}"
     )
 
@@ -120,6 +122,8 @@ def build_grounded_synthesis_prompt(
         "8. 长期记忆只能用于连续性、偏好和语气提示。Do not let memory overwrite reality.\n"
         "9. 禁止提及 AI、助手、任务、系统提示。禁止出现“核心事实与风险”“总结如下”之类说明式口吻。\n"
         "10. 整体目标是 factual spine + dramatic chorus，不是资料摘要器，不是安全说明书。\n"
+        "11. 尖锐但绝不羞辱：可以锋利、怪诞、带刺，但禁止羞辱用户人格、"
+        "禁止使用贬损性称呼（例如“卑微”“盲从者”“废物”）或把用户写成笑话。\n"
     )
 
 

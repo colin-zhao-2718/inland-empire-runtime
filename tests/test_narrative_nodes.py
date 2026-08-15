@@ -634,3 +634,22 @@ def test_freeform_synthesis_prompt_includes_internalization_block():
     assert "最近沉淀的思维" in with_event
     assert "灯塔守望" in with_event
     assert "禁止转成对用户的心理分析" in with_event
+
+
+def test_freeform_synthesis_prompt_carries_style_guardrail():
+    prompt = build_freeform_synthesis_prompt(
+        "[Logic (Intellect)]: 先说重点。",
+        "- Prefers direct feedback",
+    )
+    assert "尖锐但绝不羞辱" in prompt
+    assert "禁止羞辱用户人格" in prompt
+    assert "盲从者" in prompt  # explicitly banned example
+    assert "10. 用户提出了明确问题" not in prompt  # only when direct answer required
+
+    with_question = build_freeform_synthesis_prompt(
+        "[Logic (Intellect)]: 先说重点。",
+        "- Prefers direct feedback",
+        direct_answer_required=True,
+    )
+    assert "10. 用户提出了明确问题" in with_question
+    assert "尖锐但绝不羞辱" in with_question
