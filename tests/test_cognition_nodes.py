@@ -3,11 +3,18 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from inland_empire.core.nodes.cognition import (
+    AnchorSkillOutput,
+    ChorusSkillOutput,
+    FreeformSkillOutput,
     _needs_freeform_length_retry,
     _sanitize_skill_result,
     _simulate_grounded_skill,
     _simulate_skill,
     route_skills_node,
+)
+from inland_empire.core.output_contract import (
+    VALID_VOICE_RELATIONS,
+    count_units,
 )
 from inland_empire.core.psyche_model import UserPsyche
 from inland_empire.logic.skills_router import route_skills
@@ -34,12 +41,12 @@ async def test_route_skills_node_uses_grounded_mode_for_reality_questions():
         result = await route_skills_node(state, user_psyche=psyche)
 
     assert result["anchor_skills"] == ["Encyclopedia"]
-    assert result["chorus_skills"] == ["Half Light", "Inland Empire", "Endurance"]
+    # New output protocol: one primary voice + at most two auxiliary voices.
+    assert result["chorus_skills"] == ["Half Light", "Inland Empire"]
     assert result["active_skills"] == [
         "Encyclopedia",
         "Half Light",
         "Inland Empire",
-        "Endurance",
     ]
     mock_route.assert_not_called()
 
@@ -211,7 +218,9 @@ def test_sanitize_skill_result_drops_factual_fields_from_grounded_chorus():
 
 
 def test_freeform_length_retry_only_checks_length():
-    assert _needs_freeform_length_retry({"voice_line": "风里有青草味，也有未完成的诗。"})
+    assert _needs_freeform_length_retry(
+        {"voice_line": "风里有青草味，也有未完成的诗。"}
+    )
     assert not _needs_freeform_length_retry(
         {
             "voice_line": (
@@ -227,7 +236,9 @@ def test_freeform_length_retry_only_checks_length():
 async def test_simulate_skill_includes_compact_memory_context_without_overriding_facts():
     state = {
         "message": "Should I confront them directly?",
-        "chat_history": [{"role": "user", "content": "Should I confront them directly?"}],
+        "chat_history": [
+            {"role": "user", "content": "Should I confront them directly?"}
+        ],
         "agent_mode": "conversation",
         "response_mode": "grounded",
         "direct_answer_required": True,
@@ -249,7 +260,8 @@ async def test_simulate_skill_includes_compact_memory_context_without_overriding
     psyche = UserPsyche(user_id="test_user")
 
     with patch(
-        "inland_empire.core.nodes.cognition.agenerate_structured", new_callable=AsyncMock
+        "inland_empire.core.nodes.cognition.agenerate_structured",
+        new_callable=AsyncMock,
     ) as mock_generate:
         mock_generate.return_value = {
             "confidence": 0.88,
@@ -288,7 +300,8 @@ async def test_grounded_anchor_retries_when_judgment_is_missing():
     }
 
     with patch(
-        "inland_empire.core.nodes.cognition.agenerate_structured", new_callable=AsyncMock
+        "inland_empire.core.nodes.cognition.agenerate_structured",
+        new_callable=AsyncMock,
     ) as mock_generate:
         mock_generate.side_effect = [
             {
@@ -322,8 +335,7 @@ async def test_grounded_anchor_retries_when_judgment_is_missing():
     assert result["judgment"] == "不建议前往"
     assert mock_generate.await_count == 2
     assert all(
-        call.kwargs["use_fast_first"] is True
-        for call in mock_generate.await_args_list
+        call.kwargs["use_fast_first"] is True for call in mock_generate.await_args_list
     )
 
 
@@ -344,7 +356,8 @@ async def test_simulate_skill_freeform_continues_when_lore_lookup_fails():
     with (
         patch("inland_empire.core.nodes.cognition.LoreStore") as mock_lore_store,
         patch(
-            "inland_empire.core.nodes.cognition.agenerate_structured", new_callable=AsyncMock
+            "inland_empire.core.nodes.cognition.agenerate_structured",
+            new_callable=AsyncMock,
         ) as mock_generate,
     ):
         mock_lore_store.return_value.query.side_effect = RuntimeError("embedding down")
@@ -369,7 +382,9 @@ async def test_simulate_skill_freeform_continues_when_lore_lookup_fails():
 async def test_logic_freeform_skips_tool_call_for_non_math_questions():
     state = {
         "message": "你知道宇宙冷漠吗，我们的人生究竟有什么意义呢",
-        "chat_history": [{"role": "user", "content": "你知道宇宙冷漠吗，我们的人生究竟有什么意义呢"}],
+        "chat_history": [
+            {"role": "user", "content": "你知道宇宙冷漠吗，我们的人生究竟有什么意义呢"}
+        ],
         "agent_mode": "conversation",
         "response_mode": "dramatic",
         "needs_background": False,
@@ -380,10 +395,12 @@ async def test_logic_freeform_skips_tool_call_for_non_math_questions():
     with (
         patch("inland_empire.core.nodes.cognition.LoreStore") as mock_lore_store,
         patch(
-            "inland_empire.core.nodes.cognition.agenerate_with_tools", new_callable=AsyncMock
+            "inland_empire.core.nodes.cognition.agenerate_with_tools",
+            new_callable=AsyncMock,
         ) as mock_tools,
         patch(
-            "inland_empire.core.nodes.cognition.agenerate_structured", new_callable=AsyncMock
+            "inland_empire.core.nodes.cognition.agenerate_structured",
+            new_callable=AsyncMock,
         ) as mock_generate,
     ):
         mock_lore_store.return_value.query.return_value = []
@@ -419,7 +436,8 @@ async def test_freeform_skill_uses_bounded_fallback_when_model_result_is_empty()
     with (
         patch("inland_empire.core.nodes.cognition.LoreStore") as mock_lore_store,
         patch(
-            "inland_empire.core.nodes.cognition.agenerate_structured", new_callable=AsyncMock
+            "inland_empire.core.nodes.cognition.agenerate_structured",
+            new_callable=AsyncMock,
         ) as mock_generate,
     ):
         mock_lore_store.return_value.query.return_value = []
@@ -431,3 +449,140 @@ async def test_freeform_skill_uses_bounded_fallback_when_model_result_is_empty()
     assert "不应把臆测伪装成结论" in result["content"]
     assert mock_generate.await_count == 1
     assert mock_generate.await_args_list[0].kwargs["use_fast_first"] is True
+
+
+# ---------------------------------------------------------------------------
+# Output protocol: schema fields, relation/priority, voice budget
+# ---------------------------------------------------------------------------
+
+
+def test_skill_output_schemas_declare_relation_and_priority():
+    for schema in (AnchorSkillOutput, ChorusSkillOutput, FreeformSkillOutput):
+        fields = schema.model_fields
+        assert "relation" in fields
+        assert "priority" in fields
+        assert fields["relation"].default == "supports"
+    assert AnchorSkillOutput.model_fields["priority"].default == 1
+    assert ChorusSkillOutput.model_fields["priority"].default == 2
+
+
+@pytest.mark.asyncio
+async def test_simulate_skill_assigns_relation_and_priority_from_roster():
+    state = {
+        "message": "灯塔又亮了。",
+        "chat_history": [],
+        "agent_mode": "conversation",
+        "response_mode": "dramatic",
+        "needs_background": False,
+        "anchor_skills": [],
+        "chorus_skills": ["Logic", "Inland Empire", "Half Light"],
+        "active_skills": ["Logic", "Inland Empire", "Half Light"],
+        "user_memory_context": {},
+    }
+    psyche = UserPsyche(user_id="test_user")
+    payloads = {
+        "Logic": {
+            "confidence": 0.9,
+            "world_claim": "",
+            "judgment": "先把最确定的一点说出来。",
+            "reasons": [],
+            "uncertainty": "",
+            "voice_line": "先把最确定的一点说出来，别让雾替你做决定。",
+            "intent": "保持秩序",
+        },
+        "Inland Empire": {
+            "confidence": 0.8,
+            "world_claim": "",
+            "judgment": "",
+            "reasons": [],
+            "uncertainty": "",
+            "voice_line": "灯塔的光在雾里变成一只没有合上的眼睛。",
+            "intent": "制造画面",
+        },
+        "Half Light": {
+            "confidence": 0.7,
+            "world_claim": "",
+            "judgment": "",
+            "reasons": [],
+            "uncertainty": "",
+            "voice_line": "光后面可能有东西，别背对着它。",
+            "intent": "制造警觉",
+        },
+    }
+
+    with (
+        patch("inland_empire.core.nodes.cognition.LoreStore") as mock_lore_store,
+        patch(
+            "inland_empire.core.nodes.cognition.agenerate_structured",
+            new_callable=AsyncMock,
+        ) as mock_generate,
+    ):
+        mock_lore_store.return_value.query.return_value = []
+        mock_generate.side_effect = [
+            payloads["Logic"],
+            payloads["Inland Empire"],
+            payloads["Half Light"],
+        ]
+
+        logic = await _simulate_skill("Logic", state, psyche)
+        inland = await _simulate_skill("Inland Empire", state, psyche)
+        half_light = await _simulate_skill("Half Light", state, psyche)
+
+    assert logic["relation"] == "supports"
+    assert logic["priority"] == 1
+    assert inland["relation"] == "echoes"
+    assert inland["priority"] == 2
+    assert half_light["relation"] == "contrasts"
+    assert half_light["priority"] == 3
+    assert {
+        logic["relation"],
+        inland["relation"],
+        half_light["relation"],
+    } <= VALID_VOICE_RELATIONS
+    for voice in (logic, inland, half_light):
+        assert voice["dice_roll"]
+        assert voice["skill_name"]
+        assert "passed" in voice
+        assert voice["intent"]
+
+
+@pytest.mark.asyncio
+async def test_simulate_skill_fits_overlong_voice_line_at_backend_boundary():
+    state = {
+        "message": "灯塔又亮了。",
+        "chat_history": [],
+        "agent_mode": "conversation",
+        "response_mode": "dramatic",
+        "needs_background": False,
+        "anchor_skills": [],
+        "chorus_skills": ["Logic"],
+        "active_skills": ["Logic"],
+        "user_memory_context": {},
+    }
+    psyche = UserPsyche(user_id="test_user")
+    overlong_voice = "句。" * 200
+
+    with (
+        patch("inland_empire.core.nodes.cognition.LoreStore") as mock_lore_store,
+        patch(
+            "inland_empire.core.nodes.cognition.agenerate_structured",
+            new_callable=AsyncMock,
+        ) as mock_generate,
+    ):
+        mock_lore_store.return_value.query.return_value = []
+        mock_generate.return_value = {
+            "confidence": 0.8,
+            "world_claim": "",
+            "judgment": "",
+            "reasons": [],
+            "uncertainty": "",
+            "voice_line": overlong_voice,
+            "intent": "保持秩序",
+        }
+
+        result = await _simulate_skill("Logic", state, psyche)
+
+    assert count_units(result["voice_line"]) <= 120
+    assert result["voice_line"]
+    assert result["relation"] == "supports"
+    assert result["priority"] == 1

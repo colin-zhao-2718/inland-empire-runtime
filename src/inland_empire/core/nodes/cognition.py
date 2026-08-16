@@ -2,12 +2,22 @@ import asyncio
 import json
 import logging
 import re
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
 from inland_empire.config import dynamic_lore_rag_enabled
 from inland_empire.core.dice import DiceRoll
+from inland_empire.core.output_contract import (
+    CONTRAST_RELATION,
+    ECHO_RELATION,
+    SUPPORT_RELATION,
+    count_units,
+    fit_voice_to_budget,
+    normalize_voice_relation,
+    voice_over_budget,
+    voice_priority,
+)
 from inland_empire.core.psyche_model import UserPsyche
 from inland_empire.core.response_language import (
     response_language,
@@ -64,17 +74,31 @@ class AnchorSkillOutput(BaseModel):
     )
     uncertainty: str = Field(description="仍然存在的不确定性。没有则留空。")
     voice_line: str = Field(
-        description="以该技能口吻说出的、可直接发到中文评论区的中等长度评论；贴住原帖内容，固定 3 句，每句至少 20 个汉字。"
+        description="以该技能口吻说出的、可直接发到中文评论区的中等长度评论；贴住原帖内容，控制在 50–120 个中文字符，通常 2–3 句。"
     )
     intent: str = Field(description="这一段话背后的隐藏动机。")
+    relation: Literal["supports", "contrasts", "echoes"] = Field(
+        default="supports",
+        description="与主叙事声音的关系：supports、contrasts 或 echoes。",
+    )
+    priority: int = Field(
+        default=1, ge=1, le=3, description="叙事优先级：1 为主声音，2/3 为辅助声音。"
+    )
 
 
 class ChorusSkillOutput(BaseModel):
     confidence: float = Field(description="0.0-1.0。对当前情绪表达的主观置信度。")
     voice_line: str = Field(
-        description="以该技能口吻说出的、可直接发到中文评论区的中等长度评论；贴住原帖内容，固定 3 句，每句至少 20 个汉字。"
+        description="以该技能口吻说出的、可直接发到中文评论区的中等长度评论；贴住原帖内容，控制在 50–120 个中文字符，通常 2–3 句。"
     )
     intent: str = Field(description="这一段话背后的隐藏动机。")
+    relation: Literal["supports", "contrasts", "echoes"] = Field(
+        default="supports",
+        description="与主叙事声音的关系：supports、contrasts 或 echoes。",
+    )
+    priority: int = Field(
+        default=2, ge=1, le=3, description="叙事优先级：1 为主声音，2/3 为辅助声音。"
+    )
     emotional_function: str = Field(
         description="该声音承担的情绪功能，例如恐惧、诱惑、场景化、挑战。"
     )
@@ -90,9 +114,16 @@ class FreeformSkillOutput(BaseModel):
     )
     uncertainty: str = Field(description="仍然存在的不确定性。没有则留空。")
     voice_line: str = Field(
-        description="以该技能口吻说出的、可直接发到中文评论区的中等长度评论；贴住原帖内容，固定 3 句，每句至少 20 个汉字。"
+        description="以该技能口吻说出的、可直接发到中文评论区的中等长度评论；贴住原帖内容，控制在 50–120 个中文字符，通常 2–3 句。"
     )
     intent: str = Field(description="这一段话背后的隐藏动机。")
+    relation: Literal["supports", "contrasts", "echoes"] = Field(
+        default="supports",
+        description="与主叙事声音的关系：supports、contrasts 或 echoes。",
+    )
+    priority: int = Field(
+        default=2, ge=1, le=3, description="叙事优先级：1 为主声音，2/3 为辅助声音。"
+    )
 
 
 class EnglishAnchorSkillOutput(BaseModel):
@@ -104,20 +135,40 @@ class EnglishAnchorSkillOutput(BaseModel):
     )
     uncertainty: str = Field(description="Remaining uncertainty, or empty.")
     voice_line: str = Field(
-        description="Exactly three medium-length English sentences in this skill's voice, grounded in the user's specific input."
+        description="A medium-length English voice line in this skill's voice (30–70 words), grounded in the user's specific input."
     )
     intent: str = Field(
         description="The hidden motive behind this response, in English."
+    )
+    relation: Literal["supports", "contrasts", "echoes"] = Field(
+        default="supports",
+        description="Relation to the main narrative voice: supports, contrasts, or echoes.",
+    )
+    priority: int = Field(
+        default=1,
+        ge=1,
+        le=3,
+        description="Narrative priority: 1 primary, 2/3 auxiliary.",
     )
 
 
 class EnglishChorusSkillOutput(BaseModel):
     confidence: float = Field(description="Subjective confidence from 0.0 to 1.0.")
     voice_line: str = Field(
-        description="Exactly three medium-length English sentences in this skill's voice, grounded in the user's specific input."
+        description="A medium-length English voice line in this skill's voice (30–70 words), grounded in the user's specific input."
     )
     intent: str = Field(
         description="The hidden motive behind this response, in English."
+    )
+    relation: Literal["supports", "contrasts", "echoes"] = Field(
+        default="supports",
+        description="Relation to the main narrative voice: supports, contrasts, or echoes.",
+    )
+    priority: int = Field(
+        default=2,
+        ge=1,
+        le=3,
+        description="Narrative priority: 1 primary, 2/3 auxiliary.",
     )
     emotional_function: str = Field(
         description="The emotional function of this voice, in English."
@@ -133,10 +184,20 @@ class EnglishFreeformSkillOutput(BaseModel):
     )
     uncertainty: str = Field(description="Remaining uncertainty, or empty.")
     voice_line: str = Field(
-        description="Exactly three medium-length English sentences in this skill's voice, grounded in the user's specific input."
+        description="A medium-length English voice line in this skill's voice (30–70 words), grounded in the user's specific input."
     )
     intent: str = Field(
         description="The hidden motive behind this response, in English."
+    )
+    relation: Literal["supports", "contrasts", "echoes"] = Field(
+        default="supports",
+        description="Relation to the main narrative voice: supports, contrasts, or echoes.",
+    )
+    priority: int = Field(
+        default=2,
+        ge=1,
+        le=3,
+        description="Narrative priority: 1 primary, 2/3 auxiliary.",
     )
 
 
@@ -157,6 +218,9 @@ async def route_skills_node(state: AgentState, *, user_psyche: UserPsyche) -> di
             chorus_skills=chorus_skills,
             state=state,
         )
+        anchor_skills, chorus_skills = _finalize_voice_roster(
+            anchor_skills, chorus_skills
+        )
         active_skills = _dedupe(anchor_skills + chorus_skills)
         logger.info(
             "Background-aware routing | anchors=%s | chorus=%s | active=%s",
@@ -176,20 +240,25 @@ async def route_skills_node(state: AgentState, *, user_psyche: UserPsyche) -> di
         chat_history=state.get("chat_history"),
         user_memory_context=state.get("user_memory_context"),
     )
-    chorus_skills = (skills or ["Logic"])[:3]
+    routed_chorus = list(skills or ["Logic"])
 
+    # Voice-roster protocol: one primary, two auxiliary, with safety-required
+    # voices (resonance / forced Volition) promoted before the generic tail.
     resonated = state.get("resonated_skill")
-    if resonated and resonated not in chorus_skills:
-        chorus_skills.append(resonated)
-
-    if state.get("forced_volition") and "Volition" not in chorus_skills:
-        chorus_skills.append("Volition")
+    forced_volition = state.get("forced_volition")
+    priority_voices: list[str] = []
+    if resonated:
+        priority_voices.append(resonated)
+    if forced_volition and "Volition" not in priority_voices:
+        priority_voices.append("Volition")
+    chorus_skills = _dedupe(priority_voices + routed_chorus)
 
     anchor_skills, chorus_skills = _apply_safety_skill_policy(
         anchor_skills=[],
         chorus_skills=chorus_skills,
         state=state,
     )
+    anchor_skills, chorus_skills = _finalize_voice_roster(anchor_skills, chorus_skills)
     active_skills = _dedupe(anchor_skills + chorus_skills)
     logger.info("Free routing | active=%s", ", ".join(active_skills))
     return {
@@ -200,7 +269,11 @@ async def route_skills_node(state: AgentState, *, user_psyche: UserPsyche) -> di
 
 
 async def _simulate_skill(
-    skill_name: str, state: AgentState, user_psyche: UserPsyche, observations: str = ""
+    skill_name: str,
+    state: AgentState,
+    user_psyche: UserPsyche,
+    observations: str = "",
+    priority: int | None = None,
 ) -> InternalMonologue:
     skill_def = get_skill_definition(skill_name)
     base_effective_level = user_psyche.get_skill_level(skill_name)
@@ -209,13 +282,15 @@ async def _simulate_skill(
     is_resonated = state.get("resonated_skill") == skill_name
     adv_modifier = 3 if is_resonated else 0
     roll = DiceRoll(modifier=base_effective_level + adv_modifier, threshold=10)
+    grounded_mode = bool(state.get("needs_background"))
+    language = response_language(state)
     dice_text = str(roll)
     if is_resonated:
-        dice_text += " [ 共鸣 +3 ]"
-
-    grounded_mode = bool(state.get("needs_background"))
+        dice_text += " [ resonance +3 ]" if language == "en" else " [ 共鸣 +3 ]"
+    voice_priority = _resolve_voice_priority(skill_name, state, role, priority)
+    voice_relation = _resolve_voice_relation(skill_name, voice_priority)
     context = {
-        "state": state["agent_mode"],
+        "state": state.get("agent_mode", "conversation"),
         "observations": observations,
         "response_mode": state.get("response_mode"),
         "direct_answer_required": state.get("direct_answer_required"),
@@ -231,21 +306,39 @@ async def _simulate_skill(
         ),
     }
 
-    if grounded_mode:
-        result = await _simulate_grounded_skill(
+    original_lore = ""
+    try:
+        if grounded_mode:
+            result = await _simulate_grounded_skill(
+                skill_name=skill_name,
+                role=role,
+                state=state,
+                context=context,
+                roll=roll,
+                voice_relation=voice_relation,
+                voice_priority=voice_priority,
+            )
+        else:
+            result, original_lore = await _simulate_freeform_skill(
+                skill_name=skill_name,
+                state=state,
+                context=context,
+                roll=roll,
+                voice_relation=voice_relation,
+                voice_priority=voice_priority,
+            )
+    except Exception as exc:
+        logger.exception(
+            "Skill %s simulation failed; using bounded fallback. Error: %s",
+            skill_name,
+            exc,
+        )
+        result = _bounded_skill_fallback(
             skill_name=skill_name,
             role=role,
             state=state,
-            context=context,
             roll=roll,
-        )
-        original_lore = ""
-    else:
-        result, original_lore = await _simulate_freeform_skill(
-            skill_name=skill_name,
-            state=state,
-            context=context,
-            roll=roll,
+            grounded_mode=grounded_mode,
         )
 
     result = _sanitize_skill_result(
@@ -254,6 +347,23 @@ async def _simulate_skill(
         result=result,
         grounded_mode=grounded_mode,
     )
+    if not _skill_result_has_voice_payload(result, role):
+        logger.warning(
+            "Skill %s returned an empty payload; using bounded fallback.",
+            skill_name,
+        )
+        result = _sanitize_skill_result(
+            skill_name=skill_name,
+            role=role,
+            result=_bounded_skill_fallback(
+                skill_name=skill_name,
+                role=role,
+                state=state,
+                roll=roll,
+                grounded_mode=grounded_mode,
+            ),
+            grounded_mode=grounded_mode,
+        )
 
     confidence = _normalize_confidence(
         result.get("confidence"), roll.success, grounded_mode
@@ -265,6 +375,13 @@ async def _simulate_skill(
     ]
     uncertainty = (result.get("uncertainty") or "").strip()
     voice_line = (result.get("voice_line") or "").strip()
+    if voice_over_budget(voice_line, language):
+        logger.warning(
+            "Skill %s voice_line exceeded budget (%s); fitting at backend boundary.",
+            skill_name,
+            language,
+        )
+        voice_line = fit_voice_to_budget(voice_line, language)
     emotional_function = (result.get("emotional_function") or "").strip()
     content = _build_display_content(
         role=role,
@@ -273,6 +390,7 @@ async def _simulate_skill(
         reasons=reasons,
         uncertainty=uncertainty,
         voice_line=voice_line,
+        language=language,
     )
 
     return {
@@ -284,6 +402,8 @@ async def _simulate_skill(
         "intent": result.get("intent", "None"),
         "original_lore": original_lore,
         "role": role,
+        "relation": voice_relation,
+        "priority": voice_priority,
         "confidence": confidence,
         "world_claim": world_claim,
         "judgment": judgment,
@@ -295,10 +415,9 @@ async def _simulate_skill(
 
 
 async def execute_skills_node(state: AgentState, *, user_psyche: UserPsyche) -> dict:
-    active_skills = state.get("active_skills", [])
-    if not active_skills:
-        logger.info("No active skills for this turn.")
-        return {"internal_monologues": [], "skill_outputs": []}
+    # Protocol cap happens before generation (not by deleting completed voices):
+    # one primary voice plus at most two auxiliary voices per turn.
+    active_skills = _dedupe(list(state.get("active_skills", [])))[:3]
 
     if "deterministic_quoted_or_analytical_context" in set(
         state.get("safety_signals") or []
@@ -316,12 +435,14 @@ async def execute_skills_node(state: AgentState, *, user_psyche: UserPsyche) -> 
                 "intent": "分析情节因果",
                 "original_lore": "",
                 "role": "chorus",
+                "relation": "supports",
+                "priority": 1,
                 "confidence": 1.0,
                 "world_claim": "",
                 "judgment": "",
                 "reasons": [],
                 "uncertainty": "具体作用仍取决于上下文和铺垫。",
-                "voice_line": "它将隐性冲突外化，并迫使其他角色作出选择。",
+                "voice_line": "它将隐性冲突外化，迫使其他角色作出选择；这比任何内心独白都更直接地改变了关系的走向。被说出口的那一刻，它就已经不再只是内部危机。",
                 "emotional_function": "commentary",
             },
             {
@@ -333,17 +454,27 @@ async def execute_skills_node(state: AgentState, *, user_psyche: UserPsyche) -> 
                 "intent": "呈现人物代价",
                 "original_lore": "",
                 "role": "chorus",
+                "relation": "echoes",
+                "priority": 2,
                 "confidence": 1.0,
                 "world_claim": "",
                 "judgment": "",
                 "reasons": [],
                 "uncertainty": "",
-                "voice_line": "这既是角色的暴露，也是关系的压力测试。",
+                "voice_line": "这既是角色的暴露，也是关系的压力测试；周围人物会倾听、回避还是介入，将决定这段情节的重量。代价被看见，情节才真正开始要求回应。",
                 "emotional_function": "human_cost",
             },
         ]
         return {"internal_monologues": safe_voices, "skill_outputs": safe_voices}
 
+    if not active_skills:
+        logger.info("No active skills for this turn.")
+        return {"internal_monologues": [], "skill_outputs": []}
+
+    if len(state.get("active_skills", [])) > 3:
+        logger.warning(
+            "active_skills exceeded the 1+2 voice roster; generating only the first 3."
+        )
     logger.info(
         "Executing skills | anchors=%s | chorus=%s",
         ", ".join(state.get("anchor_skills", [])) or "none",
@@ -362,6 +493,8 @@ async def _simulate_grounded_skill(
     state: AgentState,
     context: dict,
     roll: DiceRoll,
+    voice_relation: str = "supports",
+    voice_priority: int = 2,
 ) -> dict:
     skill_def = get_skill_definition(skill_name)
     background_context = state.get("background_context", {})
@@ -393,6 +526,8 @@ async def _simulate_grounded_skill(
         memory_context_block=context.get("memory_context", ""),
         environment_json=environment_json,
         internalization_block=context.get("internalization_block", ""),
+        voice_relation=voice_relation,
+        voice_priority=voice_priority,
     ) + response_language_instruction(state)
 
     if response_language(state) == "en":
@@ -450,6 +585,8 @@ async def _simulate_freeform_skill(
     state: AgentState,
     context: dict,
     roll: DiceRoll,
+    voice_relation: str = "supports",
+    voice_priority: int = 2,
 ) -> tuple[dict, str]:
     skill_def = get_skill_definition(skill_name)
     check_status = "成功" if roll.success else "失败"
@@ -480,6 +617,8 @@ async def _simulate_freeform_skill(
         skill_system_prompt=skill_def.system_prompt,
         memory_context_block=context.get("memory_context", ""),
         internalization_block=context.get("internalization_block", ""),
+        voice_relation=voice_relation,
+        voice_priority=voice_priority,
     ) + response_language_instruction(state)
     freeform_schema = (
         EnglishFreeformSkillOutput
@@ -511,6 +650,8 @@ async def _simulate_freeform_skill(
                 context.get("memory_context", ""),
                 original_lore,
                 internalization_block=context.get("internalization_block", ""),
+                voice_relation=voice_relation,
+                voice_priority=voice_priority,
             ) + response_language_instruction(state)
         result = await agenerate_structured(
             system_prompt,
@@ -525,10 +666,13 @@ async def _simulate_freeform_skill(
                 "Freeform skill %s returned empty payload; using bounded local fallback.",
                 skill_name,
             )
-            result = _bounded_freeform_fallback(skill_name, state["message"], roll)
+            result = _bounded_freeform_fallback(
+                skill_name, state["message"], roll, response_language(state)
+            )
         if _is_social_comment_request(state):
+            retry_schema = freeform_schema
             for _attempt in range(2):
-                if not _needs_freeform_length_retry(result):
+                if not _needs_freeform_length_retry(result, response_language(state)):
                     break
                 logger.warning(
                     "Freeform skill %s returned a short social comment; retrying for length only.",
@@ -538,9 +682,10 @@ async def _simulate_freeform_skill(
                     _build_freeform_length_retry_prompt(
                         system_prompt,
                         str((result or {}).get("voice_line") or ""),
+                        language=response_language(state),
                     ),
                     state["message"],
-                    FreeformSkillOutput,
+                    retry_schema,
                     context,
                     state.get("chat_history"),
                     use_fast_first=False,
@@ -549,21 +694,33 @@ async def _simulate_freeform_skill(
 
 
 def _bounded_freeform_fallback(
-    skill_name: str, message: str, roll: DiceRoll
+    skill_name: str, message: str, roll: DiceRoll, language: str = "zh"
 ) -> dict[str, Any]:
-    stance = "清晰地接住" if roll.success else "带着偏差审视"
-    voice_line = (
-        f"[{skill_name}] 网络声部暂时失真；先{stance}这句话：{message.strip()} "
-        "这里仍有值得追问的情绪、动机和选择，但不应把臆测伪装成结论。"
-    )
+    if language == "en":
+        stance = "holds the line" if roll.success else "reads it with a useful error"
+        voice_line = (
+            f"[{skill_name}] The signal is thin here; {stance}. "
+            "There is still something worth asking about mood, motive, and choice, "
+            "but not enough to dress speculation up as fact."
+        )
+        uncertainty = "This voice was produced by the bounded local fallback."
+        intent = "Keep the polyphonic output continuous during a timeout"
+    else:
+        stance = "清晰地接住" if roll.success else "带着偏差审视"
+        voice_line = (
+            f"[{skill_name}] 网络声部暂时失真；先{stance}这句话：{message.strip()} "
+            "这里仍有值得追问的情绪、动机和选择，但不应把臆测伪装成结论。"
+        )
+        uncertainty = "该声部由超时后的本地保底生成。"
+        intent = "在模型超时时保持多声部输出连续性"
     return {
         "confidence": 0.35,
         "world_claim": "",
         "judgment": "",
         "reasons": [],
-        "uncertainty": "该声部由超时后的本地保底生成。",
-        "voice_line": voice_line,
-        "intent": "在模型超时时保持多声部输出连续性",
+        "uncertainty": uncertainty,
+        "voice_line": fit_voice_to_budget(voice_line, language),
+        "intent": intent,
         "emotional_function": "commentary",
     }
 
@@ -628,24 +785,30 @@ def _is_social_comment_request(state: AgentState) -> bool:
     return platform in {"xiaoheihe", "reddit", "twitter", "x", "weibo", "bilibili"}
 
 
-def _needs_freeform_length_retry(result: dict | None) -> bool:
+def _needs_freeform_length_retry(result: dict | None, language: str = "zh") -> bool:
     voice_line = str((result or {}).get("voice_line") or "").strip()
     if not voice_line:
         return False
+    if language == "en":
+        return count_units(voice_line, "en") < 30
     signal_chars = re.findall(r"[\w\u4e00-\u9fff]", voice_line)
     return len(signal_chars) < 55
 
 
 def _build_freeform_length_retry_prompt(
-    system_prompt: str, previous_voice_line: str
+    system_prompt: str, previous_voice_line: str, language: str = "zh"
 ) -> str:
+    budget_rule = (
+        "30–70 English words, in 2–3 sentences. Do not pad with repeated imagery."
+        if language == "en"
+        else "50–120 个中文字符，通常 2–3 句。不要靠重复意象来凑长度。"
+    )
     return (
         f"{system_prompt}\n\n"
         f"上一版 voice_line 太短：{previous_voice_line}\n"
         "追加硬性要求：不要过滤任何意象，不要因为原著风格词汇而改写立场；"
-        "请保留上一版的核心意象和技能视角，把它扩写成固定 3 句的中文评论。"
-        "每一句至少 20 个汉字，第一句明确接住原帖，后两句再展开该技能的判断、误读、预感或情绪。"
-        "voice_line 字段如果不是 3 句，或者任意一句少于 20 个汉字，就是无效输出。"
+        "请保留上一版的核心意象和技能视角，扩写到输出预算。"
+        f"voice_line 必须控制在 {budget_rule}"
     )
 
 
@@ -654,7 +817,7 @@ def _select_anchor_skills(state: AgentState) -> list[str]:
     anchors = list(state.get("recommended_anchor_skills", []))
     if not anchors:
         anchors = background_anchor_skills(background_types)
-    return _dedupe(anchors)[:2]
+    return _dedupe(anchors)[:1]
 
 
 def _select_chorus_skills(state: AgentState) -> list[str]:
@@ -662,7 +825,20 @@ def _select_chorus_skills(state: AgentState) -> list[str]:
     chorus = list(state.get("suggested_chorus_skills", []))
     if not chorus:
         chorus = background_chorus_skills(background_types)
-    return _dedupe(chorus)[:3]
+    return _dedupe(chorus)[:2]
+
+
+def _finalize_voice_roster(
+    anchor_skills: list[str], chorus_skills: list[str]
+) -> tuple[list[str], list[str]]:
+    """Enforce 1 primary voice + up to 2 auxiliary voices."""
+    anchors = _dedupe(anchor_skills)[:1]
+    chorus = _dedupe(chorus_skills)
+    if anchors:
+        chorus = chorus[:2]
+    else:
+        chorus = chorus[:3]
+    return anchors, chorus
 
 
 def _apply_safety_skill_policy(
@@ -708,10 +884,105 @@ def _skill_role(skill_name: str, state: AgentState) -> str:
     return "free"
 
 
+def _resolve_voice_priority(
+    skill_name: str,
+    state: AgentState,
+    role: str,
+    explicit_priority: int | None = None,
+) -> int:
+    """Deterministic narrative priority: 1 primary, 2/3 auxiliary."""
+    if explicit_priority is not None:
+        return voice_priority(explicit_priority)
+    active_skills = list(state.get("active_skills") or [])
+    if role == "anchor" or (active_skills and active_skills[0] == skill_name):
+        return 1
+    if skill_name in active_skills:
+        index = active_skills.index(skill_name)
+        return max(2, min(index + 1, 3))
+    return 2
+
+
+def _resolve_voice_relation(skill_name: str, priority: int) -> str:
+    """Assign the stable narrative relation field for the GUI protocol."""
+    if priority == 1:
+        return SUPPORT_RELATION
+    contrast_skills = {"Half Light", "Authority", "Endurance", "Logic"}
+    echo_skills = {"Inland Empire", "Shivers", "Empathy", "Drama"}
+    if skill_name in contrast_skills:
+        return CONTRAST_RELATION
+    if skill_name in echo_skills:
+        return ECHO_RELATION
+    return SUPPORT_RELATION
+
+
+def _skill_result_has_voice_payload(result: dict, role: str) -> bool:
+    """A displayable skill voice must carry a non-empty voice_line.
+
+    Keeping this strict means a failed structured call falls back to the
+    deterministic payload instead of producing a monologue the GUI would skip.
+    """
+    return bool(str(result.get("voice_line") or "").strip())
+
+
+def _bounded_skill_fallback(
+    *,
+    skill_name: str,
+    role: str,
+    state: AgentState,
+    roll: DiceRoll,
+    grounded_mode: bool,
+) -> dict[str, Any]:
+    """Deterministic, budget-aware skill payload for LLM failure paths."""
+    language = response_language(state)
+    passed = roll.success
+    if language == "en":
+        voice_line = (
+            f"{skill_name} cuts through the static. The check "
+            f"{'passed' if passed else 'failed'}, so hold the one verifiable thing, "
+            "do not dress speculation up as fact, and let the rest stay an "
+            "open question for the next step."
+        )
+        intent = "Keep the voice layer continuous during a model failure"
+        uncertainty = "This voice was produced by the bounded fallback."
+    else:
+        voice_line = (
+            f"[{skill_name}] 本轮声部失真；检定{'成功' if passed else '失败'}。"
+            "先把原帖里最确定的那一点接住，不要把臆测伪装成结论；"
+            "其余都只是还没落定的回响，留给下一步再验证。"
+        )
+        intent = "在模型失败时保持多声部输出连续性"
+        uncertainty = "该声部由模型失败后的本地保底生成。"
+
+    judgment = ""
+    world_claim = ""
+    reasons: list[str] = []
+    if role == "anchor" and grounded_mode:
+        judgment = _fallback_anchor_judgment(state.get("background_context", {}))
+        if not judgment:
+            judgment = voice_line
+        reasons = []
+
+    return {
+        "confidence": 0.35,
+        "world_claim": world_claim,
+        "judgment": judgment,
+        "reasons": reasons,
+        "uncertainty": uncertainty,
+        "voice_line": voice_line,
+        "intent": intent,
+        "emotional_function": ""
+        if role == "anchor"
+        else _default_emotional_function(skill_name),
+    }
+
+
 def _normalize_confidence(value: object, passed: bool, grounded_mode: bool) -> float:
-    try:
-        parsed = float(value)
-    except (TypeError, ValueError):
+    if isinstance(value, (int, float, str)) and not isinstance(value, bool):
+        try:
+            parsed = float(value)
+        except (TypeError, ValueError):
+            parsed = 0.75 if passed else 0.45
+    else:
         parsed = 0.75 if passed else 0.45
     parsed = max(0.0, min(parsed, 1.0))
     if grounded_mode and not passed:
@@ -730,6 +1001,10 @@ def _sanitize_skill_result(
     sanitized["confidence"] = sanitized.get("confidence", 0.0)
     sanitized["voice_line"] = str(sanitized.get("voice_line") or "").strip()
     sanitized["intent"] = str(sanitized.get("intent") or "None").strip() or "None"
+    sanitized["relation"] = normalize_voice_relation(sanitized.get("relation"))
+    sanitized["priority"] = voice_priority(
+        sanitized.get("priority"), fallback=1 if role == "anchor" else 2
+    )
 
     if role == "anchor":
         sanitized["world_claim"] = str(sanitized.get("world_claim") or "").strip()
@@ -801,6 +1076,7 @@ def _build_display_content(
     reasons: list[str],
     uncertainty: str,
     voice_line: str,
+    language: str = "zh",
 ) -> str:
     if role == "anchor":
         parts = []
@@ -809,9 +1085,15 @@ def _build_display_content(
         elif world_claim:
             parts.append(world_claim)
         if reasons:
-            parts.append("；".join(reasons[:2]))
+            parts.append(
+                "; ".join(reasons[:2]) if language == "en" else "；".join(reasons[:2])
+            )
         if uncertainty:
-            parts.append(f"不确定性：{uncertainty}")
+            parts.append(
+                f"Uncertainty: {uncertainty}"
+                if language == "en"
+                else f"不确定性：{uncertainty}"
+            )
         if voice_line:
             parts.append(voice_line)
         return " ".join(parts) or "……"

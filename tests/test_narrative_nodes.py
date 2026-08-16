@@ -8,19 +8,29 @@ from inland_empire.core.nodes.narrative import (
     thought_cabinet_node,
 )
 from inland_empire.core.nodes.thought_activation import thought_activation_node
+from inland_empire.core.output_contract import (
+    count_paragraphs,
+    count_units,
+    response_repeats_voice_line,
+    synthesis_needs_repair,
+)
 from inland_empire.core.psyche_model import Thought, ThoughtState, UserPsyche
 from inland_empire.logic.thought_cabinet import ThoughtCabinet
 from inland_empire.persistence import runtime_store as database
-from inland_empire.prompts.narrative import build_freeform_synthesis_prompt
+from inland_empire.prompts.narrative import (
+    build_freeform_compression_prompt,
+    build_freeform_synthesis_prompt,
+    build_grounded_synthesis_prompt,
+)
 from tests.path_helpers import build_runtime_test_paths
 
 
 @pytest.fixture
 def isolated_sqlite_db(tmp_path, monkeypatch):
-    db_path = build_runtime_test_paths(
-        tmp_path, db_name="test_runtime.db"
-    ).runtime_db
-    monkeypatch.setattr("inland_empire.persistence.sqlite.connection.DB_PATH", str(db_path))
+    db_path = build_runtime_test_paths(tmp_path, db_name="test_runtime.db").runtime_db
+    monkeypatch.setattr(
+        "inland_empire.persistence.sqlite.connection.DB_PATH", str(db_path)
+    )
     database.init_db()
     return database
 
@@ -145,14 +155,21 @@ async def test_synthesis_node_uses_answer_first_prompt_for_grounded_mode():
     with patch(
         "inland_empire.core.nodes.narrative.agenerate_response", new_callable=AsyncMock
     ) as mock_generate:
+        grounded_clean = (
+            "不太适合。眼下的现实比风景更硬，已知风险和局势不稳定都要求你先把安全放在前面。"
+            * 4
+            + "\n\n"
+            + "疑神疑鬼可以提醒你注意代价，但不能替你决定；可坚韧不拔仍在问你，是否愿意把事实看清之后再行动。"
+            * 4
+        )
         mock_generate.side_effect = [
-            "**æ ¸å¿ƒäº‹å®žä¸Žé£Žé™©**\n1. ä¸å¤ªé€‚åˆã€‚",
-            "ä¸å¤ªé€‚åˆã€‚çœ¼ä¸‹çš„çŽ°å®žæ¯”é£Žæ™¯æ›´ç¡¬ã€‚\n\nç–‘ç¥žç–‘é¬¼å·²ç»å¬è§å¹¿æ’­é‡Œçš„åœé¡¿ã€‚\n\nå¯åšéŸ§ä¸æ‹”ä»åœ¨é—®ä½ æ˜¯å¦éžåŽ»ä¸å¯ã€‚",
+            "**核心事实与风险**\n1. 不太适合。",
+            grounded_clean,
         ]
 
         result = await synthesis_node(state, user_psyche=psyche)
 
-    assert "ä¸å¤ªé€‚åˆ" in result["response"]
+    assert "不太适合" in result["response"]
     prompt = mock_generate.await_args_list[0].args[0]
     rewrite_prompt = mock_generate.await_args_list[1].args[0]
     assert "Narrator / Composer" in prompt
@@ -167,8 +184,7 @@ async def test_synthesis_node_uses_answer_first_prompt_for_grounded_mode():
     assert "Do not let memory overwrite reality" in rewrite_prompt
     assert mock_generate.await_count == 2
     assert all(
-        call.kwargs["use_fast_first"] is True
-        for call in mock_generate.await_args_list
+        call.kwargs["use_fast_first"] is True for call in mock_generate.await_args_list
     )
 
 
@@ -267,7 +283,9 @@ def test_thought_activation_node_short_circuits_without_candidates():
             "inland_empire.core.nodes.thought_activation.database.list_eligible_user_thought_ids",
             return_value=[],
         ),
-        patch("inland_empire.core.nodes.thought_activation.log_trace") as mock_log_trace,
+        patch(
+            "inland_empire.core.nodes.thought_activation.log_trace"
+        ) as mock_log_trace,
     ):
         result = thought_activation_node(
             {
@@ -484,7 +502,9 @@ def test_thought_activation_node_emits_event_without_duplication_when_inventory_
     assert len(psyche.thoughts) == 1
 
 
-def test_thought_activation_node_does_not_activate_other_users_thought(isolated_sqlite_db):
+def test_thought_activation_node_does_not_activate_other_users_thought(
+    isolated_sqlite_db,
+):
     owner_id = isolated_sqlite_db.create_user("owner_only", "hash")
     other_user_id = isolated_sqlite_db.create_user("other_only", "hash")
     owner_thought_id = _seed_runtime_thought(
@@ -578,3 +598,182 @@ def test_freeform_synthesis_prompt_carries_style_guardrail():
     )
     assert "10. 用户提出了明确问题" in with_question
     assert "尖锐但绝不羞辱" in with_question
+
+
+# ---------------------------------------------------------------------------
+# Output protocol: prompt, budget repair, and bounded fallback
+# ---------------------------------------------------------------------------
+
+
+def test_freeform_prompt_declares_narrator_owned_main_narrative():
+    prompt = build_freeform_synthesis_prompt(
+        "[Logic (Intellect)]: 先说重点。\n[Inland Empire (Psyche)]: 梦在门后。",
+        "- Prefers direct feedback",
+    )
+
+    assert "综合回应负责“主叙事”" in prompt
+    assert "默认 2 段" in prompt
+    assert "250–350 字" in prompt
+    assert "120–180 词" in prompt
+    assert "禁止逐段改写或完整复述技能声音" in prompt
+    assert "只保留一个结尾式追问" in prompt
+    assert "同一意象" in prompt
+
+
+def test_grounded_prompt_uses_two_paragraph_output_budget():
+    prompt = build_grounded_synthesis_prompt(
+        background_summary="当前不建议前往。",
+        risk_level="high",
+        factual_claims="- 多国官方建议不要前往",
+        uncertainties="- 局势快速变化",
+        compose_plan={"dominant_voice": "Encyclopedia"},
+        anchor_block="[Encyclopedia] judgment=不建议前往",
+        chorus_block="[Half Light] voice_line=刀在雾里",
+        memory_context_block="- Prefers direct feedback",
+    )
+
+    assert "默认 2 段" in prompt
+    assert "250–350 字" in prompt
+    assert "120–180 词" in prompt
+    assert "只允许在结尾保留一个玩家式问题" in prompt
+    assert "禁止逐段改写或完整复述技能声音" in prompt
+
+
+def test_freeform_compression_prompt_is_one_shot_and_voice_aware():
+    prompt = build_freeform_compression_prompt(
+        "[Logic (Intellect)]: 先说重点。",
+        "- Prefers direct feedback",
+        draft="",
+    )
+
+    assert "只执行一次压缩重写" in prompt
+    assert "默认 2 段" in prompt
+    assert "禁止逐段改写或完整复述技能声音" in prompt
+    assert "只保留一个结尾式追问" in prompt
+
+
+def test_short_synthesis_needs_repair():
+    assert synthesis_needs_repair("只说一句。")
+
+
+def test_two_paragraph_shape_is_measurable():
+    assert count_paragraphs("第一段。\n\n第二段。") == 2
+
+
+def test_near_copied_voice_line_needs_repair():
+    assert response_repeats_voice_line(
+        "先把那个最确定的一点说出来，再决定下一步。",
+        ["先把最确定的一点说出来，再决定下一步。"],
+    )
+
+
+@pytest.mark.asyncio
+async def test_synthesis_node_compresses_overlong_freeform_once():
+    state = {
+        "message": "你好",
+        "skill_outputs": [
+            {
+                "skill_name": "Logic",
+                "attribute": "Intellect",
+                "content": "先说重点。",
+                "voice_line": "先把最确定的一点说出来。",
+                "role": "chorus",
+                "relation": "supports",
+                "priority": 1,
+                "intent": "保持秩序",
+            }
+        ],
+        "chat_history": [],
+        "user_memory_context": {},
+    }
+    psyche = UserPsyche(user_id="test_user")
+    overlong = "一段失控的独白。" * 80
+    compressed = (
+        "第一段保留主叙事和最有张力的判断，但不再把所有声音逐一复述。" * 5
+        + "\n\n"
+        + "第二段只让其他声音提供一个侧面观察，选择仍然留给你。" * 5
+    )
+
+    with patch(
+        "inland_empire.core.nodes.narrative.agenerate_response", new_callable=AsyncMock
+    ) as mock_generate:
+        mock_generate.side_effect = [overlong, compressed]
+        result = await synthesis_node(state, user_psyche=psyche)
+
+    assert mock_generate.await_count == 2
+    assert result["response"] == compressed
+    assert count_units(result["response"]) <= 350
+    repair_prompt = mock_generate.await_args_list[1].args[0]
+    assert "压缩重写" in repair_prompt
+
+
+@pytest.mark.asyncio
+async def test_synthesis_node_repairs_copied_skill_voice_once():
+    state = {
+        "message": "你好",
+        "skill_outputs": [
+            {
+                "skill_name": "Logic",
+                "attribute": "Intellect",
+                "content": "先把最确定的一点说出来。",
+                "voice_line": "先把最确定的一点说出来。",
+                "role": "chorus",
+                "relation": "supports",
+                "priority": 1,
+                "intent": "保持秩序",
+            }
+        ],
+        "chat_history": [],
+        "user_memory_context": {},
+    }
+    psyche = UserPsyche(user_id="test_user")
+    copied = "第一段。先把最确定的一点说出来。\n\n第二段。"
+    clean = (
+        "第一段重新编排过，只保留主叙事、现实判断和最有张力的一个侧面。" * 5
+        + "\n\n"
+        + "第二段不再抄写任何声音，而是留下一个可以由你继续决定的空间。" * 5
+    )
+
+    with patch(
+        "inland_empire.core.nodes.narrative.agenerate_response", new_callable=AsyncMock
+    ) as mock_generate:
+        mock_generate.side_effect = [copied, clean]
+        result = await synthesis_node(state, user_psyche=psyche)
+
+    assert mock_generate.await_count == 2
+    assert result["response"] == clean
+    assert "先把最确定的一点说出来" not in result["response"]
+
+
+@pytest.mark.asyncio
+async def test_synthesis_node_returns_bounded_fallback_when_llm_raises():
+    state = {
+        "message": "你好",
+        "skill_outputs": [
+            {
+                "skill_name": "Logic",
+                "attribute": "Intellect",
+                "content": "先说重点。",
+                "voice_line": "先把最确定的一点说出来。",
+                "role": "chorus",
+                "relation": "supports",
+                "priority": 1,
+                "intent": "保持秩序",
+            }
+        ],
+        "chat_history": [],
+        "user_memory_context": {},
+    }
+    psyche = UserPsyche(user_id="test_user")
+
+    with patch(
+        "inland_empire.core.nodes.narrative.agenerate_response",
+        new_callable=AsyncMock,
+        side_effect=RuntimeError("provider down"),
+    ):
+        result = await synthesis_node(state, user_psyche=psyche)
+
+    assert result["response"].strip()
+    assert "[ 信号丢失 ]" not in result["response"]
+    assert count_units(result["response"]) >= 250
+    assert count_units(result["response"]) <= 350

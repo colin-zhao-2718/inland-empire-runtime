@@ -11,6 +11,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import pytest
 
+from inland_empire.agent import ObservationResult
+from inland_empire.gui.server import build_observe_payload
 from inland_empire.persistence import runtime_store as database
 from inland_empire.runtime.agent_runtime import AgentRuntime
 from tests.path_helpers import build_runtime_test_paths
@@ -109,6 +111,99 @@ def gui_base_url(isolated_db, silent_graph_nodes):
         server.shutdown()
         server.server_close()
         thread.join(timeout=5)
+
+
+def _make_observation(monologues: list[dict]) -> ObservationResult:
+    return ObservationResult(
+        content="test",
+        safety={
+            "triggered": False,
+            "severity": "none",
+            "style_mode": "normal",
+            "confidence": 0.0,
+            "rationale": "",
+            "signals": [],
+        },
+        thought_activation=None,
+        response_mode="dramatic",
+        needs_background=False,
+        background_context={},
+        active_skills=[],
+        resonated_skill=None,
+        monologues=monologues,
+        response="synthesis",
+        detected_entities=[],
+        evolution_thought_id=None,
+        compose_plan={},
+        turn_trace={},
+    )
+
+
+def test_build_observe_payload_caps_primary_voices_and_summarises_extras():
+    result = _make_observation(
+        [
+            {
+                "skill_name": "Logic",
+                "attribute": "Intellect",
+                "dice_roll": "2d6+4=12",
+                "passed": True,
+                "voice_line": "先把最确定的一点说出来。",
+                "role": "chorus",
+                "relation": "supports",
+                "priority": 1,
+                "intent": "保持秩序",
+                "confidence": 0.9,
+            },
+            {
+                "skill_name": "Inland Empire",
+                "attribute": "Psyche",
+                "dice_roll": "2d6+5=11",
+                "passed": True,
+                "voice_line": "梦还在门后轻轻敲门。",
+                "role": "chorus",
+                "relation": "echoes",
+                "priority": 2,
+                "intent": "制造画面",
+                "confidence": 0.8,
+            },
+            {
+                "skill_name": "Half Light",
+                "attribute": "Physique",
+                "dice_roll": "2d6+2=8",
+                "passed": False,
+                "voice_line": "别背对着那扇门。",
+                "role": "chorus",
+                "relation": "contrasts",
+                "priority": 3,
+                "intent": "制造警觉",
+                "confidence": 0.7,
+            },
+            {
+                "skill_name": "Empathy",
+                "attribute": "Psyche",
+                "dice_roll": "2d6+3=9",
+                "passed": True,
+                "voice_line": "这句话背后还有没被看见的代价。",
+                "role": "chorus",
+                "relation": "echoes",
+                "priority": 4,
+                "intent": "看见代价",
+                "confidence": 0.6,
+            },
+        ]
+    )
+
+    payload = build_observe_payload(result)
+
+    assert len(payload["monologues"]) == 3
+    assert payload["monologues"][0]["skill_name"] == "Logic"
+    assert payload["monologues"][0]["relation"] == "supports"
+    assert payload["monologues"][0]["priority"] == 1
+    assert payload["monologues"][0]["is_primary"] is True
+    assert payload["monologues"][0]["intent"] == "保持秩序"
+    assert len(payload["voice_summaries"]) == 1
+    assert payload["voice_summaries"][0]["skill_name"] == "Empathy"
+    assert "voice_line" not in payload["voice_summaries"][0]
 
 
 def _seed_resonating_persona(db, name: str = "gui_persona") -> tuple[str, str]:

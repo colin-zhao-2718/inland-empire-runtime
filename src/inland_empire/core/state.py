@@ -42,6 +42,8 @@ class InternalMonologue(TypedDict):
     intent: str
     original_lore: str
     role: str
+    relation: str
+    priority: int
     confidence: float
     world_claim: str
     judgment: str

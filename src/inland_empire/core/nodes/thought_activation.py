@@ -139,6 +139,9 @@ def thought_activation_node(
                 "passed": True,
                 "content": whisper,
                 "original_lore": "",
+                "role": "whisper",
+                "relation": "echoes",
+                "priority": 3,
                 "emotional_function": "",
             }
         ],

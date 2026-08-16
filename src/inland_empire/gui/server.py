@@ -26,6 +26,10 @@ from typing import Any
 
 from inland_empire import config
 from inland_empire.agent import ObservationResult
+from inland_empire.core.output_contract import (
+    GUI_VOICE_LIMIT,
+    select_primary_voices,
+)
 from inland_empire.managers.agent_manager import SessionNotFoundError
 from inland_empire.persistence import runtime_store as database
 from inland_empire.persona.skills_library import SKILLS, get_skill_definition
@@ -48,9 +52,16 @@ def _load_index_html() -> bytes:
 
 
 def build_observe_payload(result: ObservationResult) -> dict[str, Any]:
-    """Flatten an ObservationResult into the GUI's render contract."""
+    """Flatten an ObservationResult into the stable GUI render contract.
+
+    The backend owns the display roster (at most 1 primary + 2 auxiliary
+    voices). Extra voices are returned as summaries, never truncated here.
+    """
+    primary_voices, extra_voices = select_primary_voices(
+        result.monologues, limit=GUI_VOICE_LIMIT
+    )
     monologues: list[dict[str, Any]] = []
-    for monologue in result.monologues:
+    for monologue in primary_voices:
         voice_line = (
             monologue.get("voice_line") or monologue.get("content") or ""
         ).strip()
@@ -72,15 +83,34 @@ def build_observe_payload(result: ObservationResult) -> dict[str, Any]:
                 "passed": bool(monologue.get("passed")),
                 "voice_line": voice_line,
                 "role": monologue.get("role") or "",
+                "relation": monologue.get("relation") or "supports",
+                "priority": int(monologue.get("priority") or 0),
                 "intent": monologue.get("intent") or "",
+                "is_primary": (
+                    bool(monologue.get("is_primary"))
+                    if "is_primary" in monologue
+                    else (
+                        monologue.get("role") == "anchor"
+                        or int(monologue.get("priority") or 0) == 1
+                    )
+                ),
             }
         )
+
+    voice_summaries: list[dict[str, Any]] = []
+    for summary in extra_voices:
+        summary["skill_display_name"] = skill_display_name(
+            summary.get("skill_name") or ""
+        )
+        voice_summaries.append(summary)
+
     return {
         "ok": True,
         "response": result.response,
         "response_mode": result.response_mode,
         "safety_triggered": bool(result.safety.get("triggered")),
         "monologues": monologues,
+        "voice_summaries": voice_summaries,
         "thought_activation": result.thought_activation,
         "thought_research_resonance_event": result.thought_research_resonance_event,
         "internalization_events": result.internalization_events,

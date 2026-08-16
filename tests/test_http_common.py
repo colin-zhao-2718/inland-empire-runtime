@@ -62,6 +62,24 @@ def test_voices_payload_honors_noop_censor():
     assert voices[0]["voice_line"] == "他妈你好"
 
 
+def test_voices_payload_keeps_more_than_three_voices_for_legacy_adapter():
+    result = SimpleNamespace(
+        monologues=[
+            {"skill_name": name, "voice_line": f"{name}回应"}
+            for name in ("Logic", "Inland Empire", "Shivers", "Empathy")
+        ]
+    )
+
+    voices = voices_payload(result, censor=lambda text: text)
+
+    assert [voice["skill"] for voice in voices] == [
+        "Logic",
+        "Inland Empire",
+        "Shivers",
+        "Empathy",
+    ]
+
+
 def test_observe_for_adapter_delegates_with_platform_and_save_policy():
     calls: list[tuple] = []
 

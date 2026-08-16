@@ -24,6 +24,10 @@ from uuid import uuid4
 from langgraph.graph.state import CompiledStateGraph
 
 from inland_empire.core.graph import build_graph
+from inland_empire.core.output_contract import (
+    normalize_voice_relation,
+    voice_priority,
+)
 from inland_empire.core.psyche_model import UserPsyche, user_skill_stats_to_dict
 from inland_empire.core.state import CARRY_FORWARD_FIELDS
 from inland_empire.llm.local_embedding import embedding_fingerprint
@@ -311,15 +315,18 @@ class AgentSession:
 
 
 def _monologues_as_dicts(monologues: list[Any]) -> list[dict[str, Any]]:
-    """Normalise monologue objects (pydantic models or plain dicts) to dicts."""
+    """Normalise monologue objects to dicts and guarantee GUI protocol fields."""
     result: list[dict[str, Any]] = []
-    for m in monologues:
+    for index, m in enumerate(monologues):
         if hasattr(m, "model_dump"):
-            result.append(m.model_dump())
+            item = m.model_dump()
         elif isinstance(m, dict):
-            result.append(m)
+            item = dict(m)
         else:
-            result.append({"content": str(m)})
+            item = {"content": str(m)}
+        item["relation"] = normalize_voice_relation(item.get("relation"))
+        item["priority"] = voice_priority(item.get("priority"), fallback=index + 1)
+        result.append(item)
     return result
 
 
@@ -330,4 +337,7 @@ def _find_skill_stat(psyche: UserPsyche, skill_name: str) -> Any:
 
 def _skill_names_from_psyche(psyche: UserPsyche) -> list[str]:
     """Return skill names currently tracked in the psyche (states + stats)."""
-    return sorted(set(getattr(psyche, "skills", {}).keys()) | set(getattr(psyche, "skill_stats", {}).keys()))
+    return sorted(
+        set(getattr(psyche, "skills", {}).keys())
+        | set(getattr(psyche, "skill_stats", {}).keys())
+    )
