@@ -11,6 +11,7 @@ nodes before an ``ObservationResult`` is assembled.
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from difflib import SequenceMatcher
 from typing import Any
 
@@ -32,6 +33,33 @@ EN_VOICE_MAX_UNITS = 70
 PRIMARY_VOICE_LIMIT = 1
 AUXILIARY_VOICE_LIMIT = 2
 GUI_VOICE_LIMIT = PRIMARY_VOICE_LIMIT + AUXILIARY_VOICE_LIMIT
+
+
+@dataclass(frozen=True)
+class SynthesisBudget:
+    """Per-turn synthesis budget: length targets plus paragraph shape.
+
+    ``min_units``/``max_units`` are Chinese characters; the ``_en`` fields are
+    English words. Paragraph counts are inclusive bounds on contiguous prose
+    blocks; short ordinary inputs may use a single paragraph.
+    """
+
+    min_units: int
+    max_units: int
+    min_units_en: int
+    max_units_en: int
+    min_paragraphs: int
+    max_paragraphs: int
+
+
+DEFAULT_SYNTHESIS_BUDGET = SynthesisBudget(
+    min_units=ZH_SYNTHESIS_MIN_UNITS,
+    max_units=ZH_SYNTHESIS_MAX_UNITS,
+    min_units_en=EN_SYNTHESIS_MIN_UNITS,
+    max_units_en=EN_SYNTHESIS_MAX_UNITS,
+    min_paragraphs=2,
+    max_paragraphs=2,
+)
 
 SUPPORT_RELATION = "supports"
 CONTRAST_RELATION = "contrasts"
@@ -68,26 +96,80 @@ def is_signal_loss(text: str) -> bool:
     return not text or not text.strip() or SIGNAL_LOSS_MARKER in text
 
 
-def synthesis_over_budget(text: str, language: str = "zh") -> bool:
-    max_units = EN_SYNTHESIS_MAX_UNITS if language == "en" else ZH_SYNTHESIS_MAX_UNITS
+def synthesis_budget(
+    language: str = "zh",
+    *,
+    input_text: str = "",
+    risk_level: str = "unknown",
+    direct_answer_required: bool = False,
+    needs_background: bool = False,
+) -> SynthesisBudget:
+    """Pick a synthesis budget from input complexity instead of one fixed target.
+
+    Complex background/factual questions keep the full 250-350 unit budget.
+    Short ordinary inputs get a compact 80-160 unit, 1-2 paragraph budget so
+    the model is not forced to pad with repeated imagery. High-risk freeform
+    turns stay compact and direct instead of ballooning into essays.
+    """
+    if needs_background or direct_answer_required:
+        return DEFAULT_SYNTHESIS_BUDGET
+
+    length = count_units(input_text or "", language)
+    if str(risk_level).strip().lower() in {"high", "critical"}:
+        if language == "en":
+            return SynthesisBudget(40, 80, 40, 80, 1, 2)
+        return SynthesisBudget(80, 160, 40, 80, 1, 2)
+    if language == "en":
+        if length <= 8:
+            return SynthesisBudget(40, 80, 40, 80, 1, 2)
+        if length <= 24:
+            return SynthesisBudget(60, 120, 60, 120, 1, 2)
+        return SynthesisBudget(90, 160, 90, 160, 1, 2)
+
+    if length <= 20:
+        return SynthesisBudget(80, 160, 40, 80, 1, 2)
+    if length <= 60:
+        return SynthesisBudget(120, 220, 60, 110, 1, 2)
+    return SynthesisBudget(160, 280, 80, 140, 1, 2)
+
+
+def synthesis_over_budget(
+    text: str, language: str = "zh", budget: SynthesisBudget | None = None
+) -> bool:
+    chosen = budget or DEFAULT_SYNTHESIS_BUDGET
+    max_units = chosen.max_units_en if language == "en" else chosen.max_units
     return count_units(text, language) > max_units
 
 
-def synthesis_under_budget(text: str, language: str = "zh") -> bool:
+def synthesis_under_budget(
+    text: str, language: str = "zh", budget: SynthesisBudget | None = None
+) -> bool:
     """Return whether a non-empty synthesis misses its minimum target."""
     if not text or not text.strip():
         return False
-    min_units = EN_SYNTHESIS_MIN_UNITS if language == "en" else ZH_SYNTHESIS_MIN_UNITS
+    chosen = budget or DEFAULT_SYNTHESIS_BUDGET
+    min_units = chosen.min_units_en if language == "en" else chosen.min_units
     return count_units(text, language) < min_units
 
 
-def synthesis_needs_repair(text: str, language: str = "zh") -> bool:
+def synthesis_needs_repair(
+    text: str, language: str = "zh", budget: SynthesisBudget | None = None
+) -> bool:
     """True when the backend must run one compression/regeneration pass."""
     return (
         is_signal_loss(text)
-        or synthesis_under_budget(text, language)
-        or synthesis_over_budget(text, language)
+        or synthesis_under_budget(text, language, budget)
+        or synthesis_over_budget(text, language, budget)
     )
+
+
+def paragraphs_within_budget(
+    text: str, budget: SynthesisBudget | None = None
+) -> bool:
+    """True when the paragraph count sits inside the budget's inclusive bounds."""
+    chosen = budget or DEFAULT_SYNTHESIS_BUDGET
+    paragraphs = count_paragraphs(text)
+    return chosen.min_paragraphs <= paragraphs <= chosen.max_paragraphs
 
 
 def voice_over_budget(text: str, language: str = "zh") -> bool:

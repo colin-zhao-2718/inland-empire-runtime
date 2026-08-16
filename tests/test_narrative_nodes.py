@@ -9,6 +9,7 @@ from inland_empire.core.nodes.narrative import (
 )
 from inland_empire.core.nodes.thought_activation import thought_activation_node
 from inland_empire.core.output_contract import (
+    SynthesisBudget,
     count_paragraphs,
     count_units,
     response_repeats_voice_line,
@@ -652,6 +653,50 @@ def test_freeform_compression_prompt_is_one_shot_and_voice_aware():
     assert "只保留一个结尾式追问" in prompt
 
 
+def test_freeform_prompt_uses_dynamic_budget_when_passed():
+    prompt = build_freeform_synthesis_prompt(
+        "[Logic (Intellect)]: 先说重点。",
+        "- Prefers direct feedback",
+        budget=SynthesisBudget(80, 160, 40, 80, 1, 2),
+    )
+    assert "输出 1–2 段连续 prose" in prompt
+    assert "中文控制在 80–160 字" in prompt
+    assert "默认 2 段" not in prompt
+
+
+@pytest.mark.asyncio
+async def test_synthesis_node_accepts_compact_single_paragraph_for_short_input():
+    state = {
+        "message": "你好",
+        "skill_outputs": [
+            {
+                "skill_name": "Logic",
+                "attribute": "Intellect",
+                "content": "先说重点。",
+                "voice_line": "先把最确定的一点说出来，剩下的可以等。",
+                "role": "chorus",
+                "relation": "supports",
+                "priority": 1,
+                "intent": "保持秩序",
+            }
+        ],
+        "chat_history": [],
+        "user_memory_context": {},
+    }
+    psyche = UserPsyche(user_id="test_user")
+    compact = "一句落在紧凑预算内的短回应。" + "词。" * 85
+
+    with patch(
+        "inland_empire.core.nodes.narrative.agenerate_response",
+        new_callable=AsyncMock,
+        return_value=compact,
+    ) as mock_generate:
+        result = await synthesis_node(state, user_psyche=psyche)
+
+    assert mock_generate.await_count == 1
+    assert result["response"] == compact
+
+
 def test_short_synthesis_needs_repair():
     assert synthesis_needs_repair("只说一句。")
 
@@ -689,9 +734,10 @@ async def test_synthesis_node_compresses_overlong_freeform_once():
     psyche = UserPsyche(user_id="test_user")
     overlong = "一段失控的独白。" * 80
     compressed = (
-        "第一段保留主叙事和最有张力的判断，但不再把所有声音逐一复述。" * 5
-        + "\n\n"
-        + "第二段只让其他声音提供一个侧面观察，选择仍然留给你。" * 5
+        "第一段保留主叙事和最有张力的判断，不再把所有声音逐一复述；"
+        "剩下的安静里，仍然有一个问题等着被问。\n\n"
+        "第二段只让其他声音提供一个侧面观察，选择仍然留给你；"
+        "你可以先完成今天能完成的那一小步。"
     )
 
     with patch(
@@ -729,9 +775,10 @@ async def test_synthesis_node_repairs_copied_skill_voice_once():
     psyche = UserPsyche(user_id="test_user")
     copied = "第一段。先把最确定的一点说出来。\n\n第二段。"
     clean = (
-        "第一段重新编排过，只保留主叙事、现实判断和最有张力的一个侧面。" * 5
-        + "\n\n"
-        + "第二段不再抄写任何声音，而是留下一个可以由你继续决定的空间。" * 5
+        "第一段重新编排过，只保留主叙事里最确定的那一点；其他声音退到幕后，"
+        "不再抄写任何一句，只把张力留在判断里。\n\n"
+        "第二段留下一个可以由你继续决定的空间；今晚先做最小的一步，"
+        "答案可以等，选择始终在你手里。"
     )
 
     with patch(

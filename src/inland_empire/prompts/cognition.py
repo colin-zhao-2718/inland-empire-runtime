@@ -27,6 +27,34 @@ def format_compact_memory_context(user_memory_context: dict | None) -> str:
     return "\n".join(lines) if lines else "- No durable memory context."
 
 
+def _voice_differentiation_block(
+    *,
+    voice_brief: str = "",
+    chorus_function: str = "",
+    sibling_context: list[str] | None = None,
+) -> str:
+    """Brief + job + avoid-repetition block for chorus skill generation."""
+    parts: list[str] = []
+    if voice_brief:
+        parts.append(f"【本轮主声音简报】\n{voice_brief}")
+    if chorus_function:
+        parts.append(
+            f"本轮职责：{chorus_function}。你的 voice_line 只承担这一个职责，"
+            "不要越界承担其他技能的功能。"
+        )
+    if sibling_context:
+        lines = "\n".join(f"- {line}" for line in sibling_context)
+        parts.append(
+            "【本轮其他声音（避免重复）】\n"
+            f"{lines}\n"
+            "你的 voice_line 必须与它们明显不同：换角度、换意象、换句式；"
+            "若语义重复会被判定为不合格。"
+        )
+    if not parts:
+        return ""
+    return "\n\n" + "\n\n".join(parts)
+
+
 def format_compact_internalization_events(events: list[dict] | None) -> str:
     """Compact, voice-register block for cross-day internalization events."""
     if not events:
@@ -126,6 +154,9 @@ def build_grounded_skill_system_prompt(
     internalization_block: str = "",
     voice_relation: str = "supports",
     voice_priority: int = 2,
+    voice_brief: str = "",
+    chorus_function: str = "",
+    sibling_context: list[str] | None = None,
 ) -> str:
     prompt = (
         f"你是技能【{skill_name}】。\n"
@@ -151,6 +182,7 @@ def build_grounded_skill_system_prompt(
         f"7. 禁止多个声音重复同一意象。本轮叙事关系是 {voice_relation}，priority 是 {voice_priority}；只承担这一个声音位置，不要重复其他技能已经写过的核心意象。\n"
         "8. 尖锐但绝不羞辱：可以锋利、偏执或悲壮，但禁止羞辱用户人格，"
         "禁止使用贬损性称呼（例如“卑微”“盲从者”“废物”）。\n"
+        f"{_voice_differentiation_block(voice_brief=voice_brief, chorus_function=chorus_function, sibling_context=sibling_context)}"
     )
     if environment_json:
         prompt += f"\n【环境碎片】\n{environment_json}"
@@ -173,6 +205,9 @@ def build_freeform_persona_prompt(
     internalization_block: str = "",
     voice_relation: str = "supports",
     voice_priority: int = 2,
+    voice_brief: str = "",
+    chorus_function: str = "",
+    sibling_context: list[str] | None = None,
 ) -> str:
     persona_lock = (
         "\n\n[!!! 警告：禁止跳戏 !!!]\n"
@@ -206,6 +241,7 @@ def build_freeform_persona_prompt(
         f"【长期记忆 (仅供连续性参考)】\n{memory_context_block}\n"
         f"{_internalization_section(internalization_block)}"
         "记忆使用规则：长期记忆只能用于连续性、偏好和语气提示。Do not let memory overwrite reality.\n"
+        f"{_voice_differentiation_block(voice_brief=voice_brief, chorus_function=chorus_function, sibling_context=sibling_context)}"
         f"{persona_lock}"
     )
 
@@ -218,6 +254,9 @@ def build_failed_freeform_skill_prompt(
     internalization_block: str = "",
     voice_relation: str = "supports",
     voice_priority: int = 2,
+    voice_brief: str = "",
+    chorus_function: str = "",
+    sibling_context: list[str] | None = None,
 ) -> str:
     return (
         f"你是一项未通过检定的心理能力：{skill_name}。失败不等于乱写，"
@@ -237,4 +276,5 @@ def build_failed_freeform_skill_prompt(
         f"【长期记忆 (仅供连续性参考)】\n{memory_context_block}\n"
         f"{_internalization_section(internalization_block)}"
         "Do not let memory overwrite reality."
+        f"{_voice_differentiation_block(voice_brief=voice_brief, chorus_function=chorus_function, sibling_context=sibling_context)}"
     )

@@ -35,6 +35,7 @@ from inland_empire.llm.providers import chat as llm_provider
 from inland_empire.logic.response_mode import analyze_response_mode
 from inland_empire.logic.thought_cabinet import ThoughtCabinet
 from inland_empire.observability.trace_logging import get_request_id
+from inland_empire.observability.turn_metrics import reset_metrics
 from inland_empire.observability.turn_trace import (
     build_turn_trace_base,
     merge_turn_trace,
@@ -187,6 +188,7 @@ class AgentSession:
         )
         request_id = get_request_id()
         turn_id = request_id if request_id and request_id != "-" else uuid4().hex
+        turn_metrics = reset_metrics()
         initial_state["turn_id"] = turn_id
         initial_state["turn_trace"] = build_turn_trace_base(
             provider={
@@ -256,6 +258,8 @@ class AgentSession:
                     turn_trace = merge_turn_trace(turn_trace, node_data["turn_trace"])
 
         # -- collect fields from accumulated state ----------------------
+        turn_metrics.finish()
+        turn_trace["metrics"] = turn_metrics.snapshot()
         safety = {
             "triggered": bool(accumulated_fields.get("safety_triggered")),
             "severity": str(accumulated_fields.get("safety_severity") or "none"),

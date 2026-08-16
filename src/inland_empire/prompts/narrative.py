@@ -1,3 +1,24 @@
+from inland_empire.core.output_contract import (
+    DEFAULT_SYNTHESIS_BUDGET,
+    SynthesisBudget,
+)
+
+
+def _budget_instruction(budget: SynthesisBudget | None) -> str:
+    """Paragraph + length instruction; default text preserved for compat."""
+    if budget is None or budget == DEFAULT_SYNTHESIS_BUDGET:
+        return (
+            "默认 2 段，只输出 2 段连续 prose（旧协议中的“控制在 2-3 段”不再使用）；"
+            "中文控制在 250–350 字，英文控制在 120–180 词（以最终 OUTPUT LANGUAGE 为准）。"
+        )
+    return (
+        f"输出 {budget.min_paragraphs}–{budget.max_paragraphs} 段连续 prose；"
+        f"中文控制在 {budget.min_units}–{budget.max_units} 字，"
+        f"英文控制在 {budget.min_units_en}–{budget.max_units_en} 词"
+        "（以最终 OUTPUT LANGUAGE 为准）。"
+    )
+
+
 def format_compact_memory_context(user_memory_context: dict | None) -> str:
     if not isinstance(user_memory_context, dict):
         return "- No durable memory context."
@@ -55,6 +76,7 @@ def build_freeform_synthesis_prompt(
     *,
     direct_answer_required: bool = False,
     internalization_block: str = "",
+    budget: SynthesisBudget | None = None,
 ) -> str:
     direct_answer_rule = (
         "10. 用户提出了明确问题：第一段前两句必须直接回答问题，再让内部声音展开；"
@@ -75,7 +97,7 @@ def build_freeform_synthesis_prompt(
         "编排规则：\n"
         "1. 综合回应负责“主叙事”：把声音之间的张力编织成连贯叙事；技能声音只负责补充、冲突或侧面观察。\n"
         "2. 用意象、身体感受和隐喻来说话，而不是逻辑框架。\n"
-        "3. 默认 2 段，只输出 2 段连续 prose（旧协议中的“控制在 2-3 段”不再使用）；中文控制在 250–350 字，英文控制在 120–180 词（以最终 OUTPUT LANGUAGE 为准）。简短比冗长更有力。\n"
+        f"3. {_budget_instruction(budget)} 简短比冗长更有力。\n"
         '4. 永远不要使用"根据""综合来看""总的来说""建议"——你不是论文，你是内心独白。\n'
         "5. 不要把对话写成舞台表演。不要用动作括号、分镜描写。\n"
         "6. 永远不要代表主角做出决定，将选择权留给玩家。\n"
@@ -98,6 +120,7 @@ def build_freeform_compression_prompt(
     draft: str,
     direct_answer_required: bool = False,
     internalization_block: str = "",
+    budget: SynthesisBudget | None = None,
 ) -> str:
     """One-shot repair prompt for empty or over-budget freeform synthesis."""
     draft_rule = (
@@ -116,7 +139,7 @@ def build_freeform_compression_prompt(
         "你是 Narrator。上一版综合回应不符合输出协议，现在只执行一次压缩重写。\n"
         "目标：你负责“主叙事”，技能声音只负责补充、冲突或侧面观察。\n"
         "硬性要求：\n"
-        "1. 默认 2 段，只输出 2 段连续 prose；中文 250–350 字，英文 120–180 词（以最终 OUTPUT LANGUAGE 为准）。\n"
+        f"1. {_budget_instruction(budget)}。\n"
         "2. 禁止逐段改写或完整复述技能声音；不得整句重复 voice_line，"
         "不得把技能声音的核心意象原样搬进主叙事。\n"
         "3. 全文只保留一个结尾式追问。\n"
@@ -142,6 +165,7 @@ def build_grounded_synthesis_prompt(
     chorus_block: str,
     memory_context_block: str,
     internalization_block: str = "",
+    budget: SynthesisBudget | None = None,
 ) -> str:
     return (
         "你是 Narrator / Composer。你不是新的事实来源，你只能编排已有事实。\n"
@@ -156,7 +180,7 @@ def build_grounded_synthesis_prompt(
         f"Anchor outputs:\n{anchor_block}\n\n"
         f"Chorus outputs:\n{chorus_block}\n\n"
         "硬性规则：\n"
-        "1. 默认 2 段，只输出 2 段连续 prose，不允许标题、编号、项目符号、Markdown 小节或粗体；中文控制在 250–350 字，英文控制在 120–180 词（以最终 OUTPUT LANGUAGE 为准）。\n"
+        f"1. {_budget_instruction(budget)}；不允许标题、编号、项目符号、Markdown 小节或粗体。\n"
         "2. 第一段前两句必须直接回答用户问题，并保留 anchor 的 judgment 与核心理由。\n"
         "3. 第二段让 fear/scene 类 chorus 与 counter-voice 同时进入舞台，把同一份现实变成身体感、画面感或受到挑战的侧面观察。\n"
         "4. 全文只允许在结尾保留一个玩家式问题或决断召唤；不得用追加段落反复追问。\n"
@@ -178,13 +202,14 @@ def build_grounded_rewrite_prompt(
     memory_context_block: str,
     internalization_block: str = "",
     draft: str,
+    budget: SynthesisBudget | None = None,
 ) -> str:
     return (
         "把下面这段回答重写成更像破碎侦探内心剧场的连续 prose。\n"
         "保留原有现实判断，不允许新增事实。\n"
         "要求：\n"
         "0. 这是唯一一次压缩重写：先删重复、冗长和整段复述，再保留事实判断。\n"
-        "1. 默认 2 段，只输出 2 段连续 prose；中文控制在 250–350 字，英文控制在 120–180 词。\n"
+        f"1. {_budget_instruction(budget)}。\n"
         "2. 不允许标题、编号、项目符号、Markdown 粗体、括号小标题或说明式分节。\n"
         "3. 第一段前两句必须直接说 judgment。\n"
         "4. 第二段引入恐惧或场景化声音和 counter-voice。\n"

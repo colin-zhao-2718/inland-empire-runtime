@@ -22,9 +22,8 @@ from inland_empire.llm.providers.anthropic import (
 from inland_empire.observability.trace_logging import (
     llm_trace_logger,
     log_trace,
-    vector_trace_logger,
 )
-from inland_empire.settings import CHROMA_PATH
+from inland_empire.observability.turn_metrics import current_metrics
 
 logger = logging.getLogger(__name__)
 
@@ -418,66 +417,7 @@ def _build_context_block(
     if parts:
         context_block = "\n\n--- Session Context ---\n" + "\n".join(parts)
 
-    lore_ctx = ""
-    if not context or not context.get("disable_lore_context"):
-        lore_ctx = _get_lore_context(user_message)
-    if lore_ctx:
-        context_block += lore_ctx
-
     return context_block
-
-
-def _get_lore_context(query: str, limit: int = 2) -> str:
-    """Query the skill_dialogues collection for flavor text to inject into the prompt."""
-    try:
-        import chromadb
-
-        from inland_empire.llm.local_embedding import get_local_embedding_function
-
-        client = chromadb.PersistentClient(path=str(CHROMA_PATH))
-
-        embed_fn = get_local_embedding_function()
-
-        try:
-            collection = client.get_collection(name="skill_dialogues")
-        except ValueError:
-            return ""
-
-        raw_vec = embed_fn.embed_query(query)
-
-        results = collection.query(
-            query_embeddings=[raw_vec],
-            n_results=limit,
-        )
-        log_trace(
-            vector_trace_logger,
-            "lore_context_query",
-            {
-                "query": query,
-                "collection": "skill_dialogues",
-                "n_results": limit,
-                "documents": results.get("documents", [[]])[0] if results else [],
-                "metadatas": results.get("metadatas", [[]])[0] if results else [],
-                "distances": results.get("distances", [[]])[0] if results else [],
-            },
-        )
-
-        if results and results.get("documents") and results["documents"][0]:
-            parts = []
-            for i, doc in enumerate(results["documents"][0]):
-                meta = results["metadatas"][0][i]
-                parts.append(
-                    f"范例{i + 1}: (类似情境: {doc[:100]}...) -> 技能响应: {meta.get('dialogue', '')}"
-                )
-
-            lore_texts = "\n".join(parts)
-            return (
-                "\n\n--- 内心独白风格参考 (请模仿此风格与深度) ---\n"
-                f"{lore_texts}\n"
-            )
-    except Exception as e:
-        logger.warning(f"Failed to fetch lore context: {e}")
-    return ""
 
 
 @retry(stop=stop_after_attempt(1), wait=wait_exponential(multiplier=1, min=1, max=8))
@@ -490,6 +430,7 @@ def _call_chat_once(
     tools: list[dict[str, Any]] | None = None,
     response_format: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    current_metrics().llm_call_count += 1
     return _client.chat_once(
         model=model,
         messages=messages,
@@ -510,6 +451,7 @@ async def _acall_chat_once(
     tools: list[dict[str, Any]] | None = None,
     response_format: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    current_metrics().llm_call_count += 1
     return await _client.achat_once(
         model=model,
         messages=messages,

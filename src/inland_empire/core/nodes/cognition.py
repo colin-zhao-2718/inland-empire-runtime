@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import re
+from contextvars import ContextVar
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -24,6 +25,10 @@ from inland_empire.core.response_language import (
     response_language_instruction,
 )
 from inland_empire.core.state import AgentState, InternalMonologue
+from inland_empire.core.voice_diversity import (
+    max_pairwise_similarity,
+    pairwise_conflicts,
+)
 from inland_empire.llm.structured import agenerate_structured, agenerate_with_tools
 from inland_empire.logic.skills_router import (
     background_anchor_skills,
@@ -32,6 +37,7 @@ from inland_empire.logic.skills_router import (
 )
 from inland_empire.logic.weather import get_weather_and_time
 from inland_empire.lore.lore_store import LoreStore
+from inland_empire.observability.turn_metrics import current_metrics
 from inland_empire.persona.skills_library import get_skill_definition
 from inland_empire.prompts.cognition import (
     build_failed_freeform_skill_prompt,
@@ -45,6 +51,34 @@ from inland_empire.prompts.cognition import (
 from inland_empire.utils.tools import logical_calculator
 
 logger = logging.getLogger(__name__)
+
+# One LoreStore per turn (shared across skills) so Chroma clients, collection
+# handles, and the per-query embedding cache are not rebuilt for every skill.
+_lore_store_var: ContextVar[LoreStore | None] = ContextVar(
+    "turn_lore_store", default=None
+)
+
+
+def reset_lore_store_for_turn() -> None:
+    """Start each cognitive turn with a fresh shared LoreStore."""
+    _lore_store_var.set(None)
+
+
+def _current_lore_store() -> LoreStore | None:
+    """Return the turn's shared LoreStore, initializing it once on first use."""
+    store = _lore_store_var.get()
+    if store is None:
+        try:
+            store = LoreStore()
+            _lore_store_var.set(store)
+        except Exception as exc:
+            logger.warning(
+                "LoreStore init failed; continuing without lore context: %s", exc
+            )
+            return None
+    if store.collection is None:
+        return None
+    return store
 
 DISTRESS_BLOCKED_SKILLS = {
     "Authority",
@@ -268,20 +302,32 @@ async def route_skills_node(state: AgentState, *, user_psyche: UserPsyche) -> di
     }
 
 
+def _make_dice_roll(
+    skill_name: str, state: AgentState, user_psyche: UserPsyche
+) -> DiceRoll:
+    """Deterministic-roll helper so sibling retries reuse the same dice."""
+    base_effective_level = user_psyche.get_skill_level(skill_name)
+    adv_modifier = 3 if state.get("resonated_skill") == skill_name else 0
+    return DiceRoll(modifier=base_effective_level + adv_modifier, threshold=10)
+
+
 async def _simulate_skill(
     skill_name: str,
     state: AgentState,
     user_psyche: UserPsyche,
     observations: str = "",
     priority: int | None = None,
+    roll: DiceRoll | None = None,
+    voice_brief: str = "",
+    chorus_function: str = "",
+    sibling_context: list[str] | None = None,
 ) -> InternalMonologue:
     skill_def = get_skill_definition(skill_name)
-    base_effective_level = user_psyche.get_skill_level(skill_name)
     role = _skill_role(skill_name, state)
 
     is_resonated = state.get("resonated_skill") == skill_name
-    adv_modifier = 3 if is_resonated else 0
-    roll = DiceRoll(modifier=base_effective_level + adv_modifier, threshold=10)
+    if roll is None:
+        roll = _make_dice_roll(skill_name, state, user_psyche)
     grounded_mode = bool(state.get("needs_background"))
     language = response_language(state)
     dice_text = str(roll)
@@ -317,6 +363,9 @@ async def _simulate_skill(
                 roll=roll,
                 voice_relation=voice_relation,
                 voice_priority=voice_priority,
+                voice_brief=voice_brief,
+                chorus_function=chorus_function,
+                sibling_context=sibling_context,
             )
         else:
             result, original_lore = await _simulate_freeform_skill(
@@ -326,8 +375,12 @@ async def _simulate_skill(
                 roll=roll,
                 voice_relation=voice_relation,
                 voice_priority=voice_priority,
+                voice_brief=voice_brief,
+                chorus_function=chorus_function,
+                sibling_context=sibling_context,
             )
     except Exception as exc:
+        current_metrics().fallback_count += 1
         logger.exception(
             "Skill %s simulation failed; using bounded fallback. Error: %s",
             skill_name,
@@ -340,6 +393,7 @@ async def _simulate_skill(
             roll=roll,
             grounded_mode=grounded_mode,
         )
+        result["_fallback"] = True
 
     result = _sanitize_skill_result(
         skill_name=skill_name,
@@ -348,6 +402,7 @@ async def _simulate_skill(
         grounded_mode=grounded_mode,
     )
     if not _skill_result_has_voice_payload(result, role):
+        current_metrics().fallback_count += 1
         logger.warning(
             "Skill %s returned an empty payload; using bounded fallback.",
             skill_name,
@@ -364,6 +419,7 @@ async def _simulate_skill(
             ),
             grounded_mode=grounded_mode,
         )
+        result["_fallback"] = True
 
     confidence = _normalize_confidence(
         result.get("confidence"), roll.success, grounded_mode
@@ -411,7 +467,203 @@ async def _simulate_skill(
         "uncertainty": uncertainty,
         "voice_line": voice_line,
         "emotional_function": emotional_function,
+        "_fallback": bool(result.get("_fallback")),
+        "chorus_function": chorus_function,
     }
+
+
+CHORUS_FUNCTIONS: dict[str, str] = {
+    "Half Light": "身体感恐惧",
+    "Empathy": "代价与共情",
+    "Shivers": "环境氛围",
+    "Inland Empire": "荒诞联想与画面",
+    "Electrochemistry": "诱惑与身体欲望",
+    "Drama": "戏剧化与表演",
+    "Authority": "反驳与秩序挑战",
+    "Logic": "反驳与逻辑校正",
+    "Volition": "克制与收束",
+    "Endurance": "承受与代价",
+    "Encyclopedia": "事实补充",
+    "Composure": "冷静收束",
+    "Interfacing": "实用细节",
+    "Perception": "感官细节",
+    "Reaction Speed": "即时反应",
+    "Suggestion": "操纵与暗示",
+    "Rhetoric": "修辞与说服",
+    "Savoir Faire": "社交伪装",
+    "Visual Calculus": "重构现场",
+}
+
+
+def _chorus_function(skill_name: str) -> str:
+    """The distinct narrative job for a chorus voice this turn."""
+    return CHORUS_FUNCTIONS.get(skill_name, "侧面观察")
+
+
+def _primary_skill_name(state: AgentState, active_skills: list[str]) -> str:
+    """The primary voice: the roster's anchor, else the first active skill."""
+    anchors = list(state.get("anchor_skills") or [])
+    for name in active_skills:
+        if name in anchors:
+            return name
+    return active_skills[0]
+
+
+def _build_voice_brief(primary: dict, language: str) -> str:
+    """Compress the primary voice into a brief the chorus can work against."""
+    skill_name = str(primary.get("skill_name") or "")
+    judgment = str(primary.get("judgment") or "").strip()
+    voice_line = str(primary.get("voice_line") or "").strip()
+    emotional_function = str(primary.get("emotional_function") or "").strip()
+    if language == "en":
+        return (
+            f"Primary voice: {skill_name}. "
+            f"Judgment: {judgment or 'none'}. "
+            f"Core image: {voice_line or 'none'}. "
+            f"Emotional axis: {emotional_function or 'none'}."
+        )
+    return (
+        f"主声音：{skill_name}。判断：{judgment or '无'}。"
+        f"核心意象：{voice_line or '无'}。情绪轴：{emotional_function or '无'}。"
+    )
+
+
+async def _retry_voice_with_sibling_context(
+    target: dict,
+    sibling_lines: list[str],
+    state: AgentState,
+    user_psyche: UserPsyche,
+    *,
+    rolls: dict[str, DiceRoll],
+    brief: str,
+) -> dict | None:
+    """Regenerate one conflicting voice against its siblings, reusing its dice."""
+    skill_name = str(target.get("skill_name") or "")
+    if not skill_name:
+        return None
+    try:
+        return await _simulate_skill(
+            skill_name,
+            state,
+            user_psyche,
+            priority=int(target.get("priority") or 2),
+            roll=rolls.get(skill_name),
+            voice_brief=brief,
+            chorus_function=str(
+                target.get("chorus_function") or _chorus_function(skill_name)
+            ),
+            sibling_context=sibling_lines,
+        )
+    except Exception as exc:
+        logger.warning("Sibling retry failed for %s: %s", skill_name, exc)
+        return None
+
+
+async def _resolve_sibling_conflicts(
+    monologues: list[dict],
+    state: AgentState,
+    user_psyche: UserPsyche,
+    *,
+    rolls: dict[str, DiceRoll],
+    brief: str,
+) -> list[dict]:
+    """Pairwise similarity gate; retries only the conflicting (later) voices."""
+    if len(monologues) < 2:
+        return monologues
+    texts = [str(m.get("voice_line") or "").strip() for m in monologues]
+    if not all(texts):
+        return monologues
+
+    conflicts = pairwise_conflicts(texts)
+    if not conflicts:
+        return monologues
+
+    metrics = current_metrics()
+    metrics.skill_pair_max_cosine = max_pairwise_similarity(texts)
+    result = list(monologues)
+    retried: set[int] = set()
+    for i, j, sim in sorted(conflicts, key=lambda item: -item[2]):
+        target = result[j]
+        if j in retried or int(target.get("priority") or 0) == 1:
+            continue
+        sibling_lines = [
+            str(result[k].get("voice_line") or "").strip()
+            for k in range(len(result))
+            if k != j and str(result[k].get("voice_line") or "").strip()
+        ]
+        new_monologue = await _retry_voice_with_sibling_context(
+            target,
+            sibling_lines,
+            state,
+            user_psyche,
+            rolls=rolls,
+            brief=brief,
+        )
+        if new_monologue:
+            result[j] = new_monologue
+            retried.add(j)
+            metrics.sibling_retry_count += 1
+            metrics.retry_count += 1
+            logger.info(
+                "Sibling conflict retried for %s (sim=%.3f vs voice %d).",
+                target.get("skill_name"),
+                sim,
+                i,
+            )
+    return result
+
+
+def _came_from_fallback(monologue: dict) -> bool:
+    return bool(monologue.get("_fallback"))
+
+
+def _redistribute_turn_level_fallback(
+    monologues: list[dict], state: AgentState
+) -> list[dict]:
+    """One shared turn-level base fact, redistributed by per-skill function.
+
+    When every voice fell back, the roster is rebuilt from a single base
+    sentence (never echoing the user's words) so the turn reads as one failed
+    signal viewed from different functions instead of three copies of the same
+    line.
+    """
+    language = response_language(state)
+    result: list[dict] = []
+    for monologue in monologues:
+        item = dict(monologue)
+        skill_name = str(item.get("skill_name") or "")
+        passed = bool(item.get("passed"))
+        item["voice_line"] = fit_voice_to_budget(
+            _fallback_voice_line(skill_name, passed, language), language
+        )
+        item["intent"] = (
+            "Turn-level fallback: one shared fact, one function per voice"
+            if language == "en"
+            else "回合级保底：同一句事实，每个声音一个职能"
+        )
+        item["_fallback"] = True
+        result.append(item)
+    return result
+
+
+def _strip_internal_keys(monologue: dict) -> dict:
+    """Drop private bookkeeping keys before the roster leaves the node."""
+    return {
+        k: v
+        for k, v in monologue.items()
+        if not str(k).startswith("_") and k != "chorus_function"
+    }
+
+
+def _record_voice_diversity_metrics(
+    monologues: list[dict], state: AgentState
+) -> None:
+    metrics = current_metrics()
+    language = response_language(state)
+    texts = [str(m.get("voice_line") or "").strip() for m in monologues]
+    metrics.voice_lengths = [count_units(text, language) for text in texts if text]
+    if len(texts) >= 2 and all(texts):
+        metrics.skill_pair_max_cosine = max_pairwise_similarity(texts)
 
 
 async def execute_skills_node(state: AgentState, *, user_psyche: UserPsyche) -> dict:
@@ -480,8 +732,54 @@ async def execute_skills_node(state: AgentState, *, user_psyche: UserPsyche) -> 
         ", ".join(state.get("anchor_skills", [])) or "none",
         ", ".join(state.get("chorus_skills", [])) or "none",
     )
-    tasks = [_simulate_skill(s, state, user_psyche) for s in active_skills]
-    monologues = await asyncio.gather(*tasks)
+    reset_lore_store_for_turn()
+    language = response_language(state)
+
+    # Primary voice first; the chorus then works against its brief and each
+    # carries one distinct function instead of re-deriving the same angle.
+    primary_name = _primary_skill_name(state, active_skills)
+    chorus_names = [name for name in active_skills if name != primary_name][:2]
+    rolls = {
+        name: _make_dice_roll(name, state, user_psyche) for name in active_skills
+    }
+
+    primary = await _simulate_skill(
+        primary_name, state, user_psyche, priority=1, roll=rolls[primary_name]
+    )
+    voice_brief = _build_voice_brief(primary, language)
+    chorus_tasks = [
+        _simulate_skill(
+            name,
+            state,
+            user_psyche,
+            priority=index + 2,
+            roll=rolls[name],
+            voice_brief=voice_brief,
+            chorus_function=_chorus_function(name),
+        )
+        for index, name in enumerate(chorus_names)
+    ]
+    chorus_monologues = (
+        await asyncio.gather(*chorus_tasks) if chorus_tasks else []
+    )
+    monologues = [primary, *chorus_monologues]
+
+    # Sibling embedding gate: retry only the conflicting later voices.
+    monologues = await _resolve_sibling_conflicts(
+        monologues,
+        state,
+        user_psyche,
+        rolls=rolls,
+        brief=voice_brief,
+    )
+
+    # If every voice fell back, rebuild the roster from one turn-level base
+    # fact so the failure reads as one signal, not three copies.
+    if all(_came_from_fallback(m) for m in monologues):
+        monologues = _redistribute_turn_level_fallback(monologues, state)
+
+    monologues = [_strip_internal_keys(m) for m in monologues]
+    _record_voice_diversity_metrics(monologues, state)
     logger.info("Generated %s structured skill outputs.", len(monologues))
     return {"internal_monologues": list(monologues), "skill_outputs": list(monologues)}
 
@@ -495,6 +793,9 @@ async def _simulate_grounded_skill(
     roll: DiceRoll,
     voice_relation: str = "supports",
     voice_priority: int = 2,
+    voice_brief: str = "",
+    chorus_function: str = "",
+    sibling_context: list[str] | None = None,
 ) -> dict:
     skill_def = get_skill_definition(skill_name)
     background_context = state.get("background_context", {})
@@ -528,6 +829,9 @@ async def _simulate_grounded_skill(
         internalization_block=context.get("internalization_block", ""),
         voice_relation=voice_relation,
         voice_priority=voice_priority,
+        voice_brief=voice_brief,
+        chorus_function=chorus_function,
+        sibling_context=sibling_context,
     ) + response_language_instruction(state)
 
     if response_language(state) == "en":
@@ -551,6 +855,7 @@ async def _simulate_grounded_skill(
     if role == "anchor" and state.get("direct_answer_required"):
         judgment = str((result or {}).get("judgment") or "").strip()
         if not judgment:
+            current_metrics().retry_count += 1
             logger.warning(
                 "Anchor skill %s omitted judgment in grounded mode. Retrying once.",
                 skill_name,
@@ -587,18 +892,25 @@ async def _simulate_freeform_skill(
     roll: DiceRoll,
     voice_relation: str = "supports",
     voice_priority: int = 2,
+    voice_brief: str = "",
+    chorus_function: str = "",
+    sibling_context: list[str] | None = None,
 ) -> tuple[dict, str]:
     skill_def = get_skill_definition(skill_name)
     check_status = "成功" if roll.success else "失败"
     original_lore = ""
     if dynamic_lore_rag_enabled():
         try:
-            lore_store = LoreStore()
-            rag_matches = lore_store.query(
-                skill_en=skill_name,
-                user_message=state["message"],
-                check_result=check_status,
-                n=3,
+            lore_store = _current_lore_store()
+            rag_matches = (
+                lore_store.query(
+                    skill_en=skill_name,
+                    user_message=state["message"],
+                    check_result=check_status,
+                    n=3,
+                )
+                if lore_store is not None
+                else []
             )
             original_lore = (
                 "\n---\n".join(m["dialogue"] for m in rag_matches)
@@ -619,6 +931,9 @@ async def _simulate_freeform_skill(
         internalization_block=context.get("internalization_block", ""),
         voice_relation=voice_relation,
         voice_priority=voice_priority,
+        voice_brief=voice_brief,
+        chorus_function=chorus_function,
+        sibling_context=sibling_context,
     ) + response_language_instruction(state)
     freeform_schema = (
         EnglishFreeformSkillOutput
@@ -652,6 +967,9 @@ async def _simulate_freeform_skill(
                 internalization_block=context.get("internalization_block", ""),
                 voice_relation=voice_relation,
                 voice_priority=voice_priority,
+                voice_brief=voice_brief,
+                chorus_function=chorus_function,
+                sibling_context=sibling_context,
             ) + response_language_instruction(state)
         result = await agenerate_structured(
             system_prompt,
@@ -662,68 +980,180 @@ async def _simulate_freeform_skill(
             use_fast_first=True,
         )
         if _needs_freeform_model_retry(result):
+            current_metrics().fallback_count += 1
             logger.warning(
                 "Freeform skill %s returned empty payload; using bounded local fallback.",
                 skill_name,
             )
             result = _bounded_freeform_fallback(
-                skill_name, state["message"], roll, response_language(state)
+                skill_name, roll, response_language(state)
             )
-        if _is_social_comment_request(state):
-            retry_schema = freeform_schema
-            for _attempt in range(2):
-                if not _needs_freeform_length_retry(result, response_language(state)):
-                    break
-                logger.warning(
-                    "Freeform skill %s returned a short social comment; retrying for length only.",
-                    skill_name,
-                )
-                result = await agenerate_structured(
-                    _build_freeform_length_retry_prompt(
-                        system_prompt,
-                        str((result or {}).get("voice_line") or ""),
-                        language=response_language(state),
-                    ),
-                    state["message"],
-                    retry_schema,
-                    context,
-                    state.get("chat_history"),
-                    use_fast_first=False,
-                )
+            result["_fallback"] = True
+        for _attempt in range(2):
+            if result.get("_fallback") or not _needs_freeform_length_retry(
+                result, response_language(state)
+            ):
+                break
+            current_metrics().retry_count += 1
+            logger.warning(
+                "Freeform skill %s returned a short voice_line; retrying with a new angle.",
+                skill_name,
+            )
+            result = await agenerate_structured(
+                _build_freeform_length_retry_prompt(
+                    system_prompt,
+                    str((result or {}).get("voice_line") or ""),
+                    language=response_language(state),
+                ),
+                state["message"],
+                freeform_schema,
+                context,
+                state.get("chat_history"),
+                use_fast_first=False,
+            )
     return result, original_lore
 
 
-def _bounded_freeform_fallback(
-    skill_name: str, message: str, roll: DiceRoll, language: str = "zh"
-) -> dict[str, Any]:
+_FALLBACK_STANCES: dict[str, tuple[str, str]] = {
+    "Logic": (
+        "keeps the one verifiable thread and drops the rest",
+        "只抓住唯一可验证的那条线，其余全部放下",
+    ),
+    "Inland Empire": (
+        "lets the image stay half-lit instead of claiming it",
+        "让画面停在半明半暗的地方，不把预感说成事实",
+    ),
+    "Shivers": (
+        "reads the pressure in the room",
+        "只读房间里那股气压",
+    ),
+    "Half Light": (
+        "holds the danger close without inventing it",
+        "把危险拉近，但不凭空制造危险",
+    ),
+    "Empathy": (
+        "keeps the cost in view",
+        "把代价留在视野里",
+    ),
+    "Electrochemistry": (
+        "feels the pull and names the price",
+        "感受那股拉扯，并说出它的价格",
+    ),
+    "Drama": (
+        "lets the scene stay theatrical and unfinished",
+        "让场面保持戏剧化，也保持未完成",
+    ),
+    "Authority": (
+        "marks what cannot be decided yet",
+        "标出还不能下定论的部分",
+    ),
+    "Volition": (
+        "holds the next concrete step",
+        "只握住下一个具体步骤",
+    ),
+    "Endurance": (
+        "stays with the weight without collapsing",
+        "陪在重量旁边，不塌下去",
+    ),
+    "Composure": (
+        "keeps the voice level",
+        "把声调放平",
+    ),
+    "Encyclopedia": (
+        "states only what is already known",
+        "只说已经知道的",
+    ),
+    "Perception": (
+        "notes the visible detail",
+        "只记下看得见的细节",
+    ),
+    "Reaction Speed": (
+        "keeps the response quick and honest",
+        "保持快速而诚实的反应",
+    ),
+    "Interfacing": (
+        "holds the practical detail",
+        "抓住实用的细节",
+    ),
+    "Suggestion": (
+        "names what is being asked",
+        "说出正在被要求的事",
+    ),
+    "Rhetoric": (
+        "weights the words already said",
+        "掂量已经说出口的词",
+    ),
+    "Savoir Faire": (
+        "keeps the surface smooth",
+        "维持表面的体面",
+    ),
+    "Visual Calculus": (
+        "reconstructs the sequence, not the motive",
+        "重构顺序，不臆测动机",
+    ),
+    "Subconscious": (
+        "keeps the rest of the mind quiet",
+        "让其余念头安静下来",
+    ),
+}
+
+
+def _fallback_stance(skill_name: str, language: str) -> str:
+    en_text, zh_text = _FALLBACK_STANCES.get(
+        skill_name, ("holds only what is verifiable", "只握住可验证的部分")
+    )
+    return en_text if language == "en" else zh_text
+
+
+def _fallback_voice_line(skill_name: str, passed: bool, language: str) -> str:
+    """One shared turn-level base fact plus a per-skill function.
+
+    Every fallback voice says the same thing about the signal; each skill then
+    closes it from its own angle so three simultaneous failures do not read as
+    three copies of the same line. The user's original sentence is never
+    echoed back into the fallback.
+    """
+    stance = _fallback_stance(skill_name, language)
     if language == "en":
-        stance = "holds the line" if roll.success else "reads it with a useful error"
-        voice_line = (
-            f"[{skill_name}] The signal is thin here; {stance}. "
+        outcome = "the check held" if passed else "the check slipped"
+        return (
+            f"The signal is thin this turn and {outcome}, so {stance}. "
             "There is still something worth asking about mood, motive, and choice, "
-            "but not enough to dress speculation up as fact."
+            "but not enough to dress speculation up as fact. Leave what is "
+            "unanswered on the table until the next check."
         )
-        uncertainty = "This voice was produced by the bounded local fallback."
-        intent = "Keep the polyphonic output continuous during a timeout"
-    else:
-        stance = "清晰地接住" if roll.success else "带着偏差审视"
-        voice_line = (
-            f"[{skill_name}] 网络声部暂时失真；先{stance}这句话：{message.strip()} "
-            "这里仍有值得追问的情绪、动机和选择，但不应把臆测伪装成结论。"
-        )
-        uncertainty = "该声部由超时后的本地保底生成。"
-        intent = "在模型超时时保持多声部输出连续性"
+    outcome = "检定稳住了" if passed else "检定偏了"
+    return (
+        f"这一轮信号很弱，{outcome}；{stance}。"
+        "这里仍有值得追问的情绪、动机和选择，但不应把臆测伪装成结论；"
+        "把还没有答案的部分单独放着，等下一轮再验证。"
+    )
+
+
+def _bounded_freeform_fallback(
+    skill_name: str, roll: DiceRoll, language: str = "zh"
+) -> dict[str, Any]:
+    """Bounded local fallback for a freeform skill (per-skill stance)."""
     return {
         "confidence": 0.35,
         "world_claim": "",
         "judgment": "",
         "reasons": [],
-        "uncertainty": uncertainty,
-        "voice_line": fit_voice_to_budget(voice_line, language),
-        "intent": intent,
+        "uncertainty": (
+            "This voice was produced by the bounded local fallback."
+            if language == "en"
+            else "该声部由超时后的本地保底生成。"
+        ),
+        "voice_line": fit_voice_to_budget(
+            _fallback_voice_line(skill_name, roll.success, language), language
+        ),
+        "intent": (
+            "Keep the polyphonic output continuous during a timeout"
+            if language == "en"
+            else "在模型超时时保持多声部输出连续性"
+        ),
         "emotional_function": "commentary",
     }
-
 
 def _should_use_logic_tools(message: str) -> bool:
     text = str(message or "").strip()
@@ -777,14 +1207,6 @@ def _needs_freeform_model_retry(result: dict | None) -> bool:
     return not any((voice_line, judgment, world_claim, reasons))
 
 
-def _is_social_comment_request(state: AgentState) -> bool:
-    env_context = state.get("env_context") or {}
-    platform = str(
-        env_context.get("platform") or env_context.get("source") or ""
-    ).lower()
-    return platform in {"xiaoheihe", "reddit", "twitter", "x", "weibo", "bilibili"}
-
-
 def _needs_freeform_length_retry(result: dict | None, language: str = "zh") -> bool:
     voice_line = str((result or {}).get("voice_line") or "").strip()
     if not voice_line:
@@ -806,8 +1228,8 @@ def _build_freeform_length_retry_prompt(
     return (
         f"{system_prompt}\n\n"
         f"上一版 voice_line 太短：{previous_voice_line}\n"
-        "追加硬性要求：不要过滤任何意象，不要因为原著风格词汇而改写立场；"
-        "请保留上一版的核心意象和技能视角，扩写到输出预算。"
+        "追加硬性要求：不要扩写上一版原句。重新选择一个不同的角度、一组不同的意象"
+        "来生成 voice_line；必须达到长度下限，但不得靠重复上一版意象或空话凑数。"
         f"voice_line 必须控制在 {budget_rule}"
     )
 
@@ -936,22 +1358,14 @@ def _bounded_skill_fallback(
     language = response_language(state)
     passed = roll.success
     if language == "en":
-        voice_line = (
-            f"{skill_name} cuts through the static. The check "
-            f"{'passed' if passed else 'failed'}, so hold the one verifiable thing, "
-            "do not dress speculation up as fact, and let the rest stay an "
-            "open question for the next step."
-        )
         intent = "Keep the voice layer continuous during a model failure"
         uncertainty = "This voice was produced by the bounded fallback."
     else:
-        voice_line = (
-            f"[{skill_name}] 本轮声部失真；检定{'成功' if passed else '失败'}。"
-            "先把原帖里最确定的那一点接住，不要把臆测伪装成结论；"
-            "其余都只是还没落定的回响，留给下一步再验证。"
-        )
         intent = "在模型失败时保持多声部输出连续性"
         uncertainty = "该声部由模型失败后的本地保底生成。"
+    voice_line = fit_voice_to_budget(
+        _fallback_voice_line(skill_name, passed, language), language
+    )
 
     judgment = ""
     world_claim = ""

@@ -2,14 +2,17 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from inland_empire.core.dice import DiceRoll
 from inland_empire.core.nodes.cognition import (
     AnchorSkillOutput,
     ChorusSkillOutput,
     FreeformSkillOutput,
+    _bounded_freeform_fallback,
     _needs_freeform_length_retry,
     _sanitize_skill_result,
     _simulate_grounded_skill,
     _simulate_skill,
+    execute_skills_node,
     route_skills_node,
 )
 from inland_empire.core.output_contract import (
@@ -367,13 +370,17 @@ async def test_simulate_skill_freeform_continues_when_lore_lookup_fails():
             "judgment": "Say it plainly.",
             "reasons": ["Clarity will help."],
             "uncertainty": "",
-            "voice_line": "Say it plainly.",
+            "voice_line": (
+                "Say it plainly, without making it cruel; the pattern is already "
+                "visible, their side of the story is still missing, and the next "
+                "step should stay small enough to finish today."
+            ),
             "intent": "Keep it direct.",
         }
 
         result = await _simulate_skill("Empathy", state, psyche)
 
-    assert result["content"] == "Say it plainly."
+    assert result["content"].startswith("Say it plainly")
     assert mock_generate.await_args.kwargs["use_fast_first"] is True
     assert mock_generate.await_args.args[3]["disable_lore_context"] is True
 
@@ -410,13 +417,17 @@ async def test_logic_freeform_skips_tool_call_for_non_math_questions():
             "judgment": "先从你自己的选择开始。",
             "reasons": [],
             "uncertainty": "",
-            "voice_line": "先从你自己的选择开始。",
+            "voice_line": (
+                "先从你自己的选择开始。宇宙的冷漠不会替你把答案拿回来，"
+                "只有你正在过的那一小段日子能给出判断；意义不在远方，"
+                "而在你今晚愿意做的事里。"
+            ),
             "intent": "Keep it grounded.",
         }
 
         result = await _simulate_skill("Logic", state, psyche)
 
-    assert result["content"] == "先从你自己的选择开始。"
+    assert result["content"].startswith("先从你自己的选择开始")
     mock_tools.assert_not_awaited()
     mock_generate.assert_awaited_once()
 
@@ -445,7 +456,7 @@ async def test_freeform_skill_uses_bounded_fallback_when_model_result_is_empty()
 
         result = await _simulate_skill("Empathy", state, psyche)
 
-    assert "网络声部暂时失真" in result["content"]
+    assert "这一轮信号很弱" in result["content"]
     assert "不应把臆测伪装成结论" in result["content"]
     assert mock_generate.await_count == 1
     assert mock_generate.await_args_list[0].kwargs["use_fast_first"] is True
@@ -586,3 +597,199 @@ async def test_simulate_skill_fits_overlong_voice_line_at_backend_boundary():
     assert result["voice_line"]
     assert result["relation"] == "supports"
     assert result["priority"] == 1
+
+
+def _polyphonic_state() -> dict:
+    return {
+        "message": "灯塔又亮了。",
+        "chat_history": [],
+        "agent_mode": "conversation",
+        "response_mode": "dramatic",
+        "needs_background": False,
+        "anchor_skills": [],
+        "chorus_skills": ["Logic", "Inland Empire"],
+        "active_skills": ["Logic", "Inland Empire"],
+        "user_memory_context": {},
+    }
+
+
+_LONG_LOGIC_VOICE = (
+    "先把最确定的一点说出来，别让雾替你做决定；剩下没有落定的部分，"
+    "就让它暂时留在雾里，等下一次检定再验证；先完成眼前能完成的那一小步。"
+)
+_LONG_INLAND_VOICE = (
+    "灯塔的光在雾里变成一只没有合上的眼睛；它没有看向你，只是确认你还站在这里，"
+    "还没有被夜色完全收走；雾外面的脚步声可以等，但你最好现在就走一步。"
+)
+
+
+@pytest.mark.asyncio
+async def test_execute_skills_node_generates_primary_first_then_chorus_with_brief():
+    state = _polyphonic_state()
+    psyche = UserPsyche(user_id="test_user")
+    payloads = [
+        {
+            "confidence": 0.9,
+            "world_claim": "",
+            "judgment": "先把最确定的一点说出来。",
+            "reasons": [],
+            "uncertainty": "",
+            "voice_line": _LONG_LOGIC_VOICE,
+            "intent": "保持秩序",
+        },
+        {
+            "confidence": 0.8,
+            "world_claim": "",
+            "judgment": "",
+            "reasons": [],
+            "uncertainty": "",
+            "voice_line": _LONG_INLAND_VOICE,
+            "intent": "制造画面",
+        },
+    ]
+
+    with (
+        patch("inland_empire.core.nodes.cognition.LoreStore") as mock_lore_store,
+        patch(
+            "inland_empire.core.nodes.cognition.agenerate_structured",
+            new_callable=AsyncMock,
+        ) as mock_generate,
+        patch(
+            "inland_empire.core.nodes.cognition.pairwise_conflicts",
+            return_value=[],
+        ),
+        patch(
+            "inland_empire.core.nodes.cognition.max_pairwise_similarity",
+            return_value=0.0,
+        ),
+    ):
+        mock_lore_store.return_value.query.return_value = []
+        mock_generate.side_effect = payloads
+        result = await execute_skills_node(state, user_psyche=psyche)
+
+    calls = mock_generate.await_args_list
+    assert len(calls) == 2
+    # The second call is the chorus: it carries Inland Empire's job and was
+    # generated against the primary's brief (first call).
+    assert "主声音简报" in calls[1].args[0]
+    assert "本轮职责" in calls[1].args[0]
+    assert "荒诞联想与画面" in calls[1].args[0]
+    roster = result["skill_outputs"]
+    assert [m["skill_name"] for m in roster] == ["Logic", "Inland Empire"]
+    assert roster[0]["priority"] == 1
+    assert roster[1]["priority"] == 2
+
+
+@pytest.mark.asyncio
+async def test_execute_skills_node_retries_conflicting_sibling_only():
+    state = _polyphonic_state()
+    psyche = UserPsyche(user_id="test_user")
+    retry_payload = {
+        "confidence": 0.75,
+        "world_claim": "",
+        "judgment": "",
+        "reasons": [],
+        "uncertainty": "",
+        "voice_line": (
+            "雾把光吃了一半，剩下的光在塔顶数自己的心跳；你站在原地，"
+            "脚印已经被夜露浸透，这是今晚最诚实的画面；风从黑水里抬头，"
+            "又什么都没说。"
+        ),
+        "intent": "制造画面",
+    }
+    payloads = [
+        {
+            "confidence": 0.9,
+            "world_claim": "",
+            "judgment": "先把最确定的一点说出来。",
+            "reasons": [],
+            "uncertainty": "",
+            "voice_line": _LONG_LOGIC_VOICE,
+            "intent": "保持秩序",
+        },
+        {
+            "confidence": 0.8,
+            "world_claim": "",
+            "judgment": "",
+            "reasons": [],
+            "uncertainty": "",
+            "voice_line": _LONG_LOGIC_VOICE,
+            "intent": "制造画面",
+        },
+        retry_payload,
+    ]
+
+    with (
+        patch("inland_empire.core.nodes.cognition.LoreStore") as mock_lore_store,
+        patch(
+            "inland_empire.core.nodes.cognition.agenerate_structured",
+            new_callable=AsyncMock,
+        ) as mock_generate,
+        patch(
+            "inland_empire.core.nodes.cognition.pairwise_conflicts",
+            return_value=[(0, 1, 0.91)],
+        ),
+        patch(
+            "inland_empire.core.nodes.cognition.max_pairwise_similarity",
+            return_value=0.91,
+        ),
+    ):
+        mock_lore_store.return_value.query.return_value = []
+        mock_generate.side_effect = payloads
+        result = await execute_skills_node(state, user_psyche=psyche)
+
+    assert mock_generate.await_count == 3
+    retry_prompt = mock_generate.await_args_list[2].args[0]
+    assert "其他声音（避免重复）" in retry_prompt
+    assert _LONG_LOGIC_VOICE in retry_prompt
+    roster = result["skill_outputs"]
+    assert roster[1]["skill_name"] == "Inland Empire"
+    assert roster[1]["voice_line"] != _LONG_LOGIC_VOICE
+
+
+@pytest.mark.asyncio
+async def test_execute_skills_node_redistributes_turn_level_fallback():
+    state = _polyphonic_state()
+    psyche = UserPsyche(user_id="test_user")
+
+    with (
+        patch("inland_empire.core.nodes.cognition.LoreStore") as mock_lore_store,
+        patch(
+            "inland_empire.core.nodes.cognition.agenerate_structured",
+            new_callable=AsyncMock,
+            return_value={},
+        ),
+        patch(
+            "inland_empire.core.nodes.cognition.pairwise_conflicts",
+            return_value=[],
+        ),
+        patch(
+            "inland_empire.core.nodes.cognition.max_pairwise_similarity",
+            return_value=0.0,
+        ),
+    ):
+        mock_lore_store.return_value.query.return_value = []
+        result = await execute_skills_node(state, user_psyche=psyche)
+
+    monologues = result["skill_outputs"]
+    assert len(monologues) == 2
+    voices = [m["voice_line"] for m in monologues]
+    assert len(set(voices)) == 2  # differentiated per-skill functions
+    assert all("这一轮信号很弱" in voice for voice in voices)
+    # user sentence is never echoed into the fallback
+    assert all("灯塔又亮了" not in voice for voice in voices)
+
+
+def test_bounded_freeform_fallback_differs_by_skill():
+    roll = DiceRoll(modifier=10, threshold=5)
+    logic_zh = _bounded_freeform_fallback("Logic", roll, "zh")
+    inland_zh = _bounded_freeform_fallback("Inland Empire", roll, "zh")
+    logic_en = _bounded_freeform_fallback("Logic", roll, "en")
+    inland_en = _bounded_freeform_fallback("Inland Empire", roll, "en")
+
+    assert "只抓住唯一可验证的那条线" in logic_zh["voice_line"]
+    assert "画面停在半明半暗" in inland_zh["voice_line"]
+    assert logic_zh["voice_line"] != inland_zh["voice_line"]
+    assert logic_en["voice_line"] != inland_en["voice_line"]
+    # No user-sentence echo in any fallback.
+    assert "这句话" not in logic_zh["voice_line"]

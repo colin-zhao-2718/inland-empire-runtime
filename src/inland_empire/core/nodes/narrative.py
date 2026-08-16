@@ -1,12 +1,16 @@
 import logging
+from difflib import SequenceMatcher
 
 from inland_empire.core.output_contract import (
     EN_SYNTHESIS_MAX_UNITS,
     ZH_SYNTHESIS_MAX_UNITS,
-    count_paragraphs,
+    SynthesisBudget,
     fit_to_unit_budget,
     is_signal_loss,
+    normalize_voice_text,
+    paragraphs_within_budget,
     response_repeats_voice_line,
+    synthesis_budget,
     synthesis_needs_repair,
 )
 from inland_empire.core.psyche_model import UserPsyche
@@ -17,6 +21,7 @@ from inland_empire.core.response_language import (
 from inland_empire.core.state import AgentState
 from inland_empire.llm.transport import agenerate_response
 from inland_empire.logic.thought_cabinet import ThoughtCabinet
+from inland_empire.observability.turn_metrics import current_metrics
 from inland_empire.prompts.narrative import (
     build_freeform_compression_prompt,
     build_freeform_synthesis_prompt,
@@ -113,12 +118,43 @@ async def synthesis_node(state: AgentState, *, user_psyche: UserPsyche) -> dict:
         response = await _synthesize_grounded(state, skill_outputs)
     else:
         response = await _synthesize_freeform(state, skill_outputs)
+    _record_synthesis_metrics(response, skill_outputs, state)
     return {"response": response}
+
+
+def _record_synthesis_metrics(
+    response: str, skill_outputs: list[dict], state: AgentState
+) -> None:
+    metrics = current_metrics()
+    voice_lines = [
+        str(item.get("voice_line") or "").strip()
+        for item in skill_outputs
+        if str(item.get("voice_line") or "").strip()
+    ]
+    metrics.synthesis_voice_overlap = max(
+        metrics.synthesis_voice_overlap,
+        _synthesis_voice_overlap(response, voice_lines),
+    )
+
+
+def _synthesis_voice_overlap(response: str, voice_lines: list[str]) -> float:
+    """Max normalized character overlap between synthesis and any voice line."""
+    norm_response = normalize_voice_text(response)
+    if not norm_response:
+        return 0.0
+    best = 0.0
+    for line in voice_lines:
+        norm_line = normalize_voice_text(line)
+        if not norm_line:
+            continue
+        best = max(best, SequenceMatcher(None, norm_line, norm_response).ratio())
+    return best
 
 
 async def _synthesize_freeform(state: AgentState, skill_outputs: list[dict]) -> str:
     """Freeform synthesis with one repair pass and a bounded fallback."""
     language = response_language(state)
+    budget = _turn_synthesis_budget(state)
     monologues_str = _format_skill_outputs(skill_outputs)
     prompt = (
         build_freeform_synthesis_prompt(
@@ -128,6 +164,7 @@ async def _synthesize_freeform(state: AgentState, skill_outputs: list[dict]) -> 
             internalization_block=format_compact_internalization_events(
                 state.get("pending_internalization_events")
             ),
+            budget=budget,
         )
         + _safety_appendix(state)
         + response_language_instruction(state)
@@ -143,7 +180,8 @@ async def _synthesize_freeform(state: AgentState, skill_outputs: list[dict]) -> 
         use_fast_first=True,
     )
 
-    if _freeform_needs_repair(response, skill_outputs, language):
+    if _freeform_needs_repair(response, skill_outputs, language, budget):
+        current_metrics().synthesis_repair_count += 1
         logger.info(
             "Freeform synthesis is empty, over budget, has too many paragraphs, "
             "or repeats a skill voice; running one compression rewrite."
@@ -158,6 +196,7 @@ async def _synthesize_freeform(state: AgentState, skill_outputs: list[dict]) -> 
                 internalization_block=format_compact_internalization_events(
                     state.get("pending_internalization_events")
                 ),
+                budget=budget,
             )
             + _safety_appendix(state)
             + response_language_instruction(state)
@@ -173,7 +212,7 @@ async def _synthesize_freeform(state: AgentState, skill_outputs: list[dict]) -> 
             use_fast_first=True,
         )
 
-    if _freeform_needs_repair(response, skill_outputs, language):
+    if _freeform_needs_repair(response, skill_outputs, language, budget):
         logger.warning(
             "Freeform synthesis still violates the output protocol; using bounded fallback."
         )
@@ -184,6 +223,7 @@ async def _synthesize_freeform(state: AgentState, skill_outputs: list[dict]) -> 
 async def _synthesize_grounded(state: AgentState, skill_outputs: list[dict]) -> str:
     """Grounded synthesis keeps factual-spine priority, then one repair pass."""
     language = response_language(state)
+    budget = _turn_synthesis_budget(state)
     chat_history = [
         msg for msg in state.get("chat_history", []) if msg.get("role") == "user"
     ]
@@ -193,7 +233,7 @@ async def _synthesize_grounded(state: AgentState, skill_outputs: list[dict]) -> 
         "direct_answer_required": True,
     }
     prompt = _grounded_synthesis_prompt(
-        state, skill_outputs
+        state, skill_outputs, budget=budget
     ) + response_language_instruction(state)
     response = await _generate_response_safely(
         prompt,
@@ -205,15 +245,16 @@ async def _synthesize_grounded(state: AgentState, skill_outputs: list[dict]) -> 
 
     if (
         _looks_assistant_formatted(response)
-        or _synthesis_needs_one_repair(response, skill_outputs, language)
-        or count_paragraphs(response) != 2
+        or _synthesis_needs_one_repair(response, skill_outputs, language, budget)
+        or not paragraphs_within_budget(response, budget)
     ):
+        current_metrics().synthesis_repair_count += 1
         logger.info(
             "Grounded synthesis needs one repair pass (format, budget, or copied voice)."
         )
         draft = response if not is_signal_loss(response) else ""
         response = await _generate_response_safely(
-            _grounded_rewrite_prompt(state, draft, skill_outputs)
+            _grounded_rewrite_prompt(state, draft, skill_outputs, budget=budget)
             + _safety_appendix(state)
             + response_language_instruction(state),
             state["message"],
@@ -223,8 +264,8 @@ async def _synthesize_grounded(state: AgentState, skill_outputs: list[dict]) -> 
         )
 
     if (
-        _synthesis_needs_one_repair(response, skill_outputs, language)
-        or count_paragraphs(response) != 2
+        _synthesis_needs_one_repair(response, skill_outputs, language, budget)
+        or not paragraphs_within_budget(response, budget)
         or _looks_assistant_formatted(response)
     ):
         logger.warning(
@@ -257,18 +298,26 @@ async def _generate_response_safely(
 
 
 def _freeform_needs_repair(
-    response: str, skill_outputs: list[dict], language: str
+    response: str,
+    skill_outputs: list[dict],
+    language: str,
+    budget: SynthesisBudget | None = None,
 ) -> bool:
     return (
-        _synthesis_needs_one_repair(response, skill_outputs, language)
-        or count_paragraphs(response) != 2
+        _synthesis_needs_one_repair(response, skill_outputs, language, budget)
+        or not paragraphs_within_budget(response, budget)
     )
 
 
 def _synthesis_needs_one_repair(
-    response: str, skill_outputs: list[dict], language: str
+    response: str,
+    skill_outputs: list[dict],
+    language: str,
+    budget: SynthesisBudget | None = None,
 ) -> bool:
-    return synthesis_needs_repair(response, language) or response_repeats_voice_line(
+    return synthesis_needs_repair(
+        response, language, budget
+    ) or response_repeats_voice_line(
         response,
         [
             str(item.get("voice_line") or "").strip()
@@ -444,7 +493,24 @@ def _skill_outputs_for_composer(state: AgentState) -> list[dict]:
     ]
 
 
-def _grounded_synthesis_prompt(state: AgentState, skill_outputs: list[dict]) -> str:
+def _turn_synthesis_budget(state: AgentState) -> SynthesisBudget:
+    """Per-turn synthesis budget driven by input complexity and mode."""
+    language = response_language(state)
+    background = state.get("background_context", {}) or {}
+    return synthesis_budget(
+        language,
+        input_text=str(state.get("message") or ""),
+        risk_level=str(background.get("risk_level") or "unknown"),
+        direct_answer_required=bool(state.get("direct_answer_required")),
+        needs_background=bool(state.get("needs_background")),
+    )
+
+
+def _grounded_synthesis_prompt(
+    state: AgentState,
+    skill_outputs: list[dict],
+    budget: SynthesisBudget | None = None,
+) -> str:
     background = state.get("background_context", {})
     compose_plan = state.get("compose_plan", {})
     anchor_outputs = [item for item in skill_outputs if item.get("role") == "anchor"]
@@ -507,11 +573,15 @@ def _grounded_synthesis_prompt(state: AgentState, skill_outputs: list[dict]) -> 
         internalization_block=format_compact_internalization_events(
             state.get("pending_internalization_events")
         ),
+        budget=budget,
     ) + _safety_appendix(state)
 
 
 def _grounded_rewrite_prompt(
-    state: AgentState, draft: str, skill_outputs: list[dict] | None = None
+    state: AgentState,
+    draft: str,
+    skill_outputs: list[dict] | None = None,
+    budget: SynthesisBudget | None = None,
 ) -> str:
     compose_plan = state.get("compose_plan", {})
     background = state.get("background_context", {})
@@ -525,6 +595,7 @@ def _grounded_rewrite_prompt(
             state.get("pending_internalization_events")
         ),
         draft=draft,
+        budget=budget,
     )
     if skill_outputs:
         prompt += (

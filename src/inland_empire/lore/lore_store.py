@@ -17,6 +17,7 @@ from inland_empire.llm.local_embedding import (
     get_local_embedding_function,
 )
 from inland_empire.observability.trace_logging import log_trace, vector_trace_logger
+from inland_empire.observability.turn_metrics import current_metrics
 from inland_empire.settings import CHROMA_PATH
 
 logger = logging.getLogger(__name__)
@@ -31,11 +32,19 @@ class LoreStore:
 
     COLLECTION_NAME = "skill_dialogues"
     EMBEDDING_FINGERPRINT_METADATA_KEY = "embedding_fingerprint_json"
+    # Cosine-space relevance floor: matches below this are too far from the
+    # user message to be useful style reference and are dropped.
+    DEFAULT_MIN_RELEVANCE = 0.15
+    BOOTSTRAP_REPAIR_COMMAND = (
+        ".venv/bin/python scripts/bootstrap_data.py --skip-thoughts"
+    )
 
     def __init__(self, persist_dir: str | None = None):
         if persist_dir is None:
             persist_dir = str(CHROMA_PATH)
         self.client = chromadb.PersistentClient(path=persist_dir)
+        self.collection = None
+        self._query_embedding_cache: dict[str, tuple[float, ...]] = {}
 
         # Try to use the configured embeddings provider, fallback to Chroma default.
         self.embedding_function = None
@@ -54,20 +63,30 @@ class LoreStore:
             )
         except ValueError as e:
             if "already exists" in str(e) or "conflict" in str(e).lower():
-                logger.warning(
-                    f"Embedding function conflict for {self.COLLECTION_NAME}. Re-creating collection..."
+                # Runtime data must only be rebuilt explicitly. Keep the
+                # existing collection untouched and report the mismatch with
+                # repair guidance instead of deleting it.
+                logger.error(
+                    "Embedding function conflict for %s. Not deleting the existing "
+                    "collection; runtime data needs an explicit rebuild. Run "
+                    "`%s` to rebuild the lore collection, or check /health for "
+                    "runtime_data.status=needs_bootstrap.",
+                    self.COLLECTION_NAME,
+                    self.BOOTSTRAP_REPAIR_COMMAND,
                 )
-                self.client.delete_collection(self.COLLECTION_NAME)
-                self.collection = self.client.create_collection(
-                    name=self.COLLECTION_NAME,
-                    embedding_function=self.embedding_function,
-                    metadata=self._collection_metadata(),
-                )
+                self.collection = None
             else:
                 raise e
-        logger.info(
-            f"LoreStore initialized: {self.collection.count()} dialogues in '{self.COLLECTION_NAME}'"
-        )
+        if self.collection is not None:
+            logger.info(
+                "LoreStore initialized: %d dialogues in '%s'",
+                self.collection.count(),
+                self.COLLECTION_NAME,
+            )
+        else:
+            logger.warning(
+                "LoreStore not ready: collection is unavailable until an explicit rebuild."
+            )
 
     def build_from_json(self, json_path: str, batch_size: int = 32) -> int:
         """从 skill_dialogues.json 批量导入台词到 ChromaDB。
@@ -79,10 +98,14 @@ class LoreStore:
         with open(json_path, encoding="utf-8") as f:
             dialogues = json.load(f)
 
-        # 清空旧数据
-        if self.collection.count() > 0:
-            logger.info(f"Clearing existing {self.collection.count()} records...")
-            self.client.delete_collection(self.COLLECTION_NAME)
+        # 清空旧数据（显式重建路径；collection 为 None 说明上次初始化遇到
+        # embedding 冲突，这里按显式 bootstrap 意图重建）。
+        if self.collection is None or self.collection.count() > 0:
+            if self.collection is not None:
+                logger.info(
+                    f"Clearing existing {self.collection.count()} records..."
+                )
+                self.client.delete_collection(self.COLLECTION_NAME)
             self.collection = self.client.create_collection(
                 name=self.COLLECTION_NAME,
                 embedding_function=self.embedding_function,
@@ -162,17 +185,26 @@ class LoreStore:
         user_message: str,
         check_result: str = None,  # 支持按骰子结果过滤
         n: int = 3,
+        min_relevance: float | None = None,
     ) -> list[dict[str, Any]]:
         """按技能名 + 判定结果过滤 + 情境语义搜索。"""
-        if self.collection.count() == 0:
+        if self.collection is None or self.collection.count() == 0:
             return []
+        started = time.monotonic()
+        relevance_floor = (
+            self.DEFAULT_MIN_RELEVANCE if min_relevance is None else min_relevance
+        )
 
         # 核心优化：手动生成 Embedding 以绕开 ChromaDB 的 Rust 兼容性问题
         query_embeddings = None
         if self.embedding_function:
-            # 确保返回的是干净的 List[List[float]]
-            raw_embeddings = self.embedding_function.embed_query(user_message)
-            query_embeddings = [raw_embeddings]
+            # 同一用户输入在本回合内只嵌入一次。
+            cached = self._query_embedding_cache.get(user_message)
+            if cached is None:
+                raw_embeddings = self.embedding_function.embed_query(user_message)
+                cached = tuple(float(x) for x in raw_embeddings)
+                self._query_embedding_cache[user_message] = cached
+            query_embeddings = [list(cached)]
 
         # 构建符合 ChromaDB 规范的多条件过滤
         where_clause = {"skill_en": skill_en}
@@ -198,6 +230,7 @@ class LoreStore:
                 where=where_clause,
             )
 
+        latency_ms = round((time.monotonic() - started) * 1000, 1)
         log_trace(
             vector_trace_logger,
             "lore_store_query",
@@ -209,6 +242,7 @@ class LoreStore:
                 "limit": n,
                 "where_clause": where_clause,
                 "used_embeddings": bool(query_embeddings),
+                "latency_ms": latency_ms,
                 "documents": results.get("documents", [[]])[0] if results else [],
                 "metadatas": results.get("metadatas", [[]])[0] if results else [],
                 "distances": results.get("distances", [[]])[0] if results else [],
@@ -217,19 +251,36 @@ class LoreStore:
 
         matches = []
         if results and results["documents"] and results["documents"][0]:
+            seen_dialogues: set[str] = set()
             for i, doc in enumerate(results["documents"][0]):
                 meta = results["metadatas"][0][i]
                 distance = results["distances"][0][i] if results["distances"] else 1.0
+                relevance = round(float(1.0 - distance), 3)
+                if relevance < relevance_floor:
+                    continue
+                dialogue = str(meta.get("dialogue", "")).strip()
+                if not dialogue or dialogue in seen_dialogues:
+                    continue
+                seen_dialogues.add(dialogue)
 
                 matches.append(
                     {
                         "matched_context": doc,  # 匹配到的前文
-                        "dialogue": meta.get("dialogue", ""),  # 应该返回的台词
+                        "dialogue": dialogue,  # 应该返回的台词
                         "check_result": meta.get("check_result", ""),
                         "context_after": json.loads(meta.get("context_after", "[]")),
-                        "relevance": round(float(1.0 - distance), 3),
+                        "relevance": relevance,
                     }
                 )
+
+        metrics = current_metrics()
+        metrics.lore_query_count += 1
+        metrics.lore_latency_ms += latency_ms
+        if matches:
+            metrics.lore_max_relevance = max(
+                metrics.lore_max_relevance, matches[0]["relevance"]
+            )
+            metrics.lore_adopted = True
 
         return matches
 
@@ -254,4 +305,6 @@ class LoreStore:
         return "\n".join(parts)
 
     def count(self) -> int:
+        if self.collection is None:
+            return 0
         return self.collection.count()

@@ -196,6 +196,17 @@ class TestObserve:
         assert result.resonated_skill == "Logic"
         assert len(result.monologues) == 1
         assert result.monologues[0]["skill_name"] == "Logic"
+        metrics = result.turn_trace.get("metrics") or {}
+        assert metrics["llm_call_count"] == 0
+        assert metrics["turn_latency_ms"] >= 0
+        for key in (
+            "retry_count",
+            "fallback_count",
+            "skill_pair_max_cosine",
+            "synthesis_voice_overlap",
+            "voice_lengths",
+        ):
+            assert key in metrics
 
     @pytest.mark.asyncio
     async def test_observe_safety_crisis_short_circuit(
