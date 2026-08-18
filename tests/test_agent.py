@@ -10,6 +10,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from inland_empire.agent import AgentSession, ObservationResult
+from inland_empire.cognitive.accumulator import CognitiveRunAccumulator
 from inland_empire.core.psyche_model import (
     BaseAttributes,
     Thought,
@@ -18,6 +19,24 @@ from inland_empire.core.psyche_model import (
 )
 from inland_empire.logic.thought_cabinet import ThoughtCabinet
 from inland_empire.managers.agent_manager import AgentManager
+
+
+class StubCognitivePipeline:
+    name = "stub"
+
+    def __init__(self):
+        async def empty_stream(_state):
+            if False:
+                yield {}
+
+        self.astream = empty_stream
+
+    async def run(self, initial_state):
+        accumulator = CognitiveRunAccumulator(initial_state)
+        async for output in self.astream(initial_state):
+            for node_name, node_data in output.items():
+                accumulator.record(node_name, node_data)
+        return accumulator.finish()
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -44,18 +63,14 @@ def psyche():
 
 @pytest.fixture
 def agent_session(psyche, mock_memory_store):
-    """AgentSession with real graph (use only in tests that mock graph execution)."""
-    with patch("inland_empire.agent.build_graph") as mock_build:
-        stub_graph = MagicMock()
-        stub_graph.astream = MagicMock()
-        mock_build.return_value = stub_graph
-        session = AgentSession(
-            persona_id="test_persona",
-            user_psyche=psyche,
-            memory_store=mock_memory_store,
-            thought_cabinet=ThoughtCabinet(interval=3),
-        )
-    return session
+    """AgentSession with an injected framework-neutral test pipeline."""
+    return AgentSession(
+        persona_id="test_persona",
+        user_psyche=psyche,
+        memory_store=mock_memory_store,
+        thought_cabinet=ThoughtCabinet(interval=3),
+        pipeline=StubCognitivePipeline(),
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -117,7 +132,9 @@ class TestAgentSessionConstruction:
     def test_has_expected_attributes(self, agent_session):
         assert agent_session.persona_id == "test_persona"
         assert agent_session.user_psyche is not None
-        assert agent_session.agent_graph is not None
+        assert agent_session.pipeline is not None
+        assert agent_session.pipeline.name == "stub"
+        assert not hasattr(agent_session, "agent_graph")
         assert agent_session.memory_store is not None
         assert agent_session.thought_cabinet is not None
 
@@ -172,7 +189,7 @@ class TestObserve:
                 }
             }
 
-        agent_session.agent_graph.astream = stub_astream
+        agent_session.pipeline.astream = stub_astream
 
         with patch("inland_empire.agent.analyze_response_mode") as mock_analyze:
             mock_analyze.return_value = MagicMock(
@@ -245,7 +262,7 @@ class TestObserve:
                 "turn_trace": {},
             }}
 
-        agent_session.agent_graph.astream = stub_astream
+        agent_session.pipeline.astream = stub_astream
 
         with patch("inland_empire.agent.analyze_response_mode") as mock_analyze:
             mock_analyze.return_value = MagicMock(
@@ -286,7 +303,7 @@ class TestObserve:
                 "safety_short_circuit": False,
             }}
 
-        agent_session.agent_graph.astream = stub_astream
+        agent_session.pipeline.astream = stub_astream
 
         with patch("inland_empire.agent.analyze_response_mode") as mock_analyze:
             mock_analyze.return_value = MagicMock(
@@ -331,7 +348,7 @@ class TestObserve:
                 "safety_short_circuit": False,
             }}
 
-        agent_session.agent_graph.astream = stub_astream
+        agent_session.pipeline.astream = stub_astream
 
         memory_ctx = {
             "mode": "chat",
@@ -509,14 +526,13 @@ def test_psyche_snapshot_includes_real_skill_stats(mock_memory_store):
             )
         },
     )
-    with patch("inland_empire.agent.build_graph") as mock_build:
-        mock_build.return_value = MagicMock()
-        session = AgentSession(
-            persona_id="stats_persona",
-            user_psyche=psyche,
-            memory_store=mock_memory_store,
-            thought_cabinet=ThoughtCabinet(interval=3),
-        )
+    session = AgentSession(
+        persona_id="stats_persona",
+        user_psyche=psyche,
+        memory_store=mock_memory_store,
+        thought_cabinet=ThoughtCabinet(interval=3),
+        pipeline=StubCognitivePipeline(),
+    )
 
     snapshot = session._build_psyche_snapshot()
     stats = snapshot["skill_stats"]["Logic"]

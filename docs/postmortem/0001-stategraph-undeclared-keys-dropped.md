@@ -18,4 +18,4 @@ The drop was silent: LangGraph raised no error and produced no log. The pipeline
 
 ## Prevention
 
-`core/state.CARRY_FORWARD_FIELDS` is the authoritative carry-forward list; `schemas/state.validate_carry_forward_schema_parity()` plus a test fail when a carry field is missing from `AgentState` or `InitialAgentState`, so a new field cannot be silently dropped again.
+`cognitive/contracts.CARRY_FORWARD_FIELDS` is the framework-neutral authoritative carry-forward list; `schemas/state.validate_carry_forward_schema_parity()` plus a test fail when a carry field is missing from `AgentState` or `InitialAgentState`, so a new field cannot be silently dropped again.

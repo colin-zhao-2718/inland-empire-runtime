@@ -8,10 +8,10 @@ def test_carry_forward_fields_declared_in_both_schemas():
 
 
 def test_validator_catches_schema_drift(monkeypatch):
-    from inland_empire.core import state as core_state
+    from inland_empire.cognitive import contracts
 
     monkeypatch.setattr(
-        core_state,
+        contracts,
         "CARRY_FORWARD_FIELDS",
         frozenset({"does_not_exist_anywhere"}),
     )

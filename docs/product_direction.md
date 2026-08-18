@@ -307,7 +307,8 @@ Priority order (revised 2026-08-14 after external reviews).
    populated from storage and the snapshot carries real counters, refreshed
    post-persist by `AgentRuntime`.
 5. **Single validated graph state schema.** ✅ Implemented (2026-08-15).
-   `CARRY_FORWARD_FIELDS` is the single source of truth in `core/state.py`;
+   `CARRY_FORWARD_FIELDS` is the framework-neutral single source of truth in
+   `cognitive/contracts.py`;
    `validate_carry_forward_schema_parity()` enforces that every carry field is
    declared in both `AgentState` (TypedDict) and `InitialAgentState` (pydantic),
    so misspelled/undeclared keys fail loudly instead of silently.
@@ -406,3 +407,4 @@ chronological log.
 | 2026-08-16 | **Adapter dedup + observability layering**: HTTP adapters are thin shells over `adapters/http_common.py`; loggers use module-path names (`__name__`); `turn_trace` is a pure renderer — environment facts are captured by the engine. |
 | 2026-08-16 | **Branded ids** (ADR-0011): `UserId`/`ThoughtId` NewType brands at the effect-application seam; rollout is incremental (extend mypy `files` as modules get branded). |
 | 2026-08-16 | **Model-visible ⟺ logged** (ADR-0012): a transport-seam test pins that every provider HTTP body's messages equal the `chat_request` trace record — observability is falsifiable, not aspirational. |
+| 2026-08-18 | **Framework-neutral cognitive pipeline seam** (ADR-0013): `AgentSession` consumes `CognitivePipeline`; `LangGraphPipeline` privately owns the compiled graph and remains the default until a separate parity-backed engine ADR. |

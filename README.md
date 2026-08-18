@@ -29,7 +29,8 @@ direction.
 - **Effect System**: `EffectIntent` protocol decouples cognitive results from DB side effects; adapter applies effects under explicit save policy
 - **CLI**: `ie gui`, `ie demo`, `ie observe`, `ie observe --save`, `ie status`, `ie thoughts`, `ie init`
 - **Local HTTP adapters**: `ie gui` (interactive reference experience), `ie serve` (HTTP endpoint for the legacy browser extension — the extension itself is local-only and no longer maintained)
-- **Graph**: LangGraph StateGraph with conditional mode routing:
+- **Cognitive pipeline**: framework-neutral `CognitivePipeline`; the current
+  default adapter is a LangGraph StateGraph with conditional mode routing:
   - *Expressive*: safety → thought activation → reality gate → resonance → skill routing → execution → thought cabinet → synthesis
   - *Investigative*: plan → validate → execute (with tool registry) → evaluate evidence → grounded solve → synthesis
 - **Tool Registry**: `ToolRegistry` with provider-configurable `search_web` (OpenRouter server-side web search by default) and `retrieve_memory`; budgeted, traceable execution harness
@@ -287,7 +288,8 @@ src/inland_empire/
   errors.py           # stable machine-routable error codes (InlandEmpireError)
   types.py            # branded ids (UserId / ThoughtId) for seam-crossing values
   adapters/           # HTTP adapter shared logic (observe orchestration, payload shaping, vision)
-  core/               # LangGraph graph + nodes, psyche model, dice, safety; state derived from schemas/
+  cognitive/          # framework-neutral contracts/accumulator + LangGraph pipeline adapter
+  core/               # transitional graph builder + nodes, psyche model, dice, safety
     nodes/
       planning.py     # ReWOO planner + plan validator
       execution.py    # deterministic execution harness
@@ -350,6 +352,7 @@ pre-commit hooks (`.pre-commit-config.yaml`) keep staged changes lint-clean.
 - [CONTEXT.md](CONTEXT.md) — domain vocabulary & module terms (single language for humans and agents)
 - [docs/product_direction.md](docs/product_direction.md) — product positioning & direction decisions
 - [docs/runtime_architecture.md](docs/runtime_architecture.md) — cognitive pipeline details
+- [docs/memory_runtime_and_pipeline_decoupling_spec.md](docs/memory_runtime_and_pipeline_decoupling_spec.md) — memory-runtime roadmap and LangGraph isolation plan
 - [docs/env_config.md](docs/env_config.md) — environment-variable catalog (single source of truth)
 - [docs/adr/](docs/adr/) — architectural decision records
 - [docs/postmortem/](docs/postmortem/) — incident stories

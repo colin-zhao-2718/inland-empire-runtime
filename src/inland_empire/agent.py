@@ -1,7 +1,7 @@
 """
 Inland Empire — Agent Session
 
-A single agent persona backed by a LangGraph cognitive pipeline.
+A single agent persona backed by a framework-neutral cognitive pipeline.
 ``AgentSession.observe()`` is the core operation: it runs the full
 cognitive pipeline (safety → thought activation → reality gate →
 resonance → routing → skill execution → thought cabinet →
@@ -21,25 +21,20 @@ from dataclasses import dataclass, field
 from typing import Any
 from uuid import uuid4
 
-from langgraph.graph.state import CompiledStateGraph
-
-from inland_empire.core.graph import build_graph
+from inland_empire.cognitive.contracts import CognitivePipeline
+from inland_empire.cognitive.pipelines import LangGraphPipeline
 from inland_empire.core.output_contract import (
     normalize_voice_relation,
     voice_priority,
 )
 from inland_empire.core.psyche_model import UserPsyche, user_skill_stats_to_dict
-from inland_empire.core.state import CARRY_FORWARD_FIELDS
 from inland_empire.llm.local_embedding import embedding_fingerprint
 from inland_empire.llm.providers import chat as llm_provider
 from inland_empire.logic.response_mode import analyze_response_mode
 from inland_empire.logic.thought_cabinet import ThoughtCabinet
 from inland_empire.observability.trace_logging import get_request_id
 from inland_empire.observability.turn_metrics import reset_metrics
-from inland_empire.observability.turn_trace import (
-    build_turn_trace_base,
-    merge_turn_trace,
-)
+from inland_empire.observability.turn_trace import build_turn_trace_base
 from inland_empire.persistence.runtime_store import (
     runtime_backend_name,
     vector_backend_name,
@@ -99,7 +94,7 @@ class ObservationResult:
 
 
 class AgentSession:
-    """A single agent persona with a compiled cognitive graph.
+    """A single agent persona with an injected cognitive pipeline.
 
     The session holds in-memory state (psyche, thought cabinet, skill
     stats) that mutates across calls to ``observe()``.  Persistence is
@@ -117,12 +112,13 @@ class AgentSession:
         memory_store: Any,  # ChromaMemoryStore
         thought_cabinet: ThoughtCabinet,
         tool_registry: Any | None = None,
+        pipeline: CognitivePipeline | None = None,
     ):
         self.persona_id = persona_id
         self.user_psyche = user_psyche
         self.memory_store = memory_store
         self.thought_cabinet = thought_cabinet
-        self.agent_graph: CompiledStateGraph = build_graph(
+        self.pipeline: CognitivePipeline = pipeline or LangGraphPipeline(
             user_psyche=self.user_psyche,
             memory_store=self.memory_store,
             thought_cabinet=self.thought_cabinet,
@@ -210,52 +206,16 @@ class AgentSession:
             "memory_entry_count": len(memory_context.get("memory_entries") or []),
         }
 
-        # -- run the graph ----------------------------------------------
-        all_monologues: list[Any] = []
-        all_effect_intents: list[EffectIntent] = []
-        final_response_text = ""
-        evolution_thought_id: str | None = None
-        active_skills: list[str] = []
-        resonated_skill: str | None = None
-        # Fields set by specific nodes that we need to carry forward
-        # even when later nodes don't echo them. Single source of truth:
-        # core.state.CARRY_FORWARD_FIELDS (docs/product_direction.md §7.5).
-        _carry_forward_fields = CARRY_FORWARD_FIELDS
-
-        # Seed accumulated fields from initial_state so that safety
-        # short-circuit / crisis paths (which skip most nodes) still
-        # carry the response analysis values that started the graph.
-        accumulated_fields: dict[str, Any] = {
-            field: initial_state[field]
-            for field in _carry_forward_fields
-            if field in initial_state
-        }
-        turn_trace: dict[str, Any] = dict(initial_state.get("turn_trace") or {})
-
-        async for output in self.agent_graph.astream(initial_state):
-            for node_name, node_data in output.items():
-                if not node_data:
-                    continue
-
-                # Accumulate carry-forward fields from every node.
-                for field_name in _carry_forward_fields:
-                    if field_name in node_data:
-                        accumulated_fields[field_name] = node_data[field_name]
-
-                if node_name == "routing" and node_data.get("active_skills"):
-                    active_skills = list(node_data.get("active_skills") or [])
-                if node_name == "resonance":
-                    resonated_skill = node_data.get("resonated_skill")
-                if node_data.get("internal_monologues"):
-                    all_monologues.extend(node_data["internal_monologues"])
-                if node_data.get("effect_intents"):
-                    all_effect_intents.extend(node_data["effect_intents"])
-                if "response" in node_data:
-                    final_response_text = node_data["response"]
-                if "evolution_thought_id" in node_data:
-                    evolution_thought_id = node_data["evolution_thought_id"]
-                if node_data.get("turn_trace"):
-                    turn_trace = merge_turn_trace(turn_trace, node_data["turn_trace"])
+        # -- run the framework-neutral cognitive pipeline ---------------
+        run_result = await self.pipeline.run(initial_state)
+        accumulated_fields = run_result.accumulated_fields
+        all_monologues = run_result.monologues
+        all_effect_intents = run_result.effects
+        final_response_text = run_result.response
+        evolution_thought_id = run_result.evolution_thought_id
+        active_skills = run_result.active_skills
+        resonated_skill = run_result.resonated_skill
+        turn_trace = run_result.turn_trace
 
         # -- collect fields from accumulated state ----------------------
         turn_metrics.finish()

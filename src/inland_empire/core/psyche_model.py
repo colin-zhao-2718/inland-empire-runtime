@@ -1,10 +1,7 @@
 from enum import Enum
-from typing import Any, TypeAlias
+from typing import Any
 
-from langgraph.graph.state import CompiledStateGraph
-from pydantic import BaseModel, ConfigDict, Field, SkipValidation
-
-UserID: TypeAlias = str
+from pydantic import BaseModel, Field
 
 
 class BaseAttributes(BaseModel):
@@ -201,11 +198,3 @@ class UserPsyche(BaseModel):
         skill_state = self.skills.get(skill_name, SkillState(base_level=base_val))
 
         return min(base_val + total_mod, skill_state.learning_cap)
-
-
-class UserSession(BaseModel):
-    model_config = ConfigDict(arbitrary_types_allowed=True)
-
-    user_id: UserID
-    user_psyche: UserPsyche
-    agent_graph: SkipValidation[CompiledStateGraph]

@@ -31,6 +31,11 @@ results.
   writes itself (LLM/web I/O happen inside; writes are emitted as
   `EffectIntent`s for the adapter to apply).  Returns structured result with a
   psyche snapshot for the caller to persist.
+- `src/inland_empire/cognitive/contracts.py` — framework-neutral pipeline
+  contract and shared state semantics. `LangGraphPipeline` is the current
+  default and privately owns the compiled graph. Do not expose LangGraph types
+  from `AgentSession`, psyche models, memory, persistence, or adapters; only the
+  adapter and transitional `core/graph.py` may import LangGraph.
 - `src/inland_empire/managers/agent_manager.py` — `AgentManager`.  Cached session lifecycle.
   Bootstraps personas from storage, repairs thought narratives from definitions,
   syncs vector trigger indices.

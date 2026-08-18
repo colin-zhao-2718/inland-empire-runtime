@@ -129,14 +129,28 @@ return hook (docs/product_direction.md §7.2):
 The carry-forward plumbing has a single source of truth
 (docs/product_direction.md §7.5):
 
-- `core/state.CARRY_FORWARD_FIELDS` is the authoritative list of fields that
+- `cognitive/contracts.CARRY_FORWARD_FIELDS` is the authoritative list of fields that
   nodes set once and later nodes must not lose.
 - `schemas/state.validate_carry_forward_schema_parity()` returns any carry
   field missing from `AgentState` (TypedDict) or `InitialAgentState`
   (pydantic); a test fails on non-empty results, so a new carry field cannot
   be silently dropped by LangGraph or never seeded.
-- `agent.py`'s accumulation loop iterates `CARRY_FORWARD_FIELDS`, not a
-  hand-maintained copy.
+- the shared `CognitiveRunAccumulator` iterates `CARRY_FORWARD_FIELDS`, not a
+  pipeline-specific hand-maintained copy.
+
+## Cognitive Pipeline Seam
+
+`AgentSession` depends on the framework-neutral `CognitivePipeline` protocol.
+The production default is `LangGraphPipeline`, which privately owns the
+compiled graph and adapts graph updates into `CognitiveRunResult` through the
+shared `CognitiveRunAccumulator`. `AgentSession` and psyche domain models expose
+no compiled graph types.
+
+LangGraph imports are restricted to the adapter and the transitional
+`core/graph.py` builder. A source-boundary test enforces this. LangGraph remains
+the default until a plain-Python implementation passes the parity gate in
+`memory_runtime_and_pipeline_decoupling_spec.md` and a later ADR changes the
+engine decision.
 
 ## Skill Stats Snapshot
 

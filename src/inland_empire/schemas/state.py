@@ -154,7 +154,8 @@ def validate_carry_forward_schema_parity() -> list[str]:
     InitialAgentState, so this is a redundant runtime guard against deleting a
     carry field from the pydantic single source.
     """
-    from inland_empire.core.state import CARRY_FORWARD_FIELDS, AgentState
+    from inland_empire.cognitive.contracts import CARRY_FORWARD_FIELDS
+    from inland_empire.core.state import AgentState
 
     model_fields = set(InitialAgentState.model_fields)
     typed_fields = set(AgentState.__annotations__)

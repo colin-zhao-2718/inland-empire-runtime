@@ -5,9 +5,28 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from inland_empire.agent import AgentSession
+from inland_empire.cognitive.accumulator import CognitiveRunAccumulator
 from inland_empire.core.psyche_model import BaseAttributes, UserPsyche
 from inland_empire.logic.thought_cabinet import ThoughtCabinet
 from inland_empire.runtime.effects import EffectIntent, RuntimeStoreEffectApplier
+
+
+class StubCognitivePipeline:
+    name = "stub"
+
+    def __init__(self):
+        async def empty_stream(_state):
+            if False:
+                yield {}
+
+        self.astream = empty_stream
+
+    async def run(self, initial_state):
+        accumulator = CognitiveRunAccumulator(initial_state)
+        async for output in self.astream(initial_state):
+            for node_name, node_data in output.items():
+                accumulator.record(node_name, node_data)
+        return accumulator.finish()
 
 
 @pytest.fixture
@@ -19,16 +38,13 @@ def ephemeral_session():
         thoughts=[],
     )
     memory_store = MagicMock()
-    with patch("inland_empire.agent.build_graph") as mock_build:
-        stub_graph = MagicMock()
-        mock_build.return_value = stub_graph
-        session = AgentSession(
-            persona_id="test-no-write",
-            user_psyche=psyche,
-            memory_store=memory_store,
-            thought_cabinet=ThoughtCabinet(interval=3),
-        )
-    return session
+    return AgentSession(
+        persona_id="test-no-write",
+        user_psyche=psyche,
+        memory_store=memory_store,
+        thought_cabinet=ThoughtCabinet(interval=3),
+        pipeline=StubCognitivePipeline(),
+    )
 
 
 def _mock_response_analysis() -> MagicMock:
@@ -64,7 +80,7 @@ async def test_default_observe_does_not_write_to_database(ephemeral_session):
             }
         }
 
-    ephemeral_session.agent_graph.astream = stub_astream
+    ephemeral_session.pipeline.astream = stub_astream
 
     with (
         patch("inland_empire.persistence.runtime_store.save_message") as save_message,
@@ -128,7 +144,7 @@ async def test_observe_collects_thought_activation_effect_without_database_write
             }
         }
 
-    ephemeral_session.agent_graph.astream = stub_astream
+    ephemeral_session.pipeline.astream = stub_astream
 
     with (
         patch("inland_empire.persistence.runtime_store.save_message") as save_message,

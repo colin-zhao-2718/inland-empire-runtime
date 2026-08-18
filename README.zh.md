@@ -25,7 +25,8 @@
 - **效应系统**：`EffectIntent` 协议把认知结果与数据库副作用解耦；适配器在显式存档策略下应用效应
 - **CLI**：`ie gui`、`ie demo`、`ie observe`、`ie observe --save`、`ie status`、`ie thoughts`、`ie init`
 - **本地 HTTP 适配器**：`ie gui`（交互式参考体验）、`ie serve`（旧版浏览器扩展的 HTTP 端点 —— 扩展本身仅限本地、已不再维护）
-- **图**：LangGraph StateGraph，按模式条件路由：
+- **认知流水线**：框架无关的 `CognitivePipeline`；当前默认适配器为
+  LangGraph StateGraph，按模式条件路由：
   - *表现式*：安全 → 思维激活 → 现实之门 → 共鸣 → 技能路由 → 执行 → 思维柜 → 合成
   - *调查式*：计划 → 校验 → 执行（工具注册表）→ 评估证据 → 基于事实的求解 → 合成
 - **工具注册表**：`ToolRegistry`，含供应商可配置的 `search_web`（默认 OpenRouter 服务端搜索）与 `retrieve_memory`；带预算、可追踪的执行框架
@@ -263,7 +264,8 @@ src/inland_empire/
   errors.py           # 稳定的机器可路由错误码（InlandEmpireError）
   types.py            # 跨接缝值的品牌化 id（UserId / ThoughtId）
   adapters/           # HTTP 适配器共享逻辑（观察编排、载荷整形、vision）
-  core/               # LangGraph 图与节点、psyche 模型、骰子、安全；state 由 schemas/ 派生
+  cognitive/          # 框架无关契约/累积器 + LangGraph 流水线适配器
+  core/               # 过渡期图构建器 + 节点、psyche 模型、骰子、安全
     nodes/
       planning.py     # ReWOO 规划器 + 计划校验器
       execution.py    # 确定性执行框架
@@ -328,6 +330,7 @@ CI（`.github/workflows/ci.yml`）在每次 push/PR 运行同样的门；本地 
 - [CONTEXT.md](CONTEXT.md) — 领域词汇与模块术语（人与代理的单一语言）
 - [docs/product_direction.md](docs/product_direction.md) — 产品定位与方向决策
 - [docs/runtime_architecture.md](docs/runtime_architecture.md) — 认知流水线细节
+- [docs/memory_runtime_and_pipeline_decoupling_spec.md](docs/memory_runtime_and_pipeline_decoupling_spec.md) — 记忆运行时路线图与 LangGraph 隔离方案
 - [docs/env_config.md](docs/env_config.md) — 环境变量目录（单一事实来源）
 - [docs/adr/](docs/adr/) — 架构决策记录
 - [docs/postmortem/](docs/postmortem/) — 事故故事

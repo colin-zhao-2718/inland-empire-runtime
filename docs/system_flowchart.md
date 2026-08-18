@@ -29,7 +29,7 @@ flowchart TD
     %% ============ ENGINE ============
     subgraph EN["AgentSession.observe() — effect-producing engine boundary<br/>reads runtime state · no direct durable persistence writes"]
         RM["analyze_response_mode<br/>deterministic heuristic default · LLM optional"]
-        G["LangGraph StateGraph"]
+        G["CognitivePipeline<br/>default: LangGraphPipeline → StateGraph"]
         SAFE["safety_check<br/>rule floor · crisis detection"]
         CRISIS["crisis_response"]
         THACT["thought_activation<br/>runtime truth: internalized-only candidates<br/>vector ranking → hydrate · skips strict factual"]
@@ -106,6 +106,9 @@ flowchart TD
 - **`AgentSession.observe()`** is the *effect-producing engine boundary*: it
   may read runtime state and perform web/tool I/O, but it never executes
   durable persistence writes itself — it only emits `EffectIntent`s.
+- **`CognitivePipeline`** is the framework-neutral execution seam. The current
+  default `LangGraphPipeline` privately owns the compiled graph; changing the
+  default engine requires parity evidence and a separate ADR.
 - **Two gates in the thought system** (per the direction document):
   - `research_resonance` — researching thoughts, deterministic trigger match,
     drives progress. Lives inside the **expressive** branch; strict
