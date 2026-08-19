@@ -108,6 +108,12 @@ cognitive pipeline contract.
 6. Keep best-effort memory work from blocking or invalidating a durable turn.
 7. Make all derived indexes rebuildable and non-authoritative.
 8. Preserve local-first SQLite + Chroma support and explicit rebuild behavior.
+9. Distinguish stable user facts from short-lived relational or emotional state,
+   so one conversation cannot silently harden into a permanent user model.
+10. Treat explicit user corrections and interaction boundaries as the
+    highest-priority memory updates.
+11. Make durable memory inspectable, correctable, retractable, and deletable by
+    the user, with evidence and history preserved until deletion.
 
 ### 3.2 Pipeline goals
 
@@ -126,6 +132,10 @@ cognitive pipeline contract.
 - Replacing LangGraph in the first implementation phase.
 - Adopting Hermes Agent as Inland Empire's inner runtime.
 - Copying Hermes' `MEMORY.md` / `USER.md` files as runtime truth.
+- Freezing all turn context for an entire conversation merely to pursue prompt
+  prefix caching. Stable and dynamic context have different update semantics.
+- Removing or reducing the skill system. Skills are a core cognitive and
+  narrative capability in Inland Empire, not imported procedural-agent baggage.
 - Making Chroma, FTS5, or an external memory provider authoritative.
 - Adding a hosted Postgres backend.
 - Automatically rebuilding embeddings or derived indexes at app startup.
@@ -140,7 +150,7 @@ cognitive pipeline contract.
 
 ## 5. Memory model and ownership
 
-The term "memory" is split into six categories. They have different writers,
+The term "memory" is split into seven categories. They have different writers,
 retention rules, and retrieval paths.
 
 | Category | Runtime truth | Purpose | Default retention |
@@ -148,9 +158,22 @@ retention rules, and retrieval paths.
 | Recent conversation | `chat_messages` | Immediate continuity | Durable on saved turns |
 | Episodic memory | `chat_messages` + FTS index | Recover past events and wording | Durable; index rebuildable |
 | Semantic/profile memory | `user_memories` + evidence | Preferences, identity slots, life context | Versioned until retracted/deleted |
+| Current relational state | dedicated `current_relational_state` rows | Short-lived mood, active concern, conversational boundary, unfinished topic | TTL-scoped; expires unless explicitly promoted |
 | Narrative state | `user_thoughts` + internalization events | Evolving thought lifecycle | Domain lifecycle rules |
 | Procedural/behavioral state | `user_skills` statistics | Voice activation and resonance history | Durable counters |
 | Situational context | transient adapter input + sanitized `env_context` subset | Current time, source, coarse location | Raw context is turn-scoped; only policy-approved fields are durable |
+
+Stable profile and current relational state must never be collapsed into one
+undifferentiated summary. "The user prefers concise answers" may be a durable
+interaction preference after explicit correction; "the user wants a short
+answer right now" is turn- or session-scoped. "The user is grieving today" is
+not evidence that grief is a stable personality trait.
+
+Current relational state carries at minimum `observed_at`, `valid_until`,
+`scope` (`turn`, `conversation`, `day`, or `week`), confidence, evidence ids,
+and `promotable_to_durable`. Expiry is the default. Promotion requires an
+explicit statement, repeated evidence under policy, or user approval; elapsed
+time alone never promotes it.
 
 ### 5.1 Source-of-truth rule
 
@@ -238,6 +261,7 @@ class MemoryContextSnapshot:
     recalled_episodes: tuple[RecalledEpisode, ...]
     profile_slots: tuple[ProfileMemory, ...]
     memory_entries: tuple[SemanticMemory, ...]
+    current_state: tuple[TransientStateMemory, ...]
     thought_context: tuple[ThoughtContext, ...]
     pending_events: tuple[InternalizationEvent, ...]
     skill_stats: Mapping[str, SkillStats]
@@ -255,11 +279,16 @@ Requirements:
 - Contains only hydrated runtime-truth rows, never raw index metadata as truth.
 - Records why each recalled item was selected.
 - Carries a deterministic token/item budget.
+- Keeps stable base-profile facts and TTL-scoped current state in separate
+  fields and budget categories.
 - Is serializable into the existing initial cognitive state without requiring
   LangGraph.
 
 The existing `user_memory_context` dictionary remains accepted during migration.
 An adapter converts it to/from the typed snapshot until callers are updated.
+`current_state` is a Phase 3 additive contract: Phase 1 snapshots remain valid
+with it empty/absent through the compatibility adapter until the canonical
+TTL-backed store exists.
 Recall requested or discovered after cognitive execution begins uses the
 mid-turn tool channel defined in section 8.2. Tool results are separately
 fenced, budgeted, and traced; they do not mutate the snapshot.
@@ -467,24 +496,69 @@ Candidate records carry:
 - sensitivity classification;
 - extraction mode and model/provider fingerprint;
 - proposed action: add, reaffirm, supersede, retract;
+- durability: transient, provisional, or durable;
+- subject: user, third party, quoted content, or unknown;
+- generalization risk: low, medium, or high;
+- optional TTL/scope when the candidate represents current relational state;
 - status, decision actor, reason, and timestamps.
 
-### 9.2 Default policy
+### 9.2 Correction and anti-generalization policy
+
+Candidate priority is:
+
+```text
+explicit user correction or boundary
+  > explicit request to remember
+  > supported explicit fact
+  > reviewed multi-turn inference
+  > single-turn interpretation
+```
+
+An explicit correction is a distinct candidate type, not an ordinary fact with
+a higher confidence score. It may immediately supersede the corrected slot or
+interaction preference, while preserving the old value, evidence, and
+correction event. Examples include preferred form of address, response length,
+topics the user does not want discussed, and corrections to location or life
+facts.
+
+Extraction may use an LLM to classify `subject`, `sensitivity`, `durability`,
+and `generalization_risk` into the constrained candidate schema. The
+deterministic policy gate then rejects, stages, or keeps transient any candidate
+that:
+
+- turns a one-time emotion or request into a stable personality claim;
+- interprets silence or delayed response as a relationship attitude;
+- converts a single situational preference into a permanent rule;
+- presents model inference as an explicit user statement;
+- preserves a resolved temporary problem as current state;
+- attributes quoted, pasted, fictional, or third-party content to the user;
+- promotes current or IP-derived location into a home/residence fact;
+- records a diagnosis-like or sensitive psychological inference without an
+  explicit user statement and review path.
+
+The semantic classification is therefore not claimed to be deterministic. The
+enforcement decision over typed labels, evidence shape, TTL, and risk is
+deterministic and testable; it is not left solely inside an extraction prompt.
+
+### 9.3 Default policy
 
 | Candidate | Default action |
 |---|---|
 | Explicit user request to remember | Auto-commit |
+| Explicit correction or interaction boundary | Auto-commit/supersede when the target is unambiguous; otherwise pending review |
 | Supported explicit fact in allowed schema | Auto-commit |
 | High-confidence multi-turn inference | Pending review |
 | Contradiction of an existing explicit memory | Pending review unless the user explicitly corrected it |
 | Precise location derived only from IP | Discard; never promote automatically |
 | Coarse source location with user confirmation | Pending or commit according to explicit wording |
-| Temporary mood, third-party claim, diagnosis-like inference | Discard |
+| Temporary mood or active concern | Store only as TTL-scoped current state when useful; never auto-promote |
+| Third-party, quoted, or fictional claim attributed to the user | Discard or correct subject; never store as user fact |
+| Diagnosis-like inference | Discard |
 | Background/auxiliary agent inference | Pending review; never auto-commit |
 
 Policy is data-driven and testable. It must not be hidden only in an LLM prompt.
 
-### 9.3 User controls
+### 9.4 User controls
 
 The runtime API must support:
 
@@ -495,6 +569,7 @@ The runtime API must support:
 - correct a memory, preserving superseded history;
 - explain why a memory was stored or recalled;
 - delete all memory and derived indexes for a persona.
+- list and clear current relational state separately from durable memory.
 
 CLI and GUI surfaces are separate delivery tasks. The storage/runtime API lands
 first.
@@ -504,7 +579,9 @@ first.
 The current compact prompt takes a fixed number of recent rows. Replace implicit
 ordering with an explicit selector.
 
-Selection inputs:
+The implemented `memory-context-v1` selector uses category priority, current-row
+eligibility, explicit item caps, and a global estimated-token budget. It does
+not yet rank by message relevance. Later selector versions may add these inputs:
 
 - relevance to current content;
 - source type;
@@ -514,20 +591,27 @@ Selection inputs:
 - contradiction/current-status rules;
 - item and token budget;
 - whether the turn is expressive or investigative.
+- correction/boundary priority and TTL validity;
+- whether a value belongs to stable base profile or current relational state.
 
 The expressive/investigative value comes from the single prepared
 `ResponseAnalysis` described in section 7.3; the context builder never runs a
 second classifier.
 
-Budget selection must be deterministic across providers. The first version uses
-the rendered text and this fixed estimator:
+Budget selection must be deterministic across providers. The estimator applies
+to the exact model-visible rendered text when that projection exists, using:
 
 ```text
 estimated_tokens = ceil(ascii_codepoints / 4 + non_ascii_codepoints)
 ```
 
-Structural labels and delimiters count as rendered text. Each category also has
-an explicit item cap, so a bad estimate cannot make one category unbounded.
+Structural labels and delimiters count as rendered text. During the Phase 1
+compatibility path, `_rendered_tokens` serializes the complete selected item as
+a conservative upper-bound projection even though current prompts render only a
+subset such as `value_text`, summary, and note. Consequently
+`estimated_tokens` is a selection-budget estimate, not provider-reported prompt
+usage. Each category also has an explicit item cap, so a bad estimate cannot
+make one category unbounded.
 Provider-reported token usage may be recorded as telemetry and used to tune the
 fixed coefficients in a later version, but it must not change selection within a
 versioned snapshot policy.
@@ -556,6 +640,27 @@ RecallTraceItem(
 This trace belongs in `turn_trace`; it is not model-visible unless a prompt
 specifically needs an explanation.
 
+### 10.1 Stable prefix and dynamic context
+
+Prompt assembly should separate:
+
+```text
+stable system/skill instructions
+  -> low-frequency BaseProfile digest
+  -> per-turn CurrentContext and recalled episodes
+  -> recent history and current message
+```
+
+This ordering can improve provider prefix-cache reuse without making cache
+behavior a correctness dependency. The whole `MemoryContextSnapshot` remains a
+per-turn object: recent history, pending events, time, and current state must be
+allowed to change between turns. A future conversation-scoped BaseProfile
+version may be pinned only after stable `conversation_id` semantics exist.
+
+Prefix-cache hit rate, cached input tokens, latency, and cost must be measured
+from provider telemetry before introducing extra freezing or digest machinery.
+No unverified cost claim is an architecture requirement.
+
 ## 11. Security, privacy, and trust boundaries
 
 Memory is persistent prompt input. Treat it as untrusted data even when it came
@@ -582,6 +687,8 @@ Requirements:
 - Ensure source metadata does not silently overwrite an explicitly stated
   location memory.
 - Preserve persona isolation in every query and index operation.
+- Treat pasted stories, quoted messages, webpages, and third-party claims as a
+  different subject until explicit evidence attributes them to the user.
 
 Security scanning is defense in depth, not a substitute for typed prompt
 boundaries or user deletion controls.
@@ -599,7 +706,7 @@ maintenance. Memory failure must never roll back or hide a completed response.
 - Add a configurable time budget; timeout leaves the checkpoint eligible for a
   future retry.
 
-### 12.2 Phase 2 behavior
+### 12.2 Phase 4 behavior
 
 Move extraction/provider synchronization off the response-critical path only
 after the work item itself is durable. A bare daemon thread is insufficient.
@@ -636,6 +743,12 @@ src/inland_empire/
 
 This is a target direction, not a requirement to move every file in one patch.
 Tracer-bullet changes should introduce boundaries before relocating modules.
+Phase 0–1 landed the shared merge semantics as `cognitive/accumulator.py` and
+the memory preparation/policy seam as
+`memory_runtime/{contracts,runtime,source_policy}.py`. The target `merge.py`
+maps to the existing accumulator rather than requiring a rename.
+`episodic_search.py` and a dedicated write-policy module arrive in Phases 2–3;
+`maintenance.py` remains Phase 4 work.
 
 ### 13.2 LangGraph adapter responsibilities
 
@@ -771,12 +884,22 @@ Acceptance:
 - Route inferred, sensitive, and background-origin candidates to pending review.
 - Add approve, reject, retract, and correct repository APIs.
 - Add prompt-input fencing and memory injection scanning.
+- Add explicit correction/boundary candidates with highest policy priority.
+- Add typed durability, subject attribution, and generalization-risk checks.
+- Add TTL-scoped current relational state, separate from durable profile facts.
+- Add user-facing runtime APIs to inspect, correct, forget, and explain memory;
+  CLI/GUI presentation may follow separately.
 
 Acceptance:
 
 - Rejected candidates never affect context.
 - Approved candidates retain evidence and decision provenance.
 - Explicit corrections preserve superseded history.
+- A single emotional or situational turn cannot become a durable personality
+  fact through the automatic path.
+- Expired current state is excluded from snapshots and is never promoted merely
+  because time elapsed.
+- Quoted or third-party content is not attributed to the user.
 - IP-derived location never becomes durable semantic memory without explicit
   user confirmation.
 
@@ -821,6 +944,11 @@ Acceptance:
 - explicit versus inferred policy matrix;
 - evidence validation and duplicate prevention;
 - reaffirmation, supersession, correction, retraction, and freshness decay;
+- correction priority and superseded-history preservation;
+- transient-state TTL expiry and non-promotion;
+- anti-generalization fixtures for one-time mood, silence, resolved problems,
+  quoted text, third-party claims, and current versus home location;
+- user inspection, correction, retraction, and deletion;
 - source/location retention policy;
 - exact-IP and precise-coordinate removal before `env_context` persistence;
 - prompt-injection and control-character blocking;
@@ -858,11 +986,26 @@ Add stable fields to `turn_trace` and health/status output:
 - canonical ids recalled, without duplicating private content in logs;
 - extraction mode, duration, and outcome code;
 - candidate counts by policy decision;
+- current-state items created, expired, cleared, or explicitly promoted;
+- correction count and prevented-generalization reason codes;
 - pending review count;
 - FTS index status/fingerprint, tokenizer, and short-CJK fallback usage;
 - cognitive engine name and version;
 - visited pipeline stages and replan count;
 - provider timeout/degradation indicators.
+
+Phase 1 currently emits the pre-turn trace at the compatibility key
+`turn_trace["memory_recall"]`. Before Phase 2 adds dynamic recall, migrate this
+additively to the canonical namespace `turn_trace.memory.pre_turn`; Phase 2
+emits tool-channel events at `turn_trace.memory.dynamic_recalls`. Readers must
+accept the Phase 1 alias during migration, and new writers stop emitting the
+alias only after adapters and fixtures have moved.
+
+Recall attribution should extend beyond "which memory was selected". Routing,
+skill execution, and synthesis may append the canonical memory ids they actually
+consumed or cited to `turn_trace.memory.influences`, grouped by stage and skill.
+This is trace-only provenance and must not turn cognitive nodes into memory
+repository clients.
 
 Logs must avoid raw sensitive memory content by default.
 
@@ -887,6 +1030,9 @@ Logs must avoid raw sensitive memory content by default.
 | Memory scope grows into a generic platform | Keep categories and ownership tied to `observe()` and personal context |
 | FTS results are mistaken for current truth | Source-first labeling and canonical hydration |
 | Inferred memories feel invasive | Pending review, evidence display, correction and deletion |
+| One bad evening becomes a permanent user trait | Separate TTL current state; typed anti-generalization policy |
+| Quoted content becomes a false user fact | Explicit subject attribution and evidence tests |
+| Cache optimization makes context stale | Freeze only stable prefixes; measure cache telemetry; keep per-turn snapshot correctness |
 | IP/location metadata becomes surveillance | Strip exact IP/coordinates before persistence; coarse context requires visible policy/consent |
 | Async maintenance loses writes | Durable job/checkpoint before background execution |
 | Dual engines double maintenance | Time-box parity spike; shared nodes/merge logic; ADR decides outcome |
@@ -911,6 +1057,16 @@ Logs must avoid raw sensitive memory content by default.
 9. Any eventual LangGraph removal requires a separate ADR.
 10. `ResponseAnalysis` is computed once in `AgentRuntime` for managed calls and
     shared by memory selection and cognitive execution.
+11. Stable profile, current relational state, and episodic history are separate
+    context layers with independent retention and budgets.
+12. Explicit user corrections and interaction boundaries have the highest
+    memory-write priority.
+13. One-time emotion, silence, quoted content, and model inference cannot become
+    durable user facts through automatic generalization.
+14. Prefix caching is an optimization of stable prompt segments, not a reason to
+    freeze the complete per-turn memory snapshot.
+15. Skills remain a core domain capability; memory provenance may explain how
+    recall affected routing and skill output, but memory does not replace skills.
 
 ## 21. Follow-up ADRs
 
@@ -918,6 +1074,10 @@ Implementation should produce focused ADRs when the relevant phase begins:
 
 - FTS5 conversation index and explicit rebuild policy;
 - semantic memory candidate approval defaults;
+- transient relational state retention and promotion policy;
+- explicit correction priority and anti-generalization policy;
+- user memory inspection, correction, and deletion contract;
+- stable BaseProfile digest and prefix-cache policy, if telemetry justifies it;
 - memory context snapshot contract and budgeting policy;
 - situational source metadata sanitization and retention policy;
 - durable background memory maintenance mechanism;
