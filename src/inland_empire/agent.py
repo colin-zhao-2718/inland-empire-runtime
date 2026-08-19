@@ -40,6 +40,7 @@ from inland_empire.persistence.runtime_store import (
     vector_backend_name,
 )
 from inland_empire.runtime.effects import EffectIntent
+from inland_empire.schemas.response_analysis import ResponseAnalysis
 from inland_empire.schemas.state import build_initial_agent_state
 
 logger = logging.getLogger(__name__)
@@ -138,6 +139,7 @@ class AgentSession:
         last_turn_intents: list[dict[str, str]] | None = None,
         internalization_events: list[dict[str, Any]] | None = None,
         source: dict[str, Any] | None = None,
+        response_analysis: ResponseAnalysis | None = None,
     ) -> ObservationResult:
         """Run the full cognitive pipeline on *content*.
 
@@ -171,7 +173,10 @@ class AgentSession:
         memory_context = dict(user_memory_context or {})
         last_intents = list(last_turn_intents or [])
 
-        response_analysis = analyze_response_mode(content)
+        # Managed calls prepare this once in AgentRuntime and share it with
+        # memory selection. Direct callers retain the legacy fallback.
+        if response_analysis is None:
+            response_analysis = analyze_response_mode(content)
         initial_state: dict[str, Any] = build_initial_agent_state(
             message=content,
             chat_history=chat_history,

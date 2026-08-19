@@ -25,7 +25,9 @@ from datetime import datetime, timezone
 from typing import Any, Literal
 
 from inland_empire.agent import AgentSession, ObservationResult
+from inland_empire.logic.response_mode import analyze_response_mode
 from inland_empire.managers.agent_manager import SessionNotFoundError
+from inland_empire.memory_runtime import DefaultMemoryRuntime, MemoryRuntime
 from inland_empire.persistence import runtime_store as database
 from inland_empire.runtime.effects import RuntimeStoreEffectApplier
 
@@ -33,33 +35,12 @@ logger = logging.getLogger(__name__)
 
 SavePolicy = Literal["ephemeral", "save"]
 
-HISTORY_LIMIT = 8
-
-# Only this many pending internalization events are surfaced into one turn;
-# the rest stay pending for later turns (docs/product_direction.md §7.2).
-INTERNALIZATION_SURFACE_LIMIT = 3
-
-
-def extract_last_intents(history_raw: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
-    """Extract skill intents from the most recent assistant message in raw
-    history. Expects rows in DESC order (most recent first), as returned by
-    ``database.get_chat_history(..., order="DESC")``.
-    """
-    if not history_raw:
-        return []
-    for row in history_raw:
-        if row.get("role") == "assistant":
-            monologues = row.get("internal_monologues", [])
-            return [
-                {"skill": m["skill_name"], "intent": m["intent"]}
-                for m in monologues
-                if "intent" in m
-            ]
-    return []
-
-
 class AgentRuntime:
-    def __init__(self, agent_manager: Any | None = None) -> None:
+    def __init__(
+        self,
+        agent_manager: Any | None = None,
+        memory_runtime: MemoryRuntime | None = None,
+    ) -> None:
         if agent_manager is None:
             # default to the process-wide session manager singleton so cached
             # sessions (and the Chroma store) are shared across adapters
@@ -69,6 +50,7 @@ class AgentRuntime:
 
             agent_manager = default_manager
         self._agent_manager = agent_manager
+        self._memory_runtime = memory_runtime or DefaultMemoryRuntime()
 
     @property
     def agent_manager(self) -> Any:
@@ -106,41 +88,30 @@ class AgentRuntime:
             session = self._agent_manager.build_ephemeral_session(persona_id)
         canonical_id = session.persona_id
 
-        # -- hydrate per-turn context (reads are always allowed) ----------
-        history_raw = database.get_chat_history(
-            canonical_id, limit=HISTORY_LIMIT, order="DESC"
-        )
-        # Order chronologically by id (created_at ties within a second are
-        # not deterministic under ORDER BY created_at DESC).
-        chat_history = [
-            {"role": row["role"], "content": row["content"]}
-            for row in sorted(history_raw, key=lambda item: item["id"])
-        ]
-        last_turn_intents = extract_last_intents(history_raw)
-
-        from inland_empire.logic.user_memory_context import (
-            build_user_memory_context,
-        )
-
-        memory_context = build_user_memory_context(
+        # One analysis and one immutable pre-turn recall snapshot are shared
+        # by memory selection and cognitive execution.
+        response_analysis = analyze_response_mode(content)
+        snapshot = self._memory_runtime.prepare_turn(
             canonical_id,
+            content,
+            source=source or {},
             now=datetime.now(timezone.utc),
-            mode="chat",
+            response_analysis=response_analysis,
         )
-        pending_events = database.list_pending_internalization_events(
-            canonical_id
-        )
-        surfaced_events = pending_events[:INTERNALIZATION_SURFACE_LIMIT]
+        surfaced_events = snapshot.pending_event_dicts()
+        turn_source = snapshot.situation.as_source_dict()
 
         # -- engine turn --------------------------------------------------
         result = await session.observe(
             content,
-            chat_history=chat_history,
-            user_memory_context=memory_context,
-            last_turn_intents=last_turn_intents,
+            chat_history=snapshot.chat_history_dicts(),
+            user_memory_context=snapshot.memory_context_dict(),
+            last_turn_intents=snapshot.last_turn_intent_dicts(),
             internalization_events=surfaced_events,
-            source=source,
+            source=turn_source,
+            response_analysis=response_analysis,
         )
+        result.turn_trace["memory_recall"] = snapshot.recall_trace.as_dict()
         if surfaced_events:
             result.internalization_events = surfaced_events
 
@@ -150,7 +121,7 @@ class AgentRuntime:
                 canonical_id,
                 content,
                 result,
-                source,
+                turn_source,
                 surfaced_events,
                 acknowledge_events=not bool(result.safety.get("triggered")),
             )
@@ -181,7 +152,7 @@ class AgentRuntime:
         user_msg_id = database.save_message(
             canonical_id, "user", content, env_context=env_context
         )
-        database.save_message(
+        assistant_msg_id = database.save_message(
             canonical_id,
             "assistant",
             result.response,
@@ -208,11 +179,12 @@ class AgentRuntime:
         RuntimeStoreEffectApplier(canonical_id).apply(result.effects)
 
         if user_msg_id:
-            from inland_empire.logic.fact_memory import (
-                run_post_persist_memory_pipeline,
+            outcome = self._memory_runtime.process_persisted_turn(
+                canonical_id,
+                user_msg_id,
+                assistant_msg_id,
+                source=env_context,
             )
-
-            outcome = run_post_persist_memory_pipeline(canonical_id, user_msg_id)
             if not outcome.ok:
                 logger.warning(
                     "Memory pipeline degraded for user_id=%s message_id=%s "

@@ -99,8 +99,9 @@ runtime truth list_researching_user_thought_ids (state = researching)
   turn is persisted; ephemeral turns display but never consume them. The
   `AgentRuntime` save path persists the full turn (messages, psyche snapshot,
   skill usage, memory pipeline) before acknowledging surfaced events.
-- `AgentRuntime.observe()` hydrates context on EVERY turn (chat history,
-  memory context, last-turn intents, pending events) — reading is independent
+- `AgentRuntime.observe()` asks `MemoryRuntime.prepare_turn()` for one immutable
+  context snapshot on EVERY turn (chat history, memory context, last-turn
+  intents, pending events, situation, and recall trace). Reading is independent
   of the save policy; only writes and event consumption are save-gated.
 - The turn-scoped resonance event is declared in `AgentState` and surfaced on
   `ObservationResult.thought_research_resonance_event`.
@@ -151,6 +152,25 @@ LangGraph imports are restricted to the adapter and the transitional
 the default until a plain-Python implementation passes the parity gate in
 `memory_runtime_and_pipeline_decoupling_spec.md` and a later ADR changes the
 engine decision.
+
+## Memory Runtime Seam
+
+`DefaultMemoryRuntime` owns pre-turn history, semantic-memory, pending-event,
+source, and time hydration. It returns a frozen `MemoryContextSnapshot`, then
+compatibility adapters produce the mutable dictionaries consumed by existing
+prompts and nodes. Selected semantic memories carry canonical ids, reasons,
+scores, and deterministic token estimates in `RecallTrace`; the policy uses
+`ceil(ascii_codepoints / 4 + non_ascii_codepoints)` plus explicit item caps.
+
+`AgentRuntime` computes `ResponseAnalysis` once and shares the same object with
+memory preparation and `AgentSession`. Direct `AgentSession` callers may omit
+it and retain the legacy local-analysis behavior. After message persistence,
+`MemoryRuntime.process_persisted_turn()` owns the best-effort maintenance call.
+
+`SourceContextPolicy` recursively strips precise coordinate fields and exact
+IPv4/IPv6 scalar values before source metadata enters either cognitive state or
+durable `chat_messages.env_context`. Non-sensitive adapter metadata and an
+already-derived coarse city remain available.
 
 ## Skill Stats Snapshot
 

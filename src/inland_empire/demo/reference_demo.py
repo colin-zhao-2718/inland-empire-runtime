@@ -155,7 +155,7 @@ async def _run() -> int:
         "inland_empire.managers.agent_manager.create_memory_store",
         return_value=stub_store,
     ), patch(
-        "inland_empire.agent.analyze_response_mode",
+        "inland_empire.runtime.agent_runtime.analyze_response_mode",
         side_effect=_analyze_response_mode_heuristic,
     ), patch(
         "inland_empire.core.graph.intent_resonance_node",

@@ -7,6 +7,7 @@ cache invalidation, and the integration chain
 AgentRuntime -> AgentSession -> EffectApplier -> reload session.
 """
 
+import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -643,7 +644,11 @@ async def test_save_persists_full_turn_like_cli(
             seeded_user,
             MATCH_MESSAGE,
             save_policy="save",
-            source={"platform": "test-platform"},
+            source={
+                "platform": "test-platform",
+                "ip_address": "203.0.113.42",
+                "location": {"city": "杭州", "latitude": 30.274},
+            },
         )
 
     history = isolated_db.get_chat_history(seeded_user, limit=10, order="ASC")
@@ -655,7 +660,11 @@ async def test_save_persists_full_turn_like_cli(
         row = conn.execute(
             "SELECT env_context FROM chat_messages WHERE role = 'user'"
         ).fetchone()
-    assert "test-platform" in row["env_context"]
+    persisted_context = json.loads(row["env_context"])
+    assert persisted_context == {
+        "source": "test-platform",
+        "location": {"city": "杭州"},
+    }
 
     # memory pipeline ran against the persisted user message
     memory_pipeline.assert_called_once()

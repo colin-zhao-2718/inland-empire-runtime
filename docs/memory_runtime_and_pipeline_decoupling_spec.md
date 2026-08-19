@@ -5,7 +5,7 @@
 - Owners: runtime, persistence, memory, cognitive pipeline
 - Related decisions: ADR-0001, ADR-0002, ADR-0003, ADR-0005, ADR-0007,
   ADR-0009, ADR-0013; postmortem 0001
-- Implementation: Phase 0 completed 2026-08-18; Phases 1–5 pending
+- Implementation: Phases 0–1 completed 2026-08-19; Phases 2–5 pending
 
 ## 1. Summary
 
