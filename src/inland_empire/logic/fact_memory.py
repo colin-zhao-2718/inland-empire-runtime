@@ -1,5 +1,6 @@
 import logging
 import re
+import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Literal
@@ -16,15 +17,24 @@ logger = logging.getLogger(__name__)
 NORMAL_SUMMARY_TRIGGER_USER_TURNS = 3
 IDLE_FLUSH_THRESHOLD_HOURS = 24
 SUPPORTED_SLOT_KEYS = {"nickname", "occupation", "location"}
-SUPPORTED_ENTRY_TOPICS = {"preference", "life_context"}
+SUPPORTED_ENTRY_TOPICS = {"preference", "life_context", "interaction_preference"}
+SUPPORTED_CURRENT_STATE_TOPICS = {"emotional_state", "active_concern", "boundary"}
 SOURCE_EXPLICIT = "explicit_user_statement"
 SOURCE_INFERRED = "high_confidence_multi_turn_inference"
 
 
 class ExtractedMemory(BaseModel):
-    memory_class: Literal["slot", "entry"] | None = None
+    memory_class: Literal["slot", "entry", "current_state"] | None = None
     slot_key: Literal["nickname", "occupation", "location"] | None = None
-    topic: Literal["identity", "preference", "life_context"] | None = None
+    topic: Literal[
+        "identity",
+        "preference",
+        "life_context",
+        "interaction_preference",
+        "emotional_state",
+        "active_concern",
+        "boundary",
+    ] | None = None
     value_text: str
     detail_text: str = ""
     normalized_value: str = ""
@@ -34,6 +44,14 @@ class ExtractedMemory(BaseModel):
     ] = SOURCE_EXPLICIT
     confidence: float = Field(default=0.92, ge=0.0, le=1.0)
     evidence_message_ids: list[int] = Field(default_factory=list)
+    candidate_kind: Literal["memory", "correction", "boundary"] = "memory"
+    durability: Literal["transient", "provisional", "durable"] = "durable"
+    subject_type: Literal["user", "third_party", "quoted_content", "unknown"] = "user"
+    sensitivity: Literal["normal", "diagnosis_like", "credential", "secret"] = "normal"
+    generalization_risk: Literal["low", "medium", "high"] = "low"
+    proposed_action: Literal["add", "reaffirm", "supersede", "retract"] = "add"
+    scope: Literal["turn", "conversation", "day", "week"] | None = None
+    promotable_to_durable: bool = False
 
 
 class ExtractedMemoryBatch(BaseModel):
@@ -123,11 +141,13 @@ def _extract_memory_candidates_or_raise(
         slot_key = str(item.get("slot_key") or "").strip()
         topic = str(item.get("topic") or "").strip()
         memory_class = str(item.get("memory_class") or "").strip()
-        if memory_class not in {"slot", "entry"}:
+        if memory_class not in {"slot", "entry", "current_state"}:
             if slot_key in SUPPORTED_SLOT_KEYS:
                 memory_class = "slot"
             elif topic in SUPPORTED_ENTRY_TOPICS:
                 memory_class = "entry"
+            elif topic in SUPPORTED_CURRENT_STATE_TOPICS:
+                memory_class = "current_state"
             else:
                 continue
 
@@ -153,8 +173,16 @@ def _extract_memory_candidates_or_raise(
             if not normalized_value:
                 normalized_value = _normalize_slot_value(slot_key, value_text)
             detail_text = ""
-        else:
+        elif memory_class == "entry":
             if topic not in SUPPORTED_ENTRY_TOPICS:
+                continue
+            slot_key = ""
+            normalized_value = str(item.get("normalized_value") or "").strip()
+            if not normalized_value:
+                normalized_value = _normalize_entry_value(topic, value_text)
+            detail_text = str(item.get("detail_text") or "").strip()
+        else:
+            if topic not in SUPPORTED_CURRENT_STATE_TOPICS:
                 continue
             slot_key = ""
             normalized_value = str(item.get("normalized_value") or "").strip()
@@ -177,6 +205,22 @@ def _extract_memory_candidates_or_raise(
                     message_id: message_by_id[message_id][:240]
                     for message_id in evidence_message_ids
                 },
+                "candidate_kind": str(item.get("candidate_kind") or "memory"),
+                "durability": (
+                    "transient"
+                    if memory_class == "current_state"
+                    else str(item.get("durability") or "durable")
+                ),
+                "subject_type": str(item.get("subject_type") or "user"),
+                "sensitivity": str(item.get("sensitivity") or "normal"),
+                "generalization_risk": str(
+                    item.get("generalization_risk") or "low"
+                ),
+                "proposed_action": str(item.get("proposed_action") or "add"),
+                "scope": str(item.get("scope") or "day"),
+                "promotable_to_durable": bool(
+                    item.get("promotable_to_durable", False)
+                ),
             }
         )
 
@@ -239,6 +283,8 @@ class MemoryPipelineOutcome:
     ok: bool
     error_code: str | None = None
     error_type: str | None = None
+    duration_ms: float = 0.0
+    candidate_counts: dict[str, int] | None = None
 
 
 def run_post_persist_memory_pipeline(
@@ -249,6 +295,7 @@ def run_post_persist_memory_pipeline(
     Returns a `MemoryPipelineOutcome`; degradation is logged with a stable
     machine code (`MEMORY_PIPELINE_FAILED`) and never raises to the caller.
     """
+    started = time.monotonic()
     try:
         now = datetime.now(timezone.utc)
         checkpoint_state = database.upsert_memory_checkpoint_for_user_turn(
@@ -284,12 +331,16 @@ def run_post_persist_memory_pipeline(
         candidates = _extract_memory_candidates_or_raise(
             unsummarized_messages, mode=mode
         )
-        database.merge_user_memory_candidates(
+        staged = database.stage_memory_candidates(
             user_id=user_id,
             candidates=candidates,
             now=now,
             mode=mode,
         )
+        candidate_counts: dict[str, int] = {}
+        for outcome in staged:
+            status = str(outcome.get("status") or "unknown")
+            candidate_counts[status] = candidate_counts.get(status, 0) + 1
 
         last_message_id = max(int(message["id"]) for message in unsummarized_messages)
         database.mark_memory_window_summarized(
@@ -298,7 +349,11 @@ def run_post_persist_memory_pipeline(
             now=now,
             mode=mode,
         )
-        return MemoryPipelineOutcome(ok=True)
+        return MemoryPipelineOutcome(
+            ok=True,
+            duration_ms=round((time.monotonic() - started) * 1000, 2),
+            candidate_counts=candidate_counts,
+        )
     except Exception as exc:
         logger.warning(
             "memory pipeline degraded code=%s user_id=%s message_id=%s error=%s",
@@ -312,4 +367,5 @@ def run_post_persist_memory_pipeline(
             ok=False,
             error_code=MEMORY_PIPELINE_FAILED,
             error_type=type(exc).__name__,
+            duration_ms=round((time.monotonic() - started) * 1000, 2),
         )

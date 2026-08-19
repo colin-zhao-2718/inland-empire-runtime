@@ -91,6 +91,7 @@ class MemoryContextSnapshot:
     recalled_episodes: tuple[Mapping[str, Any], ...] = ()
     profile_slots: tuple[Mapping[str, Any], ...] = ()
     memory_entries: tuple[Mapping[str, Any], ...] = ()
+    current_state: tuple[Mapping[str, Any], ...] = ()
     thought_context: tuple[Mapping[str, Any], ...] = ()
     pending_events: tuple[Mapping[str, Any], ...] = ()
     skill_stats: Mapping[str, Any] = field(default_factory=lambda: MappingProxyType({}))
@@ -110,6 +111,7 @@ class MemoryContextSnapshot:
             "mode": "chat",
             "profile_slots": [thaw_mapping(item) for item in self.profile_slots],
             "memory_entries": [thaw_mapping(item) for item in self.memory_entries],
+            "current_state": [thaw_mapping(item) for item in self.current_state],
             "recalled_episodes": [
                 thaw_mapping(item) for item in self.recalled_episodes
             ],

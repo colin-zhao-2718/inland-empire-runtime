@@ -45,6 +45,11 @@ def format_compact_memory_context(user_memory_context: dict | None) -> str:
             seen.add(line)
             lines.append(line)
 
+    for state in (user_memory_context.get("current_state") or [])[:3]:
+        value = str(state.get("value_text") or "").strip()
+        if value:
+            lines.append(f"- [Current/temporary context] {value}")
+
     for episode in (user_memory_context.get("recalled_episodes") or [])[:2]:
         messages = episode.get("messages") or []
         excerpt = " | ".join(

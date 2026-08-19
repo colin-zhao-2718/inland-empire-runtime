@@ -353,7 +353,7 @@ def test_extraction_failure_does_not_advance_checkpoint_or_idle_flush_marker(mon
     ]
 
 
-def test_normal_summarize_can_create_inferred_entry_after_repeated_turns(monkeypatch):
+def test_normal_summarize_stages_inferred_entry_after_repeated_turns(monkeypatch):
     db_path = _make_db_path("mem_entry_inferred")
     database.set_db_path(str(db_path))
     database.init_db()
@@ -401,11 +401,11 @@ def test_normal_summarize_can_create_inferred_entry_after_repeated_turns(monkeyp
     run_post_persist_memory_pipeline(user_id=user_id, user_message_id=second_user_message_id)
     run_post_persist_memory_pipeline(user_id=user_id, user_message_id=third_user_message_id)
 
-    current_entries = database.list_current_entry_memories(user_id)
-
-    assert len(current_entries) == 1
-    assert current_entries[0]["value_text"] == "Prefers concise answers"
-    assert current_entries[0]["source_type"] == "high_confidence_multi_turn_inference"
+    assert database.list_current_entry_memories(user_id) == []
+    pending = database.list_memory_candidates(user_id)
+    assert len(pending) == 1
+    assert pending[0]["payload"]["value_text"] == "Prefers concise answers"
+    assert pending[0]["policy_reason"] == "inference_requires_review"
 
 
 def test_explicit_statement_upgrades_inferred_current_entry():

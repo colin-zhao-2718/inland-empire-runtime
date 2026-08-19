@@ -21,6 +21,11 @@ results.
 - Conversation search uses the derived SQLite `chat_messages_fts` index. Saved
   messages remain canonical; hydrate search hits from runtime truth. Rebuilds
   are explicit via bootstrap or `scripts/rebuild_conversation_fts.py`.
+- Normal semantic-memory extraction must stage through `memory_candidates` and
+  the typed write policy. Do not call the low-level canonical merge primitive
+  from adapters or cognitive nodes. Pending/rejected candidates never enter
+  snapshots. Temporary relational state belongs in `current_relational_state`
+  with a TTL, not in durable profile memory.
 - Runtime data under `data/database/` is local, generated, and not tracked.
 - Source seed data under `data/source_data/` is tracked and canonical input.
 - Bootstrap and embedding rebuilds must stay explicit and must not run on app

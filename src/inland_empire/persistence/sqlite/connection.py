@@ -366,6 +366,94 @@ def init_db():
 
     cursor.execute(
         """
+        CREATE TABLE IF NOT EXISTS memory_candidates (
+            candidate_id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            candidate_kind TEXT NOT NULL DEFAULT 'memory',
+            payload_json TEXT NOT NULL,
+            durability TEXT NOT NULL CHECK (
+                durability IN ('transient', 'provisional', 'durable')
+            ),
+            subject_type TEXT NOT NULL CHECK (
+                subject_type IN ('user', 'third_party', 'quoted_content', 'unknown')
+            ),
+            sensitivity TEXT NOT NULL DEFAULT 'normal',
+            generalization_risk TEXT NOT NULL CHECK (
+                generalization_risk IN ('low', 'medium', 'high')
+            ),
+            proposed_action TEXT NOT NULL,
+            status TEXT NOT NULL CHECK (
+                status IN ('pending_review', 'committed', 'rejected', 'discarded_by_policy', 'failed')
+            ),
+            policy_reason TEXT NOT NULL DEFAULT '',
+            decision_actor TEXT,
+            decided_at DATETIME,
+            committed_memory_id TEXT,
+            extraction_mode TEXT NOT NULL DEFAULT '',
+            provider_fingerprint_json TEXT NOT NULL DEFAULT '{}',
+            created_at DATETIME NOT NULL,
+            updated_at DATETIME NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        )
+        """
+    )
+    cursor.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_memory_candidates_user_status
+        ON memory_candidates(user_id, status, created_at)
+        """
+    )
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS memory_audit_log (
+            audit_id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            candidate_id TEXT,
+            memory_id TEXT,
+            action TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            reason TEXT NOT NULL DEFAULT '',
+            details_json TEXT NOT NULL DEFAULT '{}',
+            created_at DATETIME NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        )
+        """
+    )
+    cursor.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_memory_audit_user_created
+        ON memory_audit_log(user_id, created_at)
+        """
+    )
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS current_relational_state (
+            state_id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            state_type TEXT NOT NULL,
+            value_text TEXT NOT NULL,
+            scope TEXT NOT NULL CHECK (scope IN ('turn', 'conversation', 'day', 'week')),
+            confidence REAL NOT NULL,
+            evidence_message_ids_json TEXT NOT NULL DEFAULT '[]',
+            promotable_to_durable INTEGER NOT NULL DEFAULT 0 CHECK (promotable_to_durable IN (0, 1)),
+            observed_at DATETIME NOT NULL,
+            valid_until DATETIME NOT NULL,
+            cleared_at DATETIME,
+            created_at DATETIME NOT NULL,
+            updated_at DATETIME NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        )
+        """
+    )
+    cursor.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_current_relational_state_active
+        ON current_relational_state(user_id, valid_until, cleared_at)
+        """
+    )
+
+    cursor.execute(
+        """
         CREATE TABLE IF NOT EXISTS runtime_metadata (
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL,

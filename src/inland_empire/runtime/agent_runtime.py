@@ -189,6 +189,12 @@ class AgentRuntime:
                 assistant_msg_id,
                 source=env_context,
             )
+            result.turn_trace.setdefault("memory", {})["maintenance"] = {
+                "ok": outcome.ok,
+                "duration_ms": outcome.duration_ms,
+                "candidate_counts": outcome.candidate_counts or {},
+                "error_code": outcome.error_code,
+            }
             if not outcome.ok:
                 logger.warning(
                     "Memory pipeline degraded for user_id=%s message_id=%s "

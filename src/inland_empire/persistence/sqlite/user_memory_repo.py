@@ -188,7 +188,7 @@ def _merge_user_memory_candidate(
     now: datetime,
     now_text: str,
     mode: str,
-) -> None:
+) -> str | None:
     candidate_memory_class = str(candidate.get("memory_class") or "").strip()
     slot_key = str(candidate.get("slot_key") or "").strip()
     topic = str(candidate.get("topic") or "").strip()
@@ -197,7 +197,7 @@ def _merge_user_memory_candidate(
 
     value_text = str(candidate.get("value_text") or "").strip()
     if not value_text:
-        return
+        return None
 
     normalized_value = str(candidate.get("normalized_value") or "").strip()
     if not normalized_value:
@@ -210,15 +210,33 @@ def _merge_user_memory_candidate(
     ]
     evidence_excerpt_by_id = candidate.get("evidence_excerpt_by_id") or {}
     is_inferred = source_type == SOURCE_INFERRED
+    correction_target_id: str | None = None
+    if str(candidate.get("candidate_kind") or "") == "correction":
+        proposed_target = str(candidate.get("target_memory_id") or "")
+        if proposed_target:
+            target = cursor.execute(
+                """
+                SELECT memory_id, memory_class FROM user_memories
+                WHERE user_id = ? AND memory_id = ? AND status = ?
+                """,
+                (user_id, proposed_target, STATUS_CURRENT),
+            ).fetchone()
+            if (
+                target is not None
+                and str(target["memory_class"]) == candidate_memory_class
+            ):
+                correction_target_id = str(target["memory_id"])
+            else:
+                return None
 
     if mode == "idle_flush" and is_inferred:
-        return
+        return None
     if (
         candidate_memory_class == "entry"
         and is_inferred
         and len(set(evidence_message_ids)) < 2
     ):
-        return
+        return None
 
     if candidate_memory_class == "slot":
         if slot_key not in {"nickname", "occupation", "location"}:
@@ -237,7 +255,7 @@ def _merge_user_memory_candidate(
             (user_id, STATUS_CURRENT, slot_key),
         )
     else:
-        if topic not in {"preference", "life_context"}:
+        if topic not in {"preference", "life_context", "interaction_preference"}:
             return
         slot_key = ""
         detail_text = str(candidate.get("detail_text") or "").strip()
@@ -312,7 +330,10 @@ def _merge_user_memory_candidate(
         new_memory_id = f"mem_{uuid.uuid4()}"
         freshness_state = _freshness_from_reaffirmed(now, now)
 
-        if current and candidate_memory_class == "slot":
+        superseded_memory_id = correction_target_id
+        if superseded_memory_id is None and current and candidate_memory_class == "slot":
+            superseded_memory_id = str(current["memory_id"])
+        if superseded_memory_id:
             cursor.execute(
                 """
                 UPDATE user_memories
@@ -330,7 +351,7 @@ def _merge_user_memory_candidate(
                     now_text,
                     new_memory_id,
                     now_text,
-                    current["memory_id"],
+                    superseded_memory_id,
                 ),
             )
 
@@ -386,6 +407,7 @@ def _merge_user_memory_candidate(
         evidence_excerpt_by_id=evidence_excerpt_by_id,
         now_text=now_text,
     )
+    return str(target_memory_id)
 
 
 def merge_user_memory_candidates(

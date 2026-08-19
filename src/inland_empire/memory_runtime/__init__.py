@@ -6,12 +6,14 @@ from inland_empire.memory_runtime.contracts import (
     RecallTraceItem,
     SituationContext,
 )
+from inland_empire.memory_runtime.controls import MemoryControlService
 from inland_empire.memory_runtime.runtime import DefaultMemoryRuntime, MemoryRuntime
 from inland_empire.memory_runtime.source_policy import SourceContextPolicy
 
 __all__ = [
     "DefaultMemoryRuntime",
     "MemoryContextSnapshot",
+    "MemoryControlService",
     "MemoryRuntime",
     "RecallTrace",
     "RecallTraceItem",

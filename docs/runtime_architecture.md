@@ -23,6 +23,9 @@ Core runtime tables include:
 - `user_memories`
 - `user_memory_evidence`
 - `user_memory_checkpoints`
+- `memory_candidates`
+- `memory_audit_log`
+- `current_relational_state`
 - `runtime_metadata`
 
 `chat_messages_fts` is a derived external-content FTS5 index over canonical
@@ -184,6 +187,14 @@ immutable pre-turn snapshot. Investigative turns may instead call the registered
 `conversation_recall` tool; those results are separately fenced as historical,
 untrusted context and traced under `turn_trace.memory.dynamic_recalls` without
 mutating the snapshot.
+
+Post-persist extraction writes through governed candidates. Explicit supported
+facts commit, inferred/provisional claims wait for review, high-risk or wrongly
+attributed claims are discarded, and transient claims enter TTL-scoped
+`current_relational_state`. `MemoryControlService` owns user inspection,
+approval, rejection, correction, retraction, forgetting, and current-state
+clearing. Canonical memory and evidence remain inspectable even when unsafe
+prompt-like text is redacted from the model-visible snapshot projection.
 
 ## Skill Stats Snapshot
 
