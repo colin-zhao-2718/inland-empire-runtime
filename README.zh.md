@@ -312,6 +312,7 @@ docs/                 # 产品方向、运行时架构、ADR、postmortem、
 
 ```bash
 scripts/verify_all.sh                             # 一次跑全部本地门（镜像 CI）
+.venv/bin/python scripts/run_memory_maintenance.py # 处理持久化记忆任务
 .venv/bin/pytest tests -q                         # 完整套件
 .venv/bin/pytest tests/test_agent.py -q           # agent 接口测试
 .venv/bin/ruff check src tests                    # lint（配置在 pyproject.toml）

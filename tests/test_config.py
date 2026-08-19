@@ -10,6 +10,10 @@ GETTERS = [
     config.llm_http_timeout_seconds,
     config.llm_operation_timeout_seconds,
     config.planner_timeout_seconds,
+    config.memory_maintenance_timeout_seconds,
+    config.memory_maintenance_lease_seconds,
+    config.memory_maintenance_max_attempts,
+    config.memory_maintenance_retry_base_seconds,
     config.web_search_provider,
     config.openrouter_web_engine,
     config.dynamic_lore_rag_enabled,
@@ -31,6 +35,10 @@ CONFIG_OWNED_VARS = [
     "LLM_HTTP_TIMEOUT_SECONDS",
     "LLM_OPERATION_TIMEOUT_SECONDS",
     "PLANNER_TIMEOUT_SECONDS",
+    "MEMORY_MAINTENANCE_TIMEOUT_SECONDS",
+    "MEMORY_MAINTENANCE_LEASE_SECONDS",
+    "MEMORY_MAINTENANCE_MAX_ATTEMPTS",
+    "MEMORY_MAINTENANCE_RETRY_BASE_SECONDS",
     "WEB_SEARCH_PROVIDER",
     "OPENROUTER_WEB_ENGINE",
     "ENABLE_DYNAMIC_LORE_RAG",
@@ -68,6 +76,10 @@ def test_defaults(monkeypatch):
     assert config.llm_http_timeout_seconds() == 20.0
     assert config.llm_operation_timeout_seconds() == 25.0
     assert config.planner_timeout_seconds() == 30.0
+    assert config.memory_maintenance_timeout_seconds() == 30.0
+    assert config.memory_maintenance_lease_seconds() == 60.0
+    assert config.memory_maintenance_max_attempts() == 3
+    assert config.memory_maintenance_retry_base_seconds() == 5.0
     assert config.web_search_provider() == "openrouter"
     assert config.openrouter_web_engine() == "exa"
     assert config.dynamic_lore_rag_enabled() is False

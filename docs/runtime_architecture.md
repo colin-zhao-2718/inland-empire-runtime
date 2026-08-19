@@ -26,6 +26,7 @@ Core runtime tables include:
 - `memory_candidates`
 - `memory_audit_log`
 - `current_relational_state`
+- `memory_maintenance_jobs`
 - `runtime_metadata`
 
 `chat_messages_fts` is a derived external-content FTS5 index over canonical
@@ -195,6 +196,14 @@ attributed claims are discarded, and transient claims enter TTL-scoped
 approval, rejection, correction, retraction, forgetting, and current-state
 clearing. Canonical memory and evidence remain inspectable even when unsafe
 prompt-like text is redacted from the model-visible snapshot projection.
+
+Saved turns commit the user message, assistant message, and one idempotent
+`memory_maintenance_jobs` row atomically. The visible response path does not run
+memory extraction. `scripts/run_memory_maintenance.py` claims leased jobs,
+preserves per-persona message order, retries with bounded exponential backoff,
+recovers expired leases after restart, and dead-letters exhausted jobs. LLM
+operation timeouts plus the worker budget bound provider work. CLI status and
+runtime readiness expose queue health.
 
 ## Skill Stats Snapshot
 

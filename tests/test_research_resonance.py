@@ -666,9 +666,14 @@ async def test_save_persists_full_turn_like_cli(
         "location": {"city": "杭州"},
     }
 
-    # memory pipeline ran against the persisted user message
-    memory_pipeline.assert_called_once()
-    assert memory_pipeline.call_args.args[1] == history[0]["id"]
+    # Visible save path only durably enqueues maintenance; extraction is run by
+    # the external worker and cannot delay this response.
+    memory_pipeline.assert_not_called()
+    with get_db() as conn:
+        job = conn.execute(
+            "SELECT status, user_message_id FROM memory_maintenance_jobs"
+        ).fetchone()
+    assert dict(job) == {"status": "pending", "user_message_id": history[0]["id"]}
 
 
 # ---------------------------------------------------------------------------

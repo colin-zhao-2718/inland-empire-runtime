@@ -336,6 +336,7 @@ docs/                 # product direction, runtime architecture, ADRs, postmorte
 
 ```bash
 scripts/verify_all.sh                             # all local gates at once (mirrors CI)
+.venv/bin/python scripts/run_memory_maintenance.py # drain durable memory jobs
 .venv/bin/pytest tests -q                         # full suite
 .venv/bin/pytest tests/test_agent.py -q           # agent interface tests
 .venv/bin/ruff check src tests                    # lint (config in pyproject.toml)

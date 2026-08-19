@@ -92,6 +92,22 @@ def planner_timeout_seconds() -> float:
     return _env_float("PLANNER_TIMEOUT_SECONDS", 30.0)
 
 
+def memory_maintenance_timeout_seconds() -> float:
+    return _env_float("MEMORY_MAINTENANCE_TIMEOUT_SECONDS", 30.0)
+
+
+def memory_maintenance_lease_seconds() -> float:
+    return _env_float("MEMORY_MAINTENANCE_LEASE_SECONDS", 60.0)
+
+
+def memory_maintenance_max_attempts() -> int:
+    return _env_int("MEMORY_MAINTENANCE_MAX_ATTEMPTS", 3)
+
+
+def memory_maintenance_retry_base_seconds() -> float:
+    return _env_float("MEMORY_MAINTENANCE_RETRY_BASE_SECONDS", 5.0)
+
+
 # ---------------------------------------------------------------------------
 # Web search
 # ---------------------------------------------------------------------------
@@ -207,6 +223,10 @@ _GETTERS: tuple = (
     llm_http_timeout_seconds,
     llm_operation_timeout_seconds,
     planner_timeout_seconds,
+    memory_maintenance_timeout_seconds,
+    memory_maintenance_lease_seconds,
+    memory_maintenance_max_attempts,
+    memory_maintenance_retry_base_seconds,
     web_search_provider,
     openrouter_web_engine,
     dynamic_lore_rag_enabled,
@@ -252,6 +272,34 @@ ENV_CATALOG: dict[str, dict] = {
         "default": 30,
         "description": "Timeout (seconds) for the ReWOO planner's structured plan generation.",
         "getter": "planner_timeout_seconds",
+    },
+    "MEMORY_MAINTENANCE_TIMEOUT_SECONDS": {
+        "name": "MEMORY_MAINTENANCE_TIMEOUT_SECONDS",
+        "type": "float",
+        "default": 30,
+        "description": "Hard worker budget for one memory-maintenance job.",
+        "getter": "memory_maintenance_timeout_seconds",
+    },
+    "MEMORY_MAINTENANCE_LEASE_SECONDS": {
+        "name": "MEMORY_MAINTENANCE_LEASE_SECONDS",
+        "type": "float",
+        "default": 60,
+        "description": "SQLite worker lease duration before restart recovery.",
+        "getter": "memory_maintenance_lease_seconds",
+    },
+    "MEMORY_MAINTENANCE_MAX_ATTEMPTS": {
+        "name": "MEMORY_MAINTENANCE_MAX_ATTEMPTS",
+        "type": "int",
+        "default": 3,
+        "description": "Maximum durable attempts before a maintenance job is dead.",
+        "getter": "memory_maintenance_max_attempts",
+    },
+    "MEMORY_MAINTENANCE_RETRY_BASE_SECONDS": {
+        "name": "MEMORY_MAINTENANCE_RETRY_BASE_SECONDS",
+        "type": "float",
+        "default": 5,
+        "description": "Base delay for exponential maintenance retry backoff.",
+        "getter": "memory_maintenance_retry_base_seconds",
     },
     "WEB_SEARCH_PROVIDER": {
         "name": "WEB_SEARCH_PROVIDER",

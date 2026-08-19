@@ -451,6 +451,47 @@ def init_db():
         ON current_relational_state(user_id, valid_until, cleared_at)
         """
     )
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS memory_maintenance_jobs (
+            job_id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            user_message_id INTEGER NOT NULL UNIQUE,
+            assistant_message_id INTEGER,
+            source_json TEXT NOT NULL DEFAULT '{}',
+            status TEXT NOT NULL CHECK (
+                status IN ('pending', 'running', 'retry_wait', 'succeeded', 'dead')
+            ),
+            attempt_count INTEGER NOT NULL DEFAULT 0,
+            max_attempts INTEGER NOT NULL DEFAULT 3,
+            available_at DATETIME NOT NULL,
+            lease_owner TEXT,
+            lease_expires_at DATETIME,
+            last_error_code TEXT,
+            last_error_type TEXT,
+            result_json TEXT NOT NULL DEFAULT '{}',
+            created_at DATETIME NOT NULL,
+            started_at DATETIME,
+            completed_at DATETIME,
+            updated_at DATETIME NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+            FOREIGN KEY (user_message_id) REFERENCES chat_messages (id) ON DELETE CASCADE,
+            FOREIGN KEY (assistant_message_id) REFERENCES chat_messages (id) ON DELETE SET NULL
+        )
+        """
+    )
+    cursor.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_memory_maintenance_jobs_ready
+        ON memory_maintenance_jobs(status, available_at, created_at)
+        """
+    )
+    cursor.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_memory_maintenance_jobs_user_order
+        ON memory_maintenance_jobs(user_id, created_at, status)
+        """
+    )
 
     cursor.execute(
         """

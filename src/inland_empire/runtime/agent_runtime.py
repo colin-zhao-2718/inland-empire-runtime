@@ -24,6 +24,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Any, Literal
 
+from inland_empire import config
 from inland_empire.agent import AgentSession, ObservationResult
 from inland_empire.logic.response_mode import analyze_response_mode
 from inland_empire.managers.agent_manager import SessionNotFoundError
@@ -153,16 +154,16 @@ class AgentRuntime:
         source_meta = dict(source or {})
         source_meta.setdefault("source", source_meta.pop("platform", "runtime"))
         env_context = source_meta
-        user_msg_id = database.save_message(
-            canonical_id, "user", content, env_context=env_context
-        )
-        assistant_msg_id = database.save_message(
+        durable_turn = database.save_turn_with_memory_job(
             canonical_id,
-            "assistant",
+            content,
             result.response,
-            result.monologues,
+            assistant_monologues=result.monologues,
             env_context=env_context,
+            max_attempts=config.memory_maintenance_max_attempts(),
         )
+        user_msg_id = int(durable_turn["user_message_id"])
+        assistant_msg_id = int(durable_turn["assistant_message_id"])
 
         # Single-writer rule: the snapshot may sync definitions/narrative but
         # never overwrites existing progress/state (handled inside the store).

@@ -36,6 +36,7 @@ def check_runtime_readiness(
 
     game_thought_count = _game_seeded_thought_count(db_path)
     conversation_fts = _conversation_fts_summary(db_path)
+    memory_maintenance = _memory_maintenance_summary(db_path)
     if game_thought_count <= 0:
         issues.append(
             _issue(
@@ -51,6 +52,15 @@ def check_runtime_readiness(
                 f"conversation_fts_{conversation_fts['status']}",
                 conversation_fts["message"],
                 BOOTSTRAP_COMMAND,
+            )
+        )
+
+    if memory_maintenance["status"] != "ready":
+        warnings.append(
+            _issue(
+                f"memory_maintenance_{memory_maintenance['status']}",
+                "Memory maintenance has dead, stale, or unreadable durable jobs.",
+                ".venv/bin/python scripts/run_memory_maintenance.py",
             )
         )
 
@@ -127,6 +137,7 @@ def check_runtime_readiness(
         "sqlite": {
             "game_seeded_thought_definitions": game_thought_count,
             "conversation_fts": conversation_fts,
+            "memory_maintenance": memory_maintenance,
         },
         "chroma": {
             REFERENCE_COLLECTION_NAME: reference_summary,
@@ -207,6 +218,23 @@ def _conversation_fts_summary(db_path: Path) -> dict[str, Any]:
             "short_cjk_fallback": "canonical_like",
             "fingerprint": None,
             "message": "Conversation FTS readiness could not be read.",
+        }
+
+
+def _memory_maintenance_summary(db_path: Path) -> dict[str, Any]:
+    try:
+        return runtime_store.memory_maintenance_health(db_path=db_path)
+    except Exception as exc:
+        logger.warning(
+            "memory maintenance readiness probe degraded code=%s error=%s",
+            RUNTIME_DATA_UNREADABLE,
+            exc,
+        )
+        return {
+            "status": "unavailable",
+            "counts": {},
+            "oldest_pending_at": None,
+            "stale_running": 0,
         }
 
 

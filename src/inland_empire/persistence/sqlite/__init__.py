@@ -28,6 +28,14 @@ from .memory_governance_repo import (
     retract_user_memory,
     stage_memory_candidates,
 )
+from .memory_job_repo import (
+    claim_memory_maintenance_job,
+    complete_memory_maintenance_job,
+    enqueue_memory_maintenance_job,
+    fail_memory_maintenance_job,
+    memory_maintenance_health,
+    save_turn_with_memory_job,
+)
 from .profile_repo import (
     get_user_profile,
     update_user_profile,
@@ -80,6 +88,8 @@ __all__ = [
     "advance_thought_research",
     "clear_chat_history",
     "clear_relational_state",
+    "claim_memory_maintenance_job",
+    "complete_memory_maintenance_job",
     "correct_user_memory",
     "conversation_fts_status",
     "create_user",
@@ -89,6 +99,8 @@ __all__ = [
     "delete_all_user_memory_data",
     "delete_user_memory",
     "find_game_seeded_thought_definition",
+    "enqueue_memory_maintenance_job",
+    "fail_memory_maintenance_job",
     "get_chat_history",
     "get_conversation_window",
     "get_db",
@@ -117,6 +129,8 @@ __all__ = [
     "list_user_runtime_thought_payloads",
     "list_user_skill_stats",
     "mark_memory_window_summarized",
+    "memory_maintenance_health",
+    "save_turn_with_memory_job",
     "merge_user_memory_candidates",
     "merge_user_memory_slot_candidates",
     "remove_thought",

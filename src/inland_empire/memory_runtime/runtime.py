@@ -8,6 +8,7 @@ from collections.abc import Mapping
 from datetime import datetime
 from typing import Any, Protocol
 
+from inland_empire import config
 from inland_empire.logic.fact_memory import MemoryPipelineOutcome
 from inland_empire.logic.user_memory_context import build_user_memory_context
 from inland_empire.memory_runtime.contracts import (
@@ -238,7 +239,14 @@ class DefaultMemoryRuntime:
         *,
         source: Mapping[str, Any],
     ) -> MemoryPipelineOutcome:
-        del assistant_message_id, source
-        from inland_empire.logic.fact_memory import run_post_persist_memory_pipeline
-
-        return run_post_persist_memory_pipeline(persona_id, user_message_id)
+        queued = database.enqueue_memory_maintenance_job(
+            persona_id,
+            user_message_id,
+            assistant_message_id,
+            source=dict(source),
+            max_attempts=config.memory_maintenance_max_attempts(),
+        )
+        return MemoryPipelineOutcome(
+            ok=True,
+            candidate_counts={"queued": int(queued["status"] in {"pending", "retry_wait"})},
+        )

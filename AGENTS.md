@@ -26,6 +26,10 @@ results.
   from adapters or cognitive nodes. Pending/rejected candidates never enter
   snapshots. Temporary relational state belongs in `current_relational_state`
   with a TTL, not in durable profile memory.
+- Saved turns atomically enqueue `memory_maintenance_jobs`; adapters must never
+  run post-persist extraction inline. Drain jobs through
+  `scripts/run_memory_maintenance.py`. Preserve lease recovery, per-persona
+  ordering, bounded retries, and dead-letter visibility.
 - Runtime data under `data/database/` is local, generated, and not tracked.
 - Source seed data under `data/source_data/` is tracked and canonical input.
 - Bootstrap and embedding rebuilds must stay explicit and must not run on app

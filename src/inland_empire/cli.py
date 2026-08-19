@@ -364,6 +364,14 @@ async def cmd_status(args: argparse.Namespace) -> None:
         state = t.state.value if hasattr(t.state, "value") else str(t.state)
         print(f"  [{state.upper()}] {t.name} ({t.progress}/{t.required_progress})")
     print(f"Memory vectors: {agent.memory_store.count()}")
+    maintenance = database.memory_maintenance_health()
+    print(
+        "Memory maintenance: "
+        f"{maintenance['status']} "
+        f"pending={maintenance['counts'].get('pending', 0)} "
+        f"retry={maintenance['counts'].get('retry_wait', 0)} "
+        f"dead={maintenance['counts'].get('dead', 0)}"
+    )
 
 
 async def cmd_thoughts(args: argparse.Namespace) -> None:
