@@ -18,6 +18,9 @@ results.
   layer, no dynamic `__getattr__` forwarding; see
   `tests/test_persistence_boundary.py`).
 - Chroma is the vector layer under `data/database/chroma/`.
+- Conversation search uses the derived SQLite `chat_messages_fts` index. Saved
+  messages remain canonical; hydrate search hits from runtime truth. Rebuilds
+  are explicit via bootstrap or `scripts/rebuild_conversation_fts.py`.
 - Runtime data under `data/database/` is local, generated, and not tracked.
 - Source seed data under `data/source_data/` is tracked and canonical input.
 - Bootstrap and embedding rebuilds must stay explicit and must not run on app

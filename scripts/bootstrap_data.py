@@ -171,6 +171,12 @@ def main() -> None:
 
     print("[bootstrap] initialize empty schema/collections")
     init_empty_structures(data_dir)
+    print("[bootstrap] rebuild conversation FTS index")
+    fts_status = database.rebuild_conversation_fts()
+    print(
+        "[bootstrap] conversation FTS "
+        f"status={fts_status['status']} tokenizer={fts_status['tokenizer']}"
+    )
 
     if not args.skip_thoughts:
         print("[bootstrap] reseed thought_definitions + thought_reference_corpus")

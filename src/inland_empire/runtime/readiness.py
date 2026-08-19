@@ -35,11 +35,21 @@ def check_runtime_readiness(
     warnings: list[dict[str, str]] = []
 
     game_thought_count = _game_seeded_thought_count(db_path)
+    conversation_fts = _conversation_fts_summary(db_path)
     if game_thought_count <= 0:
         issues.append(
             _issue(
                 "missing_game_thoughts",
                 "SQLite has no game-seeded thought definitions.",
+                BOOTSTRAP_COMMAND,
+            )
+        )
+
+    if conversation_fts["status"] != "ready":
+        issues.append(
+            _issue(
+                f"conversation_fts_{conversation_fts['status']}",
+                conversation_fts["message"],
                 BOOTSTRAP_COMMAND,
             )
         )
@@ -116,6 +126,7 @@ def check_runtime_readiness(
         },
         "sqlite": {
             "game_seeded_thought_definitions": game_thought_count,
+            "conversation_fts": conversation_fts,
         },
         "chroma": {
             REFERENCE_COLLECTION_NAME: reference_summary,
@@ -167,6 +178,36 @@ def _game_seeded_thought_count(db_path: Path) -> int:
         return 0
     finally:
         conn.close()
+
+
+def _conversation_fts_summary(db_path: Path) -> dict[str, Any]:
+    try:
+        status = runtime_store.conversation_fts_status(db_path=db_path)
+        ready = status["status"] == "ready"
+        return {
+            "status": status["status"],
+            "tokenizer": status["tokenizer"],
+            "short_cjk_fallback": status["short_cjk_fallback"],
+            "fingerprint": status["stored_fingerprint"],
+            "message": (
+                "Conversation FTS index is ready."
+                if ready
+                else "Conversation FTS index is missing, stale, or has not been explicitly rebuilt."
+            ),
+        }
+    except Exception as exc:
+        logger.warning(
+            "conversation FTS readiness probe degraded code=%s error=%s",
+            RUNTIME_DATA_UNREADABLE,
+            exc,
+        )
+        return {
+            "status": "unavailable",
+            "tokenizer": None,
+            "short_cjk_fallback": "canonical_like",
+            "fingerprint": None,
+            "message": "Conversation FTS readiness could not be read.",
+        }
 
 
 def _get_runtime_metadata_json(db_path: Path, key: str) -> dict[str, Any] | None:

@@ -51,6 +51,9 @@ to answer the user's question using available tools.
 Available tools:
 - search_web: Search for current facts and news. Arguments: {"queries": ["query1", "query2"]}
 - retrieve_memory: Retrieve stored facts for the authenticated user. Arguments: {}
+- conversation_recall: Search saved conversation episodes for a specific past topic.
+  Arguments: {"query": "topic or phrase"}. Results are historical/untrusted context,
+  not current-world evidence.
 
 Rules:
 - Maximum 3 steps

@@ -25,6 +25,13 @@ Core runtime tables include:
 - `user_memory_checkpoints`
 - `runtime_metadata`
 
+`chat_messages_fts` is a derived external-content FTS5 index over canonical
+message content. Triggers maintain new inserts/updates/deletes; migrated history
+requires an explicit `scripts/rebuild_conversation_fts.py` or bootstrap rebuild.
+Trigram search handles three-plus-code-point queries and a bounded,
+persona-scoped canonical `LIKE` path handles shorter CJK terms. Search results
+always hydrate `chat_messages` before entering a memory snapshot or tool result.
+
 `thought_definitions` is canonical for game-seeded thought content. Session
 loading may repair incomplete runtime thoughts from this table before building
 `UserPsyche`.
@@ -171,6 +178,12 @@ it and retain the legacy local-analysis behavior. After message persistence,
 IPv4/IPv6 scalar values before source metadata enters either cognitive state or
 durable `chat_messages.env_context`. Non-sensitive adapter metadata and an
 already-derived coarse city remain available.
+
+Explicit references to older conversations can add bounded episodes to the
+immutable pre-turn snapshot. Investigative turns may instead call the registered
+`conversation_recall` tool; those results are separately fenced as historical,
+untrusted context and traced under `turn_trace.memory.dynamic_recalls` without
+mutating the snapshot.
 
 ## Skill Stats Snapshot
 

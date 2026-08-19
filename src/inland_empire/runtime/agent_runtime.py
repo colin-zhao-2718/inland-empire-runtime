@@ -111,7 +111,11 @@ class AgentRuntime:
             source=turn_source,
             response_analysis=response_analysis,
         )
-        result.turn_trace["memory_recall"] = snapshot.recall_trace.as_dict()
+        recall_trace = snapshot.recall_trace.as_dict()
+        # Phase 1 alias remains during migration; Phase 2 canonicalizes all
+        # pre-turn and dynamic recall under the nested memory namespace.
+        result.turn_trace["memory_recall"] = recall_trace
+        result.turn_trace.setdefault("memory", {})["pre_turn"] = recall_trace
         if surfaced_events:
             result.internalization_events = surfaced_events
 

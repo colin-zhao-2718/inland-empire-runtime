@@ -17,6 +17,10 @@ from inland_empire.memory_runtime.contracts import (
     SituationContext,
     freeze_mapping,
 )
+from inland_empire.memory_runtime.episodic_search import (
+    explicit_recall_query,
+    recall_episodes,
+)
 from inland_empire.memory_runtime.source_policy import SourceContextPolicy
 from inland_empire.persistence import runtime_store as database
 from inland_empire.schemas.response_analysis import ResponseAnalysis
@@ -85,7 +89,7 @@ class DefaultMemoryRuntime:
         now: datetime,
         response_analysis: ResponseAnalysis,
     ) -> MemoryContextSnapshot:
-        del content, response_analysis  # reserved selection inputs for later policies
+        del response_analysis  # reserved selection input for later policies
         history_raw = database.get_chat_history(
             persona_id, limit=HISTORY_LIMIT, order="DESC"
         )
@@ -102,11 +106,33 @@ class DefaultMemoryRuntime:
             list(memory.get("profile_slots") or []),
             list(memory.get("memory_entries") or []),
         )
+        selected_episodes: list[dict[str, Any]] = []
+        recall_query = explicit_recall_query(content)
+        if recall_query:
+            for episode in recall_episodes(persona_id, recall_query, limit=2):
+                cost = _rendered_tokens("episodic_memory", episode)
+                if used + cost > MEMORY_TOKEN_BUDGET:
+                    continue
+                selected_episodes.append(episode)
+                used += cost
+                trace_items.append(
+                    RecallTraceItem(
+                        kind="episodic_memory",
+                        canonical_id=str(episode["episode_id"]),
+                        reason=f"explicit_reference+{episode['match_reason']}",
+                        score=float(episode["score"]),
+                        estimated_tokens=cost,
+                        source_message_ids=tuple(episode["source_message_ids"]),
+                    )
+                )
         sanitized_source = self.source_policy.sanitize(source)
         return MemoryContextSnapshot(
             recent_history=tuple(freeze_mapping(item) for item in history),
             profile_slots=tuple(freeze_mapping(item) for item in selected_slots),
             memory_entries=tuple(freeze_mapping(item) for item in selected_entries),
+            recalled_episodes=tuple(
+                freeze_mapping(item) for item in selected_episodes
+            ),
             pending_events=tuple(freeze_mapping(item) for item in pending),
             last_turn_intents=tuple(
                 freeze_mapping(item) for item in extract_last_intents(history_raw)

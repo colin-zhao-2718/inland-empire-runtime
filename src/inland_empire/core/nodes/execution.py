@@ -44,6 +44,7 @@ async def execute_plan_node(
     results: dict[str, ToolResult] = {}
     all_evidence: list[Evidence] = []
     tool_calls_trace: list[dict[str, Any]] = []
+    dynamic_recalls: list[dict[str, Any]] = []
     deadline = time.monotonic() + budget.deadline_seconds
 
     # Execute steps in order, respecting dependencies.
@@ -78,6 +79,19 @@ async def execute_plan_node(
                     "evidence_count": len(tool_result.evidence),
                 }
             )
+            step_tool = next(
+                (step.get("tool") for step in steps if step.get("id") == tool_result.step_id),
+                "unknown",
+            )
+            if step_tool == "conversation_recall":
+                dynamic_recalls.append(
+                    {
+                        "step_id": tool_result.step_id,
+                        "status": "ok" if tool_result.ok else "failed",
+                        "evidence_count": len(tool_result.evidence),
+                        "error_code": tool_result.error_code,
+                    }
+                )
 
     return {
         "tool_results": [result for result in results.values()],
@@ -93,6 +107,7 @@ async def execute_plan_node(
                 "max_steps": budget.max_steps,
                 "max_replans": budget.max_replans,
             },
+            "memory": {"dynamic_recalls": dynamic_recalls},
         },
     }
 

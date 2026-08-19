@@ -110,6 +110,9 @@ class MemoryContextSnapshot:
             "mode": "chat",
             "profile_slots": [thaw_mapping(item) for item in self.profile_slots],
             "memory_entries": [thaw_mapping(item) for item in self.memory_entries],
+            "recalled_episodes": [
+                thaw_mapping(item) for item in self.recalled_episodes
+            ],
         }
 
     def last_turn_intent_dicts(self) -> list[dict[str, Any]]:

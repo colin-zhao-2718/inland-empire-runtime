@@ -9,6 +9,12 @@ from .chat_repo import (
     update_message_content,
 )
 from .connection import DB_PATH, get_db, init_db, set_db_path
+from .conversation_search_repo import (
+    conversation_fts_status,
+    get_conversation_window,
+    rebuild_conversation_fts,
+    search_conversations,
+)
 from .profile_repo import (
     get_user_profile,
     update_user_profile,
@@ -60,11 +66,13 @@ __all__ = [
     "acknowledge_internalization_events",
     "advance_thought_research",
     "clear_chat_history",
+    "conversation_fts_status",
     "create_user",
     "create_user_thought",
     "derive_is_activatable",
     "find_game_seeded_thought_definition",
     "get_chat_history",
+    "get_conversation_window",
     "get_db",
     "get_message_by_id",
     "get_previous_user_message",
@@ -90,11 +98,13 @@ __all__ = [
     "merge_user_memory_candidates",
     "merge_user_memory_slot_candidates",
     "remove_thought",
+    "rebuild_conversation_fts",
     "set_db_path",
     "set_runtime_metadata",
     "set_runtime_metadata_json",
     "rollback_messages",
     "save_message",
+    "search_conversations",
     "sync_user_thought_runtime_payloads",
     "upsert_thought_definition",
     "upsert_memory_checkpoint_for_user_turn",

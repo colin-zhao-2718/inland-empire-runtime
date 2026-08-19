@@ -6,6 +6,10 @@ from inland_empire.settings import DB_PATH as DEFAULT_DB_PATH
 
 logger = logging.getLogger(__name__)
 
+CONVERSATION_FTS_TABLE = "chat_messages_fts"
+CONVERSATION_FTS_FINGERPRINT = "chat_messages_fts:v1:trigram"
+CONVERSATION_FTS_METADATA_KEY = "conversation_fts_fingerprint"
+
 DB_PATH = str(DEFAULT_DB_PATH)
 os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
 
@@ -86,6 +90,63 @@ def _drop_legacy_user_profile_json_columns(cursor: sqlite3.Cursor) -> None:
     )
     cursor.execute("DROP TABLE user_profiles")
     cursor.execute("ALTER TABLE user_profiles_new RENAME TO user_profiles")
+
+
+def _init_conversation_fts(cursor: sqlite3.Cursor) -> None:
+    """Create the derived FTS structure without backfilling existing rows."""
+    existed = cursor.execute(
+        "SELECT 1 FROM sqlite_master WHERE name = ?",
+        (CONVERSATION_FTS_TABLE,),
+    ).fetchone()
+    try:
+        cursor.execute(
+            f"""
+            CREATE VIRTUAL TABLE IF NOT EXISTS {CONVERSATION_FTS_TABLE}
+            USING fts5(
+                content,
+                user_id UNINDEXED,
+                role UNINDEXED,
+                content='chat_messages',
+                content_rowid='id',
+                tokenize='trigram'
+            )
+            """
+        )
+    except sqlite3.OperationalError as exc:
+        logger.warning("Conversation FTS unavailable: %s", exc)
+        return
+
+    cursor.executescript(
+        f"""
+        CREATE TRIGGER IF NOT EXISTS chat_messages_fts_ai AFTER INSERT ON chat_messages BEGIN
+          INSERT INTO {CONVERSATION_FTS_TABLE}(rowid, content, user_id, role)
+          VALUES (new.id, new.content, new.user_id, new.role);
+        END;
+        CREATE TRIGGER IF NOT EXISTS chat_messages_fts_ad AFTER DELETE ON chat_messages BEGIN
+          INSERT INTO {CONVERSATION_FTS_TABLE}({CONVERSATION_FTS_TABLE}, rowid, content, user_id, role)
+          VALUES ('delete', old.id, old.content, old.user_id, old.role);
+        END;
+        CREATE TRIGGER IF NOT EXISTS chat_messages_fts_au AFTER UPDATE ON chat_messages BEGIN
+          INSERT INTO {CONVERSATION_FTS_TABLE}({CONVERSATION_FTS_TABLE}, rowid, content, user_id, role)
+          VALUES ('delete', old.id, old.content, old.user_id, old.role);
+          INSERT INTO {CONVERSATION_FTS_TABLE}(rowid, content, user_id, role)
+          VALUES (new.id, new.content, new.user_id, new.role);
+        END;
+        """
+    )
+    if existed is None:
+        message_count = cursor.execute("SELECT COUNT(*) FROM chat_messages").fetchone()[0]
+        if int(message_count) == 0:
+            cursor.execute(
+                """
+                INSERT INTO runtime_metadata (key, value, updated_at)
+                VALUES (?, ?, CURRENT_TIMESTAMP)
+                ON CONFLICT(key) DO UPDATE SET
+                    value = excluded.value,
+                    updated_at = CURRENT_TIMESTAMP
+                """,
+                (CONVERSATION_FTS_METADATA_KEY, CONVERSATION_FTS_FINGERPRINT),
+            )
 
 
 def init_db():
@@ -312,6 +373,8 @@ def init_db():
         )
         """
     )
+
+    _init_conversation_fts(cursor)
 
     cursor.execute(
         """

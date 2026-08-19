@@ -35,7 +35,12 @@ from inland_empire.core.nodes.safety import crisis_response_node, safety_check_n
 from inland_empire.core.nodes.thought_activation import thought_activation_node
 from inland_empire.core.psyche_model import UserPsyche
 from inland_empire.core.state import AgentState
-from inland_empire.tools import RetrieveMemoryTool, ToolRegistry, WebSearchTool
+from inland_empire.tools import (
+    ConversationRecallTool,
+    RetrieveMemoryTool,
+    ToolRegistry,
+    WebSearchTool,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +55,7 @@ def build_graph(
         tool_registry = ToolRegistry()
         tool_registry.register(WebSearchTool())
         tool_registry.register(RetrieveMemoryTool(user_id=user_psyche.user_id))
+        tool_registry.register(ConversationRecallTool(user_id=user_psyche.user_id))
 
     workflow = StateGraph(AgentState)
 
