@@ -108,6 +108,16 @@ def memory_maintenance_retry_base_seconds() -> float:
     return _env_float("MEMORY_MAINTENANCE_RETRY_BASE_SECONDS", 5.0)
 
 
+def cognitive_pipeline_engine() -> str:
+    value = os.getenv("COGNITIVE_PIPELINE_ENGINE", "langgraph").strip().lower()
+    if value not in {"langgraph", "plain"}:
+        raise ConfigError(
+            "COGNITIVE_PIPELINE_ENGINE must be 'langgraph' or 'plain', "
+            f"got {value!r}"
+        )
+    return value
+
+
 # ---------------------------------------------------------------------------
 # Web search
 # ---------------------------------------------------------------------------
@@ -227,6 +237,7 @@ _GETTERS: tuple = (
     memory_maintenance_lease_seconds,
     memory_maintenance_max_attempts,
     memory_maintenance_retry_base_seconds,
+    cognitive_pipeline_engine,
     web_search_provider,
     openrouter_web_engine,
     dynamic_lore_rag_enabled,
@@ -300,6 +311,13 @@ ENV_CATALOG: dict[str, dict] = {
         "default": 5,
         "description": "Base delay for exponential maintenance retry backoff.",
         "getter": "memory_maintenance_retry_base_seconds",
+    },
+    "COGNITIVE_PIPELINE_ENGINE": {
+        "name": "COGNITIVE_PIPELINE_ENGINE",
+        "type": "str",
+        "default": "langgraph",
+        "description": "Cognitive pipeline implementation: 'langgraph' or explicit development 'plain'.",
+        "getter": "cognitive_pipeline_engine",
     },
     "WEB_SEARCH_PROVIDER": {
         "name": "WEB_SEARCH_PROVIDER",

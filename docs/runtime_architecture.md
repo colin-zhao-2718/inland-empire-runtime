@@ -158,11 +158,16 @@ compiled graph and adapts graph updates into `CognitiveRunResult` through the
 shared `CognitiveRunAccumulator`. `AgentSession` and psyche domain models expose
 no compiled graph types.
 
+`PlainPythonPipeline` runs the same nodes, framework-neutral routing functions,
+tool registry, and accumulator with explicit Python control flow. Set the
+validated development option `COGNITIVE_PIPELINE_ENGINE=plain` to exercise it;
+the default remains `langgraph` under ADR-0020. The selected engine is visible
+in turn traces and `ie status`.
+
 LangGraph imports are restricted to the adapter and the transitional
 `core/graph.py` builder. A source-boundary test enforces this. LangGraph remains
-the default until a plain-Python implementation passes the parity gate in
-`memory_runtime_and_pipeline_decoupling_spec.md` and a later ADR changes the
-engine decision.
+the default after the completed parity spike because ADR-0020 requires broader
+real-provider evidence before a switch or removal.
 
 ## Memory Runtime Seam
 

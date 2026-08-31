@@ -68,6 +68,10 @@ class CognitiveRunAccumulator:
         if "evolution_thought_id" in patch:
             self._evolution_thought_id = patch["evolution_thought_id"]
 
+    def current_state(self) -> CognitiveState:
+        """Return an isolated state copy for the next framework-neutral node."""
+        return dict(self._state)
+
     def finish(self) -> CognitiveRunResult:
         """Return an isolated result snapshot."""
         return CognitiveRunResult(

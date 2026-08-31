@@ -5,9 +5,9 @@
 - Owners: runtime, persistence, memory, cognitive pipeline
 - Related decisions: ADR-0001, ADR-0002, ADR-0003, ADR-0005, ADR-0007,
   ADR-0009, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018,
-  ADR-0019;
+  ADR-0019, ADR-0020;
   postmortem 0001
-- Implementation: Phases 0–4 completed 2026-08-19; Phase 5 pending
+- Implementation: Phases 0–5 completed 2026-08-20; LangGraph retained as default
 
 ## 1. Summary
 
@@ -935,6 +935,11 @@ Acceptance:
 
 - The comparison is evidence-based and reproducible.
 - No engine switch occurs solely because a second implementation exists.
+
+Result: completed. Six deterministic route fixtures and the offline reference
+demo pass under both engines. ADR-0020 retains LangGraph as the default while
+making the plain engine an explicit validated development option; removal or a
+default switch still requires broader real-provider evidence and a later ADR.
 
 ## 16. Testing strategy
 

@@ -1,5 +1,1 @@
-"""Cognitive pipeline implementations."""
-
-from .langgraph import LangGraphPipeline
-
-__all__ = ["LangGraphPipeline"]
+"""Cognitive pipeline implementations; import concrete engines explicitly."""

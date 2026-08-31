@@ -99,12 +99,16 @@ def test_reference_demo_is_deterministic_across_reruns(demo_db):
         assert len(database.get_chat_history(user_id, limit=100, order="ASC")) == 10
 
 
-def test_reference_demo_never_calls_provider_even_in_dynamic_mode(demo_db, monkeypatch):
+@pytest.mark.parametrize("engine", ["langgraph", "plain"])
+def test_reference_demo_never_calls_provider_even_in_dynamic_mode(
+    demo_db, monkeypatch, engine
+):
     from unittest.mock import patch
 
     from inland_empire.demo.reference_demo import run_reference_demo
 
     monkeypatch.setenv("LLM_DYNAMIC_RESPONSE_MODE", "1")
+    monkeypatch.setenv("COGNITIVE_PIPELINE_ENGINE", engine)
 
     def _guard(*_args, **_kwargs):
         raise AssertionError("provider call reached in offline demo")

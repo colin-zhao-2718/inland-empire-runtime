@@ -13,8 +13,10 @@ polyphonic chorus, and thoughts you own can be activated by what you write and
 resonate with your life over time. It is *performance, not analysis*: the
 voices react, judge, and whisper; they never diagnose you.
 
-Under the hood it is a stateful cognitive runtime: a LangGraph pipeline with a
-deterministic safety/governance layer, two response modes (expressive and
+Under the hood it is a stateful cognitive runtime behind a framework-neutral
+pipeline contract. LangGraph remains the default and an explicit plain-Python
+parity engine exercises the same nodes. The runtime includes a deterministic
+safety/governance layer, two response modes (expressive and
 investigative), memory recall, and optional web grounding for factual claims.
 Persistence side effects are separated from cognitive decisions via an
 `EffectIntent` protocol. `AgentSession.observe()` is the stable cognitive
@@ -30,7 +32,8 @@ direction.
 - **CLI**: `ie gui`, `ie demo`, `ie observe`, `ie observe --save`, `ie status`, `ie thoughts`, `ie init`
 - **Local HTTP adapters**: `ie gui` (interactive reference experience), `ie serve` (HTTP endpoint for the legacy browser extension — the extension itself is local-only and no longer maintained)
 - **Cognitive pipeline**: framework-neutral `CognitivePipeline`; the current
-  default adapter is a LangGraph StateGraph with conditional mode routing:
+  default adapter is a LangGraph StateGraph with conditional mode routing;
+  `COGNITIVE_PIPELINE_ENGINE=plain` selects the parity engine:
   - *Expressive*: safety → thought activation → reality gate → resonance → skill routing → execution → thought cabinet → synthesis
   - *Investigative*: plan → validate → execute (with tool registry) → evaluate evidence → grounded solve → synthesis
 - **Tool Registry**: `ToolRegistry` with provider-configurable `search_web` (OpenRouter server-side web search by default) and `retrieve_memory`; budgeted, traceable execution harness
@@ -288,7 +291,7 @@ src/inland_empire/
   errors.py           # stable machine-routable error codes (InlandEmpireError)
   types.py            # branded ids (UserId / ThoughtId) for seam-crossing values
   adapters/           # HTTP adapter shared logic (observe orchestration, payload shaping, vision)
-  cognitive/          # framework-neutral contracts/accumulator + LangGraph pipeline adapter
+  cognitive/          # shared contracts/routing/accumulator + LangGraph/plain engines
   core/               # transitional graph builder + nodes, psyche model, dice, safety
     nodes/
       planning.py     # ReWOO planner + plan validator

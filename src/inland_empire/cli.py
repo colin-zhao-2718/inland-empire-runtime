@@ -364,6 +364,7 @@ async def cmd_status(args: argparse.Namespace) -> None:
         state = t.state.value if hasattr(t.state, "value") else str(t.state)
         print(f"  [{state.upper()}] {t.name} ({t.progress}/{t.required_progress})")
     print(f"Memory vectors: {agent.memory_store.count()}")
+    print(f"Cognitive engine: {agent.pipeline.name}")
     maintenance = database.memory_maintenance_health()
     print(
         "Memory maintenance: "

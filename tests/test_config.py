@@ -14,6 +14,7 @@ GETTERS = [
     config.memory_maintenance_lease_seconds,
     config.memory_maintenance_max_attempts,
     config.memory_maintenance_retry_base_seconds,
+    config.cognitive_pipeline_engine,
     config.web_search_provider,
     config.openrouter_web_engine,
     config.dynamic_lore_rag_enabled,
@@ -39,6 +40,7 @@ CONFIG_OWNED_VARS = [
     "MEMORY_MAINTENANCE_LEASE_SECONDS",
     "MEMORY_MAINTENANCE_MAX_ATTEMPTS",
     "MEMORY_MAINTENANCE_RETRY_BASE_SECONDS",
+    "COGNITIVE_PIPELINE_ENGINE",
     "WEB_SEARCH_PROVIDER",
     "OPENROUTER_WEB_ENGINE",
     "ENABLE_DYNAMIC_LORE_RAG",
@@ -80,6 +82,7 @@ def test_defaults(monkeypatch):
     assert config.memory_maintenance_lease_seconds() == 60.0
     assert config.memory_maintenance_max_attempts() == 3
     assert config.memory_maintenance_retry_base_seconds() == 5.0
+    assert config.cognitive_pipeline_engine() == "langgraph"
     assert config.web_search_provider() == "openrouter"
     assert config.openrouter_web_engine() == "exa"
     assert config.dynamic_lore_rag_enabled() is False
@@ -90,6 +93,12 @@ def test_defaults(monkeypatch):
     assert config.log_max_bytes() == 25 * 1024 * 1024
     assert config.log_date() is None
     assert config.llm_trace_max_chars() == 0
+
+
+def test_cognitive_pipeline_engine_is_validated(monkeypatch):
+    monkeypatch.setenv("COGNITIVE_PIPELINE_ENGINE", "unknown")
+    with pytest.raises(config.ConfigError, match="COGNITIVE_PIPELINE_ENGINE"):
+        config.cognitive_pipeline_engine()
     assert config.trace_max_chars() == 1200
 
 

@@ -22,7 +22,7 @@ from typing import Any
 from uuid import uuid4
 
 from inland_empire.cognitive.contracts import CognitivePipeline
-from inland_empire.cognitive.pipelines import LangGraphPipeline
+from inland_empire.cognitive.pipelines.factory import build_cognitive_pipeline
 from inland_empire.core.output_contract import (
     normalize_voice_relation,
     voice_priority,
@@ -119,7 +119,7 @@ class AgentSession:
         self.user_psyche = user_psyche
         self.memory_store = memory_store
         self.thought_cabinet = thought_cabinet
-        self.pipeline: CognitivePipeline = pipeline or LangGraphPipeline(
+        self.pipeline: CognitivePipeline = pipeline or build_cognitive_pipeline(
             user_psyche=self.user_psyche,
             memory_store=self.memory_store,
             thought_cabinet=self.thought_cabinet,
@@ -206,6 +206,7 @@ class AgentSession:
             },
         )
         initial_state["turn_trace"]["turn_id"] = turn_id
+        initial_state["turn_trace"]["cognitive_engine"] = self.pipeline.name
         initial_state["turn_trace"]["memory"] = {
             "profile_slot_count": len(memory_context.get("profile_slots") or []),
             "memory_entry_count": len(memory_context.get("memory_entries") or []),

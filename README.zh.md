@@ -11,8 +11,9 @@
 你所拥有的思维会因你写下的内容而激活，并随着时间与你的生活产生共鸣。
 它是*表演，而非分析*：这些声音会反应、会评判、会低语；它们从不诊断你。
 
-底层是一个有状态的认知运行时：一条 LangGraph 流水线，带有确定性的
-安全/治理层、两种响应模式（表现式与调查式）、记忆召回，以及面向事实性
+底层是由框架无关契约隔离的有状态认知运行时：LangGraph 是默认实现，
+显式 plain-Python 对等引擎复用相同节点。运行时包含确定性的安全/治理层、
+两种响应模式（表现式与调查式）、记忆召回，以及面向事实性
 陈述的可选联网事实查证（web grounding）。持久化副作用通过
 `EffectIntent` 协议与认知决策分离。`AgentSession.observe()` 是稳定的认知
 引擎 API；适配器通常调用 `AgentRuntime.observe()` 编排边界（上下文水合 +
@@ -26,7 +27,8 @@
 - **CLI**：`ie gui`、`ie demo`、`ie observe`、`ie observe --save`、`ie status`、`ie thoughts`、`ie init`
 - **本地 HTTP 适配器**：`ie gui`（交互式参考体验）、`ie serve`（旧版浏览器扩展的 HTTP 端点 —— 扩展本身仅限本地、已不再维护）
 - **认知流水线**：框架无关的 `CognitivePipeline`；当前默认适配器为
-  LangGraph StateGraph，按模式条件路由：
+  LangGraph StateGraph，并按模式条件路由；设置
+  `COGNITIVE_PIPELINE_ENGINE=plain` 可选择对等引擎：
   - *表现式*：安全 → 思维激活 → 现实之门 → 共鸣 → 技能路由 → 执行 → 思维柜 → 合成
   - *调查式*：计划 → 校验 → 执行（工具注册表）→ 评估证据 → 基于事实的求解 → 合成
 - **工具注册表**：`ToolRegistry`，含供应商可配置的 `search_web`（默认 OpenRouter 服务端搜索）与 `retrieve_memory`；带预算、可追踪的执行框架
@@ -264,7 +266,7 @@ src/inland_empire/
   errors.py           # 稳定的机器可路由错误码（InlandEmpireError）
   types.py            # 跨接缝值的品牌化 id（UserId / ThoughtId）
   adapters/           # HTTP 适配器共享逻辑（观察编排、载荷整形、vision）
-  cognitive/          # 框架无关契约/累积器 + LangGraph 流水线适配器
+  cognitive/          # 共享契约/路由/累积器 + LangGraph/plain 引擎
   core/               # 过渡期图构建器 + 节点、psyche 模型、骰子、安全
     nodes/
       planning.py     # ReWOO 规划器 + 计划校验器

@@ -170,6 +170,18 @@ async def _run() -> int:
         "inland_empire.core.graph.synthesis_node",
         AsyncMock(side_effect=_demo_synthesis),
     ), patch(
+        "inland_empire.cognitive.pipelines.plain.intent_resonance_node",
+        AsyncMock(return_value={}),
+    ), patch(
+        "inland_empire.cognitive.pipelines.plain.route_skills_node",
+        AsyncMock(side_effect=_noop_routing),
+    ), patch(
+        "inland_empire.cognitive.pipelines.plain.execute_skills_node",
+        AsyncMock(side_effect=_demo_execute),
+    ), patch(
+        "inland_empire.cognitive.pipelines.plain.synthesis_node",
+        AsyncMock(side_effect=_demo_synthesis),
+    ), patch(
         "inland_empire.logic.fact_memory.run_post_persist_memory_pipeline"
     ):
         from inland_empire.managers.agent_manager import AgentManager

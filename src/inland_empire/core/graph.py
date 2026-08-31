@@ -9,6 +9,12 @@ from functools import partial
 from langgraph.graph import END, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
+from inland_empire.cognitive.routing import (
+    route_after_evidence,
+    route_after_reality_gate,
+    route_after_safety,
+    route_after_validation,
+)
 from inland_empire.core.nodes.cognition import (
     execute_skills_node,
     route_skills_node,
@@ -35,12 +41,7 @@ from inland_empire.core.nodes.safety import crisis_response_node, safety_check_n
 from inland_empire.core.nodes.thought_activation import thought_activation_node
 from inland_empire.core.psyche_model import UserPsyche
 from inland_empire.core.state import AgentState
-from inland_empire.tools import (
-    ConversationRecallTool,
-    RetrieveMemoryTool,
-    ToolRegistry,
-    WebSearchTool,
-)
+from inland_empire.tools.defaults import build_default_tool_registry
 
 logger = logging.getLogger(__name__)
 
@@ -52,10 +53,7 @@ def build_graph(
     tool_registry=None,
 ) -> CompiledStateGraph:
     if tool_registry is None:
-        tool_registry = ToolRegistry()
-        tool_registry.register(WebSearchTool())
-        tool_registry.register(RetrieveMemoryTool(user_id=user_psyche.user_id))
-        tool_registry.register(ConversationRecallTool(user_id=user_psyche.user_id))
+        tool_registry = build_default_tool_registry(user_psyche.user_id)
 
     workflow = StateGraph(AgentState)
 
@@ -109,7 +107,7 @@ def build_graph(
 
     workflow.add_conditional_edges(
         "safety",
-        _route_after_safety,
+        route_after_safety,
         {
             "crisis_response": "crisis_response",
             "thought_activation": "thought_activation",
@@ -120,7 +118,7 @@ def build_graph(
     workflow.add_edge("research_resonance", "reality_gate")
     workflow.add_conditional_edges(
         "reality_gate",
-        _route_after_reality_gate,
+        route_after_reality_gate,
         {
             "investigative": "plan_investigation",
             "expressive": "background_fetch",
@@ -129,7 +127,7 @@ def build_graph(
     workflow.add_edge("plan_investigation", "validate_plan")
     workflow.add_conditional_edges(
         "validate_plan",
-        _route_after_validation,
+        route_after_validation,
         {
             "execute_plan": "execute_plan",
             "plan_failed": "investigation_fallback",
@@ -138,7 +136,7 @@ def build_graph(
     workflow.add_edge("execute_plan", "evaluate_evidence")
     workflow.add_conditional_edges(
         "evaluate_evidence",
-        _route_after_evidence,
+        route_after_evidence,
         {
             "solve": "solve_with_evidence",
             "replan": "plan_investigation",
@@ -156,34 +154,3 @@ def build_graph(
     workflow.add_edge("synthesis", END)
 
     return workflow.compile()
-
-
-def _route_after_safety(state: AgentState) -> str:
-    if state.get("safety_short_circuit"):
-        return "crisis_response"
-    return "thought_activation"
-
-
-def _route_after_reality_gate(state: AgentState) -> str:
-    needs_background = bool(state.get("needs_background"))
-    factuality_mode = state.get("factuality_mode", "none")
-    time_sensitivity = state.get("time_sensitivity", "low")
-    if needs_background and factuality_mode == "strict" and time_sensitivity == "high":
-        return "investigative"
-    return "expressive"
-
-
-def _route_after_validation(state: AgentState) -> str:
-    if state.get("plan_valid"):
-        return "execute_plan"
-    return "plan_failed"
-
-
-def _route_after_evidence(state: AgentState) -> str:
-    if state.get("needs_replan") and state.get("replans_used", 0) <= state.get(
-        "max_replans", 1
-    ):
-        return "replan"
-    if state.get("evidence_sufficient"):
-        return "solve"
-    return "fallback"

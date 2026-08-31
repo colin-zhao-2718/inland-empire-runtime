@@ -10,7 +10,9 @@ import pytest
 
 from inland_empire.cognitive.accumulator import CognitiveRunAccumulator
 from inland_empire.cognitive.contracts import CognitivePipeline
+from inland_empire.cognitive.pipelines.factory import build_cognitive_pipeline
 from inland_empire.cognitive.pipelines.langgraph import LangGraphPipeline
+from inland_empire.cognitive.pipelines.plain import PlainPythonPipeline
 from inland_empire.runtime.effects import EffectIntent
 
 
@@ -75,6 +77,21 @@ def test_cognitive_pipeline_protocol_is_runtime_checkable():
             return CognitiveRunAccumulator(initial_state).finish()
 
     assert isinstance(FakePipeline(), CognitivePipeline)
+
+
+def test_validated_factory_can_select_plain_pipeline():
+    psyche = MagicMock()
+    psyche.user_id = "factory-persona"
+    pipeline = build_cognitive_pipeline(
+        user_psyche=psyche,
+        memory_store=MagicMock(),
+        thought_cabinet=MagicMock(),
+        tool_registry=MagicMock(),
+        engine="plain",
+    )
+
+    assert isinstance(pipeline, PlainPythonPipeline)
+    assert pipeline.name == "plain"
 
 
 @pytest.mark.asyncio

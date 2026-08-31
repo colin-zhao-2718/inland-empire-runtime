@@ -45,9 +45,13 @@ results.
   psyche snapshot for the caller to persist.
 - `src/inland_empire/cognitive/contracts.py` — framework-neutral pipeline
   contract and shared state semantics. `LangGraphPipeline` is the current
-  default and privately owns the compiled graph. Do not expose LangGraph types
+  default and privately owns the compiled graph; `PlainPythonPipeline` is the
+  explicit parity/development engine. Do not expose LangGraph types
   from `AgentSession`, psyche models, memory, persistence, or adapters; only the
   adapter and transitional `core/graph.py` may import LangGraph.
+- `COGNITIVE_PIPELINE_ENGINE` is validated (`langgraph` or `plain`) and defaults
+  to `langgraph`. Both engines must reuse `cognitive.routing` and
+  `CognitiveRunAccumulator`; do not fork node business logic.
 - `src/inland_empire/managers/agent_manager.py` — `AgentManager`.  Cached session lifecycle.
   Bootstraps personas from storage, repairs thought narratives from definitions,
   syncs vector trigger indices.
